@@ -1,0 +1,327 @@
+-- Таск-менеджер Alif Shop: схема базы для Supabase
+-- Выполнить целиком в Supabase → SQL Editor → New query → Run.
+-- Скрипт можно запускать повторно: он не удаляет данные.
+
+-- ---------- Справочники ----------
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null default '',
+  email text,
+  role text not null default 'requester' check (role in ('manager', 'executor', 'requester')),
+  active boolean not null default true,
+  telegram_chat_id bigint,
+  tg_link_code text unique default substr(md5(random()::text || clock_timestamp()::text), 1, 16),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.teams (
+  id bigint generated always as identity primary key,
+  name text not null,
+  created_by uuid references public.profiles (id),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.team_members (
+  team_id bigint not null references public.teams (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  primary key (team_id, user_id)
+);
+
+create table if not exists public.task_types (
+  id bigint generated always as identity primary key,
+  name text not null unique,
+  has_products boolean not null default false,
+  sort int not null default 100
+);
+
+insert into public.task_types (name, has_products, sort) values
+  ('Добавление товаров', true, 1),
+  ('Создание категории', false, 2),
+  ('Исправление карточек', false, 3),
+  ('Виджеты и баннеры', false, 4),
+  ('Другое', false, 99)
+on conflict (name) do nothing;
+
+-- ---------- Задачи ----------
+
+create table if not exists public.tasks (
+  id bigint generated always as identity primary key,
+  title text not null,
+  type_id bigint references public.task_types (id),
+  partner text,
+  category text,
+  description text,
+  models_count int,
+  new_category boolean not null default false,
+  priority text not null default 'medium' check (priority in ('low', 'medium', 'high')),
+  due_date date,
+  status text not null default 'new'
+    check (status in ('new', 'in_progress', 'done', 'not_done', 'postponed')),
+  in_queue boolean not null default true,      -- true, пока руководитель не назначил исполнителей
+  postponed_until date,
+  reason text,                                 -- причина «Не завершена»
+  reason_comment text,
+  labels text[] not null default '{}',         -- категории/метки исполнителя
+  team_id bigint references public.teams (id) on delete set null,
+  created_by uuid references public.profiles (id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  assigned_at timestamptz,
+  closed_at timestamptz,
+  legacy boolean not null default false,       -- импорт из старой Google-таблицы
+  legacy_assignee text,
+  legacy_position int
+);
+
+create index if not exists tasks_queue_idx on public.tasks (in_queue, status);
+create index if not exists tasks_created_idx on public.tasks (created_at desc);
+
+create table if not exists public.task_assignees (
+  task_id bigint not null references public.tasks (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  assigned_by uuid references public.profiles (id),
+  assigned_at timestamptz not null default now(),
+  primary key (task_id, user_id)
+);
+create index if not exists task_assignees_user_idx on public.task_assignees (user_id);
+
+create table if not exists public.task_products (
+  id bigint generated always as identity primary key,
+  task_id bigint not null references public.tasks (id) on delete cascade,
+  name text not null default '',
+  sku text,
+  added boolean not null default false,
+  created_by uuid references public.profiles (id),
+  created_at timestamptz not null default now()
+);
+create index if not exists task_products_task_idx on public.task_products (task_id);
+
+create table if not exists public.task_comments (
+  id bigint generated always as identity primary key,
+  task_id bigint not null references public.tasks (id) on delete cascade,
+  author_id uuid references public.profiles (id),
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists task_comments_task_idx on public.task_comments (task_id);
+
+create table if not exists public.task_history (
+  id bigint generated always as identity primary key,
+  task_id bigint not null references public.tasks (id) on delete cascade,
+  actor_id uuid references public.profiles (id),
+  action text not null,
+  details jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists task_history_task_idx on public.task_history (task_id);
+
+-- ---------- Вспомогательные функции ----------
+
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.profiles where id = auth.uid() and active
+$$;
+
+create or replace function public.is_manager() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() = 'manager', false)
+$$;
+
+create or replace function public.is_assignee(t bigint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.task_assignees where task_id = t and user_id = auth.uid())
+$$;
+
+create or replace function public.can_see_task(t bigint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.tasks k
+    where k.id = t and (
+      public.is_manager()
+      or k.created_by = auth.uid()
+      or public.is_assignee(k.id)
+      or (public.my_role() = 'executor' and k.in_queue)
+    )
+  )
+$$;
+
+-- Профиль создаётся автоматически для каждого нового пользователя.
+-- Роль из метаданных НЕ берётся: её ставит только руководитель.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, full_name, email)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)), new.email)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Сотрудник может менять в своём профиле только имя; роль, доступ и Telegram — руководитель или сервер.
+create or replace function public.profiles_before_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_manager() then
+    if new.role is distinct from old.role or new.active is distinct from old.active
+       or new.email is distinct from old.email or new.telegram_chat_id is distinct from old.telegram_chat_id
+       or new.tg_link_code is distinct from old.tg_link_code then
+      raise exception 'Недостаточно прав для изменения профиля';
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_before_update on public.profiles;
+create trigger profiles_before_update before update on public.profiles
+  for each row execute function public.profiles_before_update();
+
+-- Защита полей: исполнитель может менять только статус, причину, метки;
+-- автор заявки (не руководитель) не может менять задачу после того, как её взяли.
+create or replace function public.tasks_before_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.updated_at := now();
+  if not public.is_manager() then
+    if new.priority is distinct from old.priority
+       or new.in_queue is distinct from old.in_queue
+       or new.team_id is distinct from old.team_id
+       or new.created_by is distinct from old.created_by
+       or new.legacy is distinct from old.legacy then
+      raise exception 'Недостаточно прав для изменения этого поля';
+    end if;
+  end if;
+  if new.status in ('done', 'not_done') and old.status not in ('done', 'not_done') then
+    new.closed_at := now();
+  elsif new.status not in ('done', 'not_done') then
+    new.closed_at := null;
+  end if;
+  if new.status = 'not_done' and coalesce(new.reason, '') = '' then
+    raise exception 'Для статуса «Не завершена» нужна причина';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists tasks_before_update on public.tasks;
+create trigger tasks_before_update before update on public.tasks
+  for each row execute function public.tasks_before_update();
+
+-- История изменений
+create or replace function public.tasks_history() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    if not new.legacy then
+      insert into public.task_history (task_id, actor_id, action, details)
+      values (new.id, auth.uid(), 'created', jsonb_build_object('status', new.status));
+    end if;
+  elsif new.status is distinct from old.status then
+    insert into public.task_history (task_id, actor_id, action, details)
+    values (new.id, auth.uid(), 'status', jsonb_build_object('from', old.status, 'to', new.status, 'reason', new.reason));
+  elsif new.in_queue and not old.in_queue then
+    insert into public.task_history (task_id, actor_id, action, details)
+    values (new.id, auth.uid(), 'returned_to_queue', null);
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists tasks_history on public.tasks;
+create trigger tasks_history after insert or update on public.tasks
+  for each row execute function public.tasks_history();
+
+create or replace function public.assignees_history() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.task_history (task_id, actor_id, action, details)
+    values (new.task_id, auth.uid(), 'assigned', jsonb_build_object('user_id', new.user_id));
+    update public.tasks set in_queue = false, assigned_at = coalesce(assigned_at, now())
+      where id = new.task_id and in_queue;
+    return new;
+  else
+    insert into public.task_history (task_id, actor_id, action, details)
+    values (old.task_id, auth.uid(), 'unassigned', jsonb_build_object('user_id', old.user_id));
+    return old;
+  end if;
+end $$;
+
+drop trigger if exists assignees_history on public.task_assignees;
+create trigger assignees_history after insert or delete on public.task_assignees
+  for each row execute function public.assignees_history();
+
+-- ---------- Права (RLS) ----------
+
+alter table public.profiles enable row level security;
+alter table public.teams enable row level security;
+alter table public.team_members enable row level security;
+alter table public.task_types enable row level security;
+alter table public.tasks enable row level security;
+alter table public.task_assignees enable row level security;
+alter table public.task_products enable row level security;
+alter table public.task_comments enable row level security;
+alter table public.task_history enable row level security;
+
+do $$ declare r record; begin
+  for r in select policyname, tablename from pg_policies where schemaname = 'public' and tablename in
+    ('profiles','teams','team_members','task_types','tasks','task_assignees','task_products','task_comments','task_history')
+  loop execute format('drop policy %I on public.%I', r.policyname, r.tablename); end loop;
+end $$;
+
+create policy profiles_select on public.profiles for select to authenticated using (true);
+create policy profiles_update_self on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+create policy profiles_manager on public.profiles for update to authenticated using (public.is_manager()) with check (public.is_manager());
+
+create policy teams_select on public.teams for select to authenticated using (true);
+create policy teams_manager on public.teams for all to authenticated using (public.is_manager()) with check (public.is_manager());
+create policy team_members_select on public.team_members for select to authenticated using (true);
+create policy team_members_manager on public.team_members for all to authenticated using (public.is_manager()) with check (public.is_manager());
+
+create policy types_select on public.task_types for select to authenticated using (true);
+create policy types_manager on public.task_types for all to authenticated using (public.is_manager()) with check (public.is_manager());
+
+create policy tasks_select on public.tasks for select to authenticated using (
+  public.is_manager() or created_by = auth.uid() or public.is_assignee(id)
+  or (public.my_role() = 'executor' and in_queue)
+);
+create policy tasks_insert on public.tasks for insert to authenticated with check (
+  public.my_role() is not null and (public.is_manager() or (created_by = auth.uid() and not legacy))
+);
+create policy tasks_update on public.tasks for update to authenticated using (
+  public.is_manager() or public.is_assignee(id) or (created_by = auth.uid() and in_queue)
+) with check (true);
+create policy tasks_delete on public.tasks for delete to authenticated using (
+  public.is_manager() or (created_by = auth.uid() and in_queue)
+);
+
+create policy assignees_select on public.task_assignees for select to authenticated using (public.can_see_task(task_id));
+create policy assignees_manager on public.task_assignees for all to authenticated
+  using (public.is_manager()) with check (public.is_manager());
+-- Исполнитель может поставить задачу себе, если сам её создал
+create policy assignees_self on public.task_assignees for insert to authenticated with check (
+  user_id = auth.uid() and public.my_role() = 'executor'
+  and exists (select 1 from public.tasks k where k.id = task_id and k.created_by = auth.uid())
+);
+
+create policy products_select on public.task_products for select to authenticated using (public.can_see_task(task_id));
+create policy products_write on public.task_products for all to authenticated
+  using (public.is_manager() or public.is_assignee(task_id))
+  with check (public.is_manager() or public.is_assignee(task_id));
+create policy products_creator on public.task_products for insert to authenticated with check (
+  exists (select 1 from public.tasks k where k.id = task_id and k.created_by = auth.uid() and k.in_queue)
+);
+
+create policy comments_select on public.task_comments for select to authenticated using (public.can_see_task(task_id));
+create policy comments_insert on public.task_comments for insert to authenticated
+  with check (author_id = auth.uid() and public.can_see_task(task_id));
+
+create policy history_select on public.task_history for select to authenticated using (public.can_see_task(task_id));
+
+-- ---------- Живые обновления ----------
+do $$ begin
+  begin alter publication supabase_realtime add table public.tasks; exception when others then null; end;
+  begin alter publication supabase_realtime add table public.task_assignees; exception when others then null; end;
+end $$;

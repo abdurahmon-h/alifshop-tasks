@@ -1,0 +1,29 @@
+import { admin, json, tg } from '../lib/shared.mjs'
+
+// Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
+export default async (req) => {
+  if (req.headers.get('x-telegram-bot-api-secret-token') !== process.env.TELEGRAM_WEBHOOK_SECRET) return json({ error: 'forbidden' }, 403)
+  const update = await req.json().catch(() => ({}))
+  const msg = update.message
+  if (!msg?.text) return json({ ok: true })
+  const chatId = msg.chat.id
+  const [cmd, code] = msg.text.trim().split(/\s+/)
+
+  if (cmd === '/start' && code) {
+    const { data: profile } = await admin.from('profiles').select('id,full_name').eq('tg_link_code', code).maybeSingle()
+    if (!profile) {
+      await tg('sendMessage', { chat_id: chatId, text: 'Ссылка устарела. Откройте «Профиль» на сайте и нажмите «Подключить Telegram» ещё раз.' })
+      return json({ ok: true })
+    }
+    // Один чат — один сотрудник; код после привязки меняем
+    await admin.from('profiles').update({ telegram_chat_id: null }).eq('telegram_chat_id', chatId)
+    await admin.from('profiles').update({ telegram_chat_id: chatId, tg_link_code: crypto.randomUUID().replace(/-/g, '').slice(0, 16) }).eq('id', profile.id)
+    await tg('sendMessage', { chat_id: chatId, text: `Готово, ${profile.full_name}! Сюда будут приходить уведомления о задачах.` })
+  } else if (cmd === '/stop') {
+    await admin.from('profiles').update({ telegram_chat_id: null }).eq('telegram_chat_id', chatId)
+    await tg('sendMessage', { chat_id: chatId, text: 'Уведомления отключены.' })
+  } else {
+    await tg('sendMessage', { chat_id: chatId, text: 'Это бот уведомлений таск-менеджера Alif Shop. Подключение — через «Профиль» на сайте.' })
+  }
+  return json({ ok: true })
+}

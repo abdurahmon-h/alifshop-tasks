@@ -1,0 +1,49 @@
+import { admin, json, currentProfile, tg, esc } from '../lib/shared.mjs'
+
+const SITE = process.env.URL || ''
+const STATUS = { done: '✅ Завершена', not_done: '⛔ Не завершена' }
+
+// Уведомления в Telegram. Данные берём из базы, а не из запроса.
+export default async (req) => {
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
+  const me = await currentProfile(req)
+  if (!me) return json({ error: 'Нужен вход' }, 401)
+  const { event, taskId, userIds } = await req.json().catch(() => ({}))
+
+  const { data: task } = await admin.from('tasks').select('*, task_assignees(user_id)').eq('id', taskId).single()
+  if (!task) return json({ error: 'Задача не найдена' }, 404)
+  const assigneeIds = task.task_assignees.map((a) => a.user_id)
+  // Отправлять может только тот, кто связан с задачей
+  const related = me.role === 'manager' || task.created_by === me.id || assigneeIds.includes(me.id)
+  if (!related) return json({ error: 'Нет доступа' }, 403)
+
+  const link = SITE ? `\n${SITE}` : ''
+  const head = `<b>№${task.id} ${esc(task.title)}</b>${task.partner ? `\nПартнёр: ${esc(task.partner)}` : ''}`
+  let targets = []
+  let text = ''
+
+  if (event === 'assigned') {
+    targets = (userIds || []).filter((id) => assigneeIds.includes(id))
+    text = `📌 Вам назначена задача\n${head}${task.due_date ? `\nСрок: ${task.due_date}` : ''}\nНазначил(а): ${esc(me.full_name)}${link}`
+  } else if (event === 'closed') {
+    if (!['done', 'not_done'].includes(task.status)) return json({ ok: true, skipped: true })
+    const { data: managers } = await admin.from('profiles').select('id').eq('role', 'manager').eq('active', true)
+    targets = [task.created_by, ...(managers || []).map((m) => m.id)].filter((id) => id && id !== me.id)
+    const reason = task.status === 'not_done' ? `\nПричина: ${esc(task.reason)}${task.reason_comment ? ` — ${esc(task.reason_comment)}` : ''}` : ''
+    text = `${STATUS[task.status]}\n${head}${reason}\nИсполнитель: ${esc(me.full_name)}${link}`
+  } else if (event === 'created') {
+    const { data: managers } = await admin.from('profiles').select('id').eq('role', 'manager').eq('active', true)
+    targets = (managers || []).map((m) => m.id).filter((id) => id !== me.id)
+    text = `🆕 Новая заявка в очереди\n${head}\nОт: ${esc(me.full_name)}${link}`
+  } else return json({ error: 'Неизвестное событие' }, 400)
+
+  targets = [...new Set(targets)]
+  if (!targets.length) return json({ ok: true, sent: 0 })
+  const { data: people } = await admin.from('profiles').select('telegram_chat_id').in('id', targets).not('telegram_chat_id', 'is', null)
+  let sent = 0
+  for (const p of people || []) {
+    const r = await tg('sendMessage', { chat_id: p.telegram_chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true })
+    if (r.ok) sent++
+  }
+  return json({ ok: true, sent })
+}
