@@ -176,3 +176,6 @@ table.list.notion th { cursor: pointer; user-select: none; }
 .desc:focus { outline: none; }
 .panel h2 { font-size: 20px; margin: 0; }
 @media (max-width: 760px) { .prop { grid-template-columns: 130px 1fr; } .panel { padding: 16px; } .bar-row { grid-template-columns: 120px 1fr 40px; } }
+.panel > * { flex-shrink: 0; }
+.panel .card { border: 0; padding: 0; }
+.panel { max-height: 100vh; }
