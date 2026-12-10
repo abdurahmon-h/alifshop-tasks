@@ -7,3 +7,10 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Публичные значения (они и так видны в браузере). Секреты — только в настройках Netlify.
+[build.environment]
+  VITE_SUPABASE_URL = "https://yhjlraoyidpvhlbadrsq.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_MEHshlv-BiH0RA83Kcn1PQ_yICvrtOZ"
+  VITE_TELEGRAM_BOT = "alifshoptasks_bot"
+  SUPABASE_URL = "https://yhjlraoyidpvhlbadrsq.supabase.co"
