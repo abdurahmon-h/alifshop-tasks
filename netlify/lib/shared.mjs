@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { createHash } from 'node:crypto'
 
 export const admin = createClient(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -29,3 +30,8 @@ export async function tg(method, payload) {
 }
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+// Секрет вебхука Telegram: свой из TELEGRAM_WEBHOOK_SECRET или выводится из ключа Supabase
+export const webhookSecret = () =>
+  process.env.TELEGRAM_WEBHOOK_SECRET ||
+  createHash('sha256').update('tg-webhook:' + (process.env.SUPABASE_SERVICE_ROLE_KEY || '')).digest('hex').slice(0, 48)

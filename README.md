@@ -36,14 +36,13 @@
 
 ### 3. Netlify
 1. Add new site → Import an existing project → GitHub → `alifshop-tasks`. Настройки сборки подхватятся из `netlify.toml`.
-2. Site configuration → Environment variables → добавить три секрета (публичные адрес базы, ключ publishable и имя бота
+2. Site configuration → Environment variables → добавить два секрета (публичные адрес базы, ключ publishable и имя бота
    уже записаны в `netlify.toml`):
 
 | Переменная | Значение |
 |---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → secret key (`sb_secret_…`) |
 | `TELEGRAM_BOT_TOKEN` | токен от BotFather |
-| `TELEGRAM_WEBHOOK_SECRET` | любая длинная случайная строка из латиницы и цифр |
 
 3. Deploys → Trigger deploy.
 

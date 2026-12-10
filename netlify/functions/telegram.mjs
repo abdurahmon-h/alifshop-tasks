@@ -1,8 +1,8 @@
-import { admin, json, tg } from '../lib/shared.mjs'
+import { admin, json, tg, webhookSecret } from '../lib/shared.mjs'
 
 // Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
 export default async (req) => {
-  if (req.headers.get('x-telegram-bot-api-secret-token') !== process.env.TELEGRAM_WEBHOOK_SECRET) return json({ error: 'forbidden' }, 403)
+  if (req.headers.get('x-telegram-bot-api-secret-token') !== webhookSecret() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'forbidden' }, 403)
   const update = await req.json().catch(() => ({}))
   const msg = update.message
   if (!msg?.text) return json({ ok: true })
