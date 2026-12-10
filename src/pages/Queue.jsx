@@ -3,6 +3,7 @@ import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { PRIORITIES, PRIORITY_LABEL, fmtDateTime, fmtDate } from '../constants.js'
 import AssigneePicker from '../components/AssigneePicker.jsx'
+import NewRequest from './NewRequest.jsx'
 
 export default function Queue() {
   const { me, version, types, nameOf, openTask, refresh } = useApp()
@@ -12,6 +13,7 @@ export default function Queue() {
   const [search, setSearch] = useState('')
   const [showPostponed, setShowPostponed] = useState(false)
   const [error, setError] = useState('')
+  const [creating, setCreating] = useState(false)
   const isManager = me.role === 'manager'
 
   useEffect(() => {
@@ -67,9 +69,21 @@ export default function Queue() {
             <button className={!showPostponed ? 'active' : ''} onClick={() => setShowPostponed(false)}>В очереди {active.length}</button>
             <button className={showPostponed ? 'active' : ''} onClick={() => setShowPostponed(true)}>Отложенные {postponed.length}</button>
           </div>
+          <button className="primary" onClick={() => setCreating(true)}>+ Новая задача</button>
         </div>
       </div>
       {error && <div className="error">{error}</div>}
+      {creating && (
+        <div className="overlay side" onClick={() => setCreating(false)}>
+          <div className="card panel" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h2>Новая задача в очередь</h2>
+              <button className="icon" onClick={() => setCreating(false)}>×</button>
+            </div>
+            <NewRequest embedded onDone={() => (setCreating(false), refresh())} />
+          </div>
+        </div>
+      )}
       <div className="card table-wrap">
         <table className="list">
           <thead>

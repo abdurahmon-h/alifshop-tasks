@@ -34,3 +34,17 @@ export const REASONS = [
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('ru-RU') : '')
 export const fmtDateTime = (d) =>
   d ? new Date(d).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+
+// Иконки и цвета типов задач (по названию; для новых типов — по умолчанию)
+const TYPE_LOOK = {
+  'Добавление товаров': ['🛍️', 'purple'],
+  'Создание категории': ['📂', 'amber'],
+  'Исправление карточек': ['🛠️', 'blue'],
+  'Виджеты и баннеры': ['🖼️', 'pink'],
+  'Другое': ['📌', 'gray'],
+}
+export const typeIcon = (t) => (t ? (TYPE_LOOK[t.name] || ['📋'])[0] : '📋')
+export const typeColor = (t) => (t ? (TYPE_LOOK[t.name] || [0, 'gray'])[1] : 'gray')
+export const PRIORITY_COLOR = { high: 'red', medium: 'amber', low: 'gray' }
+export const initials = (name = '') =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'

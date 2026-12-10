@@ -117,3 +117,62 @@ ul.plain li { justify-content: space-between; }
   .grid2, .grid3 { grid-template-columns: 1fr; }
   .content { padding: 12px; }
 }
+
+/* ---- Notion-подобный вид ---- */
+.pill { display: inline-block; border-radius: 4px; padding: 1px 7px; font-size: 12px; line-height: 18px; white-space: nowrap; background: #f1f1ef; color: #37352f; }
+.c-gray { background: #f1f1ef; color: #5a5955; } .c-red { background: #fde8e8; color: #b42318; }
+.c-amber { background: #fdf0dc; color: #93500b; } .c-blue { background: #e3eefc; color: #1d4ed8; }
+.c-purple { background: #efe7fb; color: #6b2fbf; } .c-pink { background: #fbe7f1; color: #a3195b; } .c-green { background: #e4f3e8; color: #166534; }
+.pill.st-new { background: #f1f1ef; color: #5a5955; }
+.pill-select { border: 0; font-size: 13px; padding: 2px 8px; }
+
+.view-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.view-tabs button { border: 0; background: none; border-radius: 6px 6px 0 0; padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.view-tabs button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+
+.task-title { display: flex; gap: 6px; align-items: flex-start; }
+.ticon { flex: none; }
+.task-card { display: flex; flex-direction: column; gap: 6px; }
+.task-card .task-title { margin-bottom: 0; }
+.task-foot { display: flex; justify-content: space-between; align-items: center; }
+.avatars { display: flex; }
+.avatar { width: 22px; height: 22px; border-radius: 50%; background: #dfe3ea; color: #374151; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; margin-right: -4px; border: 2px solid #fff; }
+.avatar.big { width: 26px; height: 26px; font-size: 11px; margin-right: 4px; border: 0; vertical-align: middle; }
+.kanban.people .column { background: #f4f5f7; }
+
+table.list.notion td { vertical-align: middle; }
+tr.clickable { cursor: pointer; } tr.clickable:hover td { background: #f8f9fb; }
+table.list.notion th { cursor: pointer; user-select: none; }
+
+.who { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.who-card { margin: 0; }
+.who-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.who-head b { margin-right: auto; }
+.who-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.chart { margin: 0; }
+.bar-row { display: grid; grid-template-columns: 170px 1fr 50px; gap: 10px; align-items: center; margin: 8px 0; font-size: 13px; }
+.bar-track { background: #f3f4f6; border-radius: 4px; height: 22px; overflow: hidden; }
+.bar { height: 100%; border-radius: 4px; min-width: 2px; }
+.bar.st-new { background: #d6d6d2; } .bar.st-in_progress { background: #93b4f5; } .bar.st-done { background: #8fd0a3; }
+.bar.st-not_done { background: #f3a3a3; } .bar.st-postponed { background: #f5c98a; }
+.bar.c-purple { background: #c4a7f0; } .bar.c-amber { background: #f5c98a; } .bar.c-blue { background: #93b4f5; } .bar.c-pink { background: #f0a6c9; } .bar.c-gray { background: #cfcfcb; } .bar.c-red { background: #f3a3a3; }
+.bar-num { text-align: right; font-weight: 600; }
+
+/* Карточка задачи — боковая панель как страница Notion */
+.overlay.side { justify-content: flex-end; padding: 0; align-items: stretch; }
+.panel { width: 760px; max-width: 100%; min-height: 100vh; margin: 0; border-radius: 0; padding: 20px 36px 40px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; box-shadow: -8px 0 24px rgba(0,0,0,.12); }
+.page-icon { font-size: 40px; line-height: 1; margin-top: 6px; }
+.panel .title-input { font-size: 28px; font-weight: 700; padding: 2px 0; }
+.props { display: flex; flex-direction: column; gap: 2px; }
+.prop { display: grid; grid-template-columns: 180px 1fr; align-items: center; min-height: 34px; }
+.prop > span { color: var(--muted); font-size: 13px; }
+.prop input, .prop select { border-color: transparent; background: none; padding: 4px 6px; }
+.prop input:hover:not(:disabled), .prop select:hover:not(:disabled), .prop input:focus { border-color: var(--line); background: #fff; }
+.prop input:disabled, .prop select:disabled { background: none; opacity: 1; }
+.prop select.pill-select { width: auto; justify-self: start; }
+.desc { border-color: transparent; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; font-size: 15px; }
+.desc:focus { outline: none; }
+.panel h2 { font-size: 20px; margin: 0; }
+@media (max-width: 760px) { .prop { grid-template-columns: 130px 1fr; } .panel { padding: 16px; } .bar-row { grid-template-columns: 120px 1fr 40px; } }

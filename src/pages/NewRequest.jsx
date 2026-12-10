@@ -7,7 +7,8 @@ import AssigneePicker from '../components/AssigneePicker.jsx'
 
 const empty = { title: '', partner: '', category: '', description: '', models_count: '', new_category: false, priority: 'medium', due_date: '' }
 
-export default function NewRequest() {
+export default function NewRequest({ embedded, onDone }) {
+  // embedded: форма внутри очереди — задача всегда уходит в общую очередь
   const { me, types, teams, refresh } = useApp()
   const [form, setForm] = useState({ ...empty, type_id: types[0]?.id || '' })
   const [products, setProducts] = useState([])
@@ -24,7 +25,7 @@ export default function NewRequest() {
     setBusy(true)
     setMsg('')
     const isManager = me.role === 'manager'
-    const direct = (isManager && assignees.length > 0) || (me.role === 'executor' && forMe)
+    const direct = !embedded && ((isManager && assignees.length > 0) || (me.role === 'executor' && forMe))
     const row = {
       title: form.title.trim() || `${type?.name || 'Задача'}: ${form.partner}`.trim(),
       type_id: Number(form.type_id) || null,
@@ -35,7 +36,7 @@ export default function NewRequest() {
       new_category: form.new_category,
       due_date: form.due_date || null,
       created_by: me.id,
-      in_queue: !(me.role === 'executor' && forMe),
+      in_queue: !(me.role === 'executor' && forMe && !embedded),
       ...(isManager ? { priority: form.priority, team_id: teamId ? Number(teamId) : null } : {}),
     }
     const { data, error } = await supabase.from('tasks').insert(row).select('id').single()
@@ -61,11 +62,12 @@ export default function NewRequest() {
     setMsg(direct ? `Задача №${data.id} создана и назначена.` : `Заявка №${data.id} отправлена в очередь.`)
     setBusy(false)
     refresh()
+    if (onDone) onDone(data.id)
   }
 
   return (
-    <div className="page narrow">
-      <h1>Новая заявка</h1>
+    <div className={embedded ? '' : 'page narrow'}>
+      {!embedded && <h1>Новая заявка</h1>}
       <form className="card form" onSubmit={submit}>
         <div className="grid2">
           <label>
@@ -119,7 +121,7 @@ export default function NewRequest() {
           )}
         </div>
         {type?.has_products && <ProductsEditor rows={products} onChange={setProducts} />}
-        {me.role === 'manager' && (
+        {me.role === 'manager' && !embedded && (
           <div className="grid2">
             <label>
               Команда
@@ -136,7 +138,7 @@ export default function NewRequest() {
             </div>
           </div>
         )}
-        {me.role === 'executor' && (
+        {me.role === 'executor' && !embedded && (
           <label className="check">
             <input type="checkbox" checked={forMe} onChange={(e) => setForMe(e.target.checked)} /> Это задача для меня (сразу на мою доску)
           </label>

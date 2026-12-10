@@ -7,7 +7,7 @@ import NewRequest from './pages/NewRequest.jsx'
 import MyRequests from './pages/MyRequests.jsx'
 import Queue from './pages/Queue.jsx'
 import Board from './pages/Board.jsx'
-import TeamBoard from './pages/TeamBoard.jsx'
+import TasksBoard from './pages/TasksBoard.jsx'
 import People from './pages/People.jsx'
 import Reports from './pages/Reports.jsx'
 import Import from './pages/Import.jsx'
@@ -16,9 +16,9 @@ import TaskModal from './components/TaskModal.jsx'
 import shops from './shops.json'
 
 const PAGES = [
+  { id: 'tasks', label: 'Доска задач', roles: ['manager', 'executor'] },
   { id: 'board', label: 'Моя доска', roles: ['manager', 'executor'] },
   { id: 'queue', label: 'Очередь', roles: ['manager', 'executor'] },
-  { id: 'team', label: 'Доска команды', roles: ['manager'] },
   { id: 'new', label: 'Новая заявка', roles: ['manager', 'executor', 'requester'] },
   { id: 'mine', label: 'Мои заявки', roles: ['manager', 'executor', 'requester'] },
   { id: 'reports', label: 'Отчёты', roles: ['manager'] },
@@ -127,7 +127,7 @@ export default function App() {
     )
 
   const pages = PAGES.filter((p) => p.roles.includes(me.role))
-  const current = pages.find((p) => p.id === route[0]) || pages[0]
+  const current = pages.find((p) => p.id === (route[0] === 'team' ? 'tasks' : route[0])) || pages[0]
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -152,7 +152,7 @@ export default function App() {
         <main className="content">
           {current.id === 'board' && <Board />}
           {current.id === 'queue' && <Queue />}
-          {current.id === 'team' && <TeamBoard />}
+          {current.id === 'tasks' && <TasksBoard />}
           {current.id === 'new' && <NewRequest />}
           {current.id === 'mine' && <MyRequests />}
           {current.id === 'reports' && <Reports />}

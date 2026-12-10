@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
-import { STATUSES, STATUS_LABEL, PRIORITIES, fmtDateTime } from '../constants.js'
+import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon } from '../constants.js'
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import AssigneePicker from './AssigneePicker.jsx'
@@ -51,11 +51,11 @@ export default function TaskModal({ id, onClose }) {
 
   if (notFound)
     return (
-      <div className="overlay" onClick={onClose}>
-        <div className="card modal" onClick={(e) => e.stopPropagation()}>Задача не найдена или нет доступа.</div>
+      <div className="overlay side" onClick={onClose}>
+        <div className="card panel" onClick={(e) => e.stopPropagation()}>Задача не найдена или нет доступа.</div>
       </div>
     )
-  if (!task) return <div className="overlay"><div className="card modal">Загрузка…</div></div>
+  if (!task) return <div className="overlay side"><div className="card panel">Загрузка…</div></div>
 
   const isManager = me.role === 'manager'
   const isAssignee = assignees.includes(me.id)
@@ -156,83 +156,84 @@ export default function TaskModal({ id, onClose }) {
   ].sort((a, b) => new Date(a.at) - new Date(b.at))
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="card modal" onClick={(e) => e.stopPropagation()}>
+    <div className="overlay side" onClick={onClose}>
+      <div className="card panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <div>
-            <span className="muted">№{task.id}{task.legacy ? ' · из старой таблицы' : ''}</span>
-            <span className={`badge st-${task.status}`}>{task.in_queue && task.status === 'new' ? 'В очереди' : STATUS_LABEL[task.status]}</span>
-          </div>
-          <button className="icon" onClick={onClose}>×</button>
+          <span className="muted small">№{task.id}{task.legacy ? ' · из старой таблицы' : ''}</span>
+          <button className="icon" onClick={onClose} title="Закрыть">×</button>
         </div>
 
+        <div className="page-icon">{typeIcon(type)}</div>
         <input className="title-input" value={form.title} disabled={!canEdit} onChange={set('title')} />
 
-        <div className="grid3">
-          <label>
-            Тип
+        <div className="props">
+          <div className="prop">
+            <span>◉ Статус</span>
+            <div><span className={`pill st-${task.status}`}>{task.in_queue && task.status === 'new' ? 'В очереди' : STATUS_LABEL[task.status]}</span></div>
+          </div>
+          <div className="prop">
+            <span>👥 Ответственные</span>
+            <div>
+              <AssigneePicker value={assignees} onChange={saveAssignees} disabled={!isManager} />
+              {!assignees.length && !isManager && <span className="muted">Пусто</span>}
+              {task.legacy && task.legacy_assignee && <div className="small muted">В старой таблице: {task.legacy_assignee}</div>}
+            </div>
+          </div>
+          <div className="prop">
+            <span>🏷️ Тип</span>
             <select value={form.type_id || ''} disabled={!canEdit} onChange={set('type_id')}>
               {types.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
+                <option key={t.id} value={t.id}>{typeIcon(t)} {t.name}</option>
               ))}
             </select>
-          </label>
-          <label>
-            Партнёр
-            <input value={form.partner || ''} disabled={!canEdit} onChange={set('partner')} list="partners" />
-          </label>
-          <label>
-            Категория товара
-            <input value={form.category || ''} disabled={!canEdit} onChange={set('category')} />
-          </label>
-          <label>
-            Приоритет
-            <select value={form.priority} disabled={!isManager} onChange={set('priority')}>
+          </div>
+          <div className="prop">
+            <span>⚑ Приоритет</span>
+            <select className={`pill-select c-${PRIORITY_COLOR[form.priority]}`} value={form.priority} disabled={!isManager} onChange={set('priority')}>
               {PRIORITIES.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
             </select>
-          </label>
-          <label>
-            Срок
+          </div>
+          <div className="prop">
+            <span>🏬 Партнёр</span>
+            <input value={form.partner || ''} disabled={!canEdit} onChange={set('partner')} list="partners" placeholder="Пусто" />
+          </div>
+          <div className="prop">
+            <span>📂 Категория товара</span>
+            <input value={form.category || ''} disabled={!canEdit} onChange={set('category')} placeholder="Пусто" />
+          </div>
+          <div className="prop">
+            <span>📅 Срок</span>
             <input type="date" value={form.due_date || ''} disabled={!canEdit} onChange={set('due_date')} />
-          </label>
-          <label>
-            Кол-во моделей
-            <input type="number" value={form.models_count ?? ''} disabled={!canEdit} onChange={set('models_count')} />
-          </label>
-          <label>
-            Команда
+          </div>
+          <div className="prop">
+            <span># Кол-во моделей</span>
+            <input type="number" value={form.models_count ?? ''} disabled={!canEdit} onChange={set('models_count')} placeholder="Пусто" />
+          </div>
+          <div className="prop">
+            <span>🗂️ Команда</span>
             <select value={form.team_id || ''} disabled={!isManager} onChange={set('team_id')}>
               <option value="">—</option>
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
-          </label>
-          <div>
-            <div className="label">Автор</div>
-            <div>{task.legacy ? '—' : nameOf(task.created_by)}</div>
-            <div className="small muted">{fmtDateTime(task.created_at)}</div>
           </div>
-          <label className="check">
-            <input type="checkbox" checked={form.new_category} disabled={!canEdit} onChange={set('new_category')} /> Нужна новая категория
-          </label>
+          <div className="prop">
+            <span>✚ Новая категория</span>
+            <label className="check"><input type="checkbox" checked={form.new_category} disabled={!canEdit} onChange={set('new_category')} /> нужна</label>
+          </div>
+          <div className="prop">
+            <span>✎ Автор</span>
+            <div>{task.legacy ? '—' : nameOf(task.created_by)} <span className="small muted">{fmtDateTime(task.created_at)}</span></div>
+          </div>
         </div>
 
-        <label>
-          Описание
-          <textarea rows={3} value={form.description || ''} disabled={!canEdit} onChange={set('description')} />
-        </label>
+        <textarea className="desc" rows={4} value={form.description || ''} disabled={!canEdit} onChange={set('description')} placeholder="Описание, ссылки на файлы и фото…" />
 
         <div className="section">
-          <div className="label">Ответственные</div>
-          {task.legacy && task.legacy_assignee && <div className="small muted">В старой таблице: {task.legacy_assignee}</div>}
-          <AssigneePicker value={assignees} onChange={saveAssignees} disabled={!isManager} />
-        </div>
-
-        <div className="section">
-          <div className="label">Мои категории (метки)</div>
+          <div className="label">Метки</div>
           <div className="assignees">
             {(form.labels || []).map((l) => (
               <span key={l} className="chip blue">
@@ -291,7 +292,7 @@ export default function TaskModal({ id, onClose }) {
         )}
 
         <div className="section">
-          <div className="label">Комментарии и история</div>
+          <div className="label">💬 Обсуждение и история</div>
           <div className="feed">
             {feed.map((f, i) => (
               <div key={i} className={`feed-item ${f.kind}`}>
