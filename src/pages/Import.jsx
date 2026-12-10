@@ -14,14 +14,19 @@ const parseDate = (s) => {
   const d = new Date(s)
   return isNaN(d) ? null : d.toISOString()
 }
-const readCsv = (file) =>
-  new Promise((resolve, reject) => Papa.parse(file, { skipEmptyLines: true, complete: (r) => resolve(r.data), error: reject }))
+// Принимает файл или уже готовый текст CSV
+const readCsv = (src) =>
+  typeof src === 'string'
+    ? Promise.resolve(Papa.parse(src.trim(), { skipEmptyLines: true }).data)
+    : new Promise((resolve, reject) => Papa.parse(src, { skipEmptyLines: true, complete: (r) => resolve(r.data), error: reject }))
 const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 export default function Import() {
   const { me, profiles, types, refresh } = useApp()
   const [queueFile, setQueueFile] = useState(null)
   const [reasonsFile, setReasonsFile] = useState(null)
+  const [queueText, setQueueText] = useState('')
+  const [reasonsText, setReasonsText] = useState('')
   const [preview, setPreview] = useState(null)
   const [progress, setProgress] = useState('')
   const [existing, setExisting] = useState(0)
@@ -35,8 +40,9 @@ export default function Import() {
 
   const build = async () => {
     const productType = types.find((t) => t.has_products) || types[0]
-    const rows = await readCsv(queueFile)
-    const reasons = reasonsFile ? (await readCsv(reasonsFile)).slice(1) : []
+    const rows = await readCsv(queueText.trim() ? queueText : queueFile)
+    const reasonsSrc = reasonsText.trim() ? reasonsText : reasonsFile
+    const reasons = reasonsSrc ? (await readCsv(reasonsSrc)).slice(1) : []
     const byName = new Map(profiles.map((p) => [norm(p.full_name), p.id]))
     const tasks = []
     for (const r of rows.slice(1)) {
@@ -132,7 +138,18 @@ export default function Import() {
           CSV листа с причинами (необязательно)
           <input type="file" accept=".csv,text/csv" onChange={(e) => (setReasonsFile(e.target.files[0]), setPreview(null))} />
         </label>
-        <button disabled={!queueFile || busy} onClick={build}>Проверить файл</button>
+        <details>
+          <summary className="small">Или вставить CSV текстом</summary>
+          <label>
+            Текст CSV очереди
+            <textarea rows={4} value={queueText} onChange={(e) => (setQueueText(e.target.value), setPreview(null))} />
+          </label>
+          <label>
+            Текст CSV причин (необязательно)
+            <textarea rows={3} value={reasonsText} onChange={(e) => (setReasonsText(e.target.value), setPreview(null))} />
+          </label>
+        </details>
+        <button disabled={(!queueFile && !queueText.trim()) || busy} onClick={build}>Проверить</button>
 
         {preview && (
           <div className="section">
