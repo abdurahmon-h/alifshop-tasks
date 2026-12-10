@@ -9,15 +9,19 @@ const STATUS_MAP = { 'добавлен': 'done', 'не добавлен': 'not_d
 const PRIO_MAP = { 'высокий': 'high', 'средний': 'medium', 'низкий': 'low' }
 
 // Даты в таблице бывают «2023-09-26 15:24:40», «12/9/2026 12:59:43» (месяц/день) и «11.03.2024»
+const safe = (str) => {
+  const d = new Date(str)
+  return isNaN(d) || d.getFullYear() < 2020 || d.getFullYear() > 2035 ? null : d.toISOString()
+}
 const parseDate = (s) => {
   const v = String(s || '').trim()
   const t = (h, mi, se) => `${String(h || 0).padStart(2, '0')}:${mi || '00'}:${se || '00'}+05:00`
   let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
-  if (m) return new Date(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T${t(m[4], m[5], m[6])}`).toISOString()
+  if (m) return safe(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T${t(m[4], m[5], m[6])}`)
   m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
-  if (m) return new Date(`${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${t(m[4], m[5], m[6])}`).toISOString()
+  if (m) return safe(`${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${t(m[4], m[5], m[6])}`)
   m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
-  if (m) return new Date(`${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T${t(m[4], m[5], m[6])}`).toISOString()
+  if (m) return safe(`${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T${t(m[4], m[5], m[6])}`)
   return null
 }
 const readCsv = (src) =>
