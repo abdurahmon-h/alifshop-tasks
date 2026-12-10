@@ -5,21 +5,26 @@ import { useApp } from '../store.js'
 
 // Импорт старой Google-таблицы «Очередь на добавление».
 // Колонки по порядку: A партнёр, B категория, C дата, D статус, E приоритет, F ответственный, G позиция, H заметки.
-const STATUS_MAP = { 'добавлен': 'done', 'не добавлен': 'not_done', 'на потом': 'postponed' }
+const STATUS_MAP = { 'добавлен': 'done', 'не добавлен': 'not_done', 'на потом': 'postponed', 'на паузе': 'postponed', 'в очереди': 'new', 'в обработке': 'in_progress' }
 const PRIO_MAP = { 'высокий': 'high', 'средний': 'medium', 'низкий': 'low' }
 
+// Даты в таблице бывают «2023-09-26 15:24:40», «12/9/2026 12:59:43» (месяц/день) и «11.03.2024»
 const parseDate = (s) => {
-  const m = String(s || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/)
-  if (m) return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4].padStart(2, '0')}:${m[5]}:${m[6] || '00'}+05:00`).toISOString()
-  const d = new Date(s)
-  return isNaN(d) ? null : d.toISOString()
+  const v = String(s || '').trim()
+  const t = (h, mi, se) => `${String(h || 0).padStart(2, '0')}:${mi || '00'}:${se || '00'}+05:00`
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m) return new Date(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T${t(m[4], m[5], m[6])}`).toISOString()
+  m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m) return new Date(`${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${t(m[4], m[5], m[6])}`).toISOString()
+  m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m) return new Date(`${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T${t(m[4], m[5], m[6])}`).toISOString()
+  return null
 }
-// Принимает файл или уже готовый текст CSV
 const readCsv = (src) =>
   typeof src === 'string'
     ? Promise.resolve(Papa.parse(src.trim(), { skipEmptyLines: true }).data)
     : new Promise((resolve, reject) => Papa.parse(src, { skipEmptyLines: true, complete: (r) => resolve(r.data), error: reject }))
-const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
+const norm = (s) => String(s || '').replace(/[^\p{L}\p{N}\s]/gu, '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 export default function Import() {
   const { me, profiles, types, refresh } = useApp()
@@ -33,7 +38,7 @@ export default function Import() {
   const [busy, setBusy] = useState(false)
 
   const countExisting = () =>
-    supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('legacy', true).then(({ count }) => setExisting(count || 0))
+    supabase.from('tasks').select('id', { count: 'exact', head: true }).not('legacy_position', 'is', null).then(({ count }) => setExisting(count || 0))
   useEffect(() => {
     countExisting()
   }, [])
@@ -43,14 +48,21 @@ export default function Import() {
     const rows = await readCsv(queueText.trim() ? queueText : queueFile)
     const reasonsSrc = reasonsText.trim() ? reasonsText : reasonsFile
     const reasons = reasonsSrc ? (await readCsv(reasonsSrc)).slice(1) : []
-    const byName = new Map(profiles.map((p) => [norm(p.full_name), p.id]))
+    // Сотрудник находится по полному имени или по первому слову имени («Munisa» → «Munisa Karimova»)
+    const byName = new Map()
+    profiles.forEach((p) => byName.set(norm(p.full_name).split(' ')[0], p.id))
+    profiles.forEach((p) => byName.set(norm(p.full_name), p.id))
+    let lastDate = null
     const tasks = []
     for (const r of rows.slice(1)) {
       const partner = String(r[0] || '').trim()
       if (!partner) continue
-      const created = parseDate(r[2])
-      const status = STATUS_MAP[norm(r[3])] || 'new'
+      const created = parseDate(r[2]) || lastDate
+      if (created) lastDate = created
       const who = String(r[5] || '').trim()
+      let status = STATUS_MAP[norm(r[3])] || 'new'
+      // «В обработке» без найденного сотрудника возвращаем в очередь
+      if (status === 'in_progress' && !byName.get(norm(who))) status = 'new'
       let reason = null, reason_comment = null
       if (status === 'not_done') {
         reason = 'Другое'
@@ -71,11 +83,11 @@ export default function Import() {
           reason_comment,
           created_at: created || new Date().toISOString(),
           created_by: me.id,
-          legacy: true,
+          legacy: status === 'done' || status === 'not_done',
           legacy_assignee: who || null,
-          legacy_position: Number(r[6]) || null,
+          legacy_position: Number(r[6]) || -1, // метка «импортировано»
         },
-        userId: status === 'done' || status === 'not_done' ? byName.get(norm(who)) : null,
+        userId: status === 'new' || status === 'postponed' ? null : byName.get(norm(who)),
       })
     }
     const count = (s) => tasks.filter((t) => t.row.status === s).length
@@ -112,7 +124,7 @@ export default function Import() {
   const removeOld = async () => {
     if (!confirm(`Удалить все ${existing} импортированных строк? Новые задачи не затронутся.`)) return
     setBusy(true)
-    const { error } = await supabase.from('tasks').delete().eq('legacy', true)
+    const { error } = await supabase.from('tasks').delete().not('legacy_position', 'is', null)
     setProgress(error ? 'Ошибка: ' + error.message : 'Импортированные строки удалены')
     setBusy(false)
     countExisting()
