@@ -1,7 +1,7 @@
-import { admin, json, tg, webhookSecret } from '../lib/shared.mjs'
+import { admin, json, tg, webhookSecret, safe } from '../lib/shared.mjs'
 
 // Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
-export default async (req) => {
+export default safe(async (req) => {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== webhookSecret() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'forbidden' }, 403)
   const update = await req.json().catch(() => ({}))
   const msg = update.message
@@ -26,4 +26,4 @@ export default async (req) => {
     await tg('sendMessage', { chat_id: chatId, text: 'Это бот уведомлений таск-менеджера Alif Shop. Подключение — через «Профиль» на сайте.' })
   }
   return json({ ok: true })
-}
+})

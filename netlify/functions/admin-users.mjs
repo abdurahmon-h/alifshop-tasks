@@ -1,7 +1,7 @@
-import { admin, json, currentProfile } from '../lib/shared.mjs'
+import { admin, json, currentProfile, safe } from '../lib/shared.mjs'
 
 // Управление аккаунтами: только руководитель
-export default async (req) => {
+export default safe(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const me = await currentProfile(req)
   if (!me || me.role !== 'manager') return json({ error: 'Только для руководителя' }, 403)
@@ -39,4 +39,4 @@ export default async (req) => {
   }
 
   return json({ error: 'Неизвестное действие' }, 400)
-}
+})

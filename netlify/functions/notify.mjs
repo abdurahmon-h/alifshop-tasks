@@ -1,10 +1,10 @@
-import { admin, json, currentProfile, tg, esc } from '../lib/shared.mjs'
+import { admin, json, currentProfile, tg, esc, safe } from '../lib/shared.mjs'
 
 const SITE = process.env.URL || ''
 const STATUS = { done: '✅ Завершена', not_done: '⛔ Не завершена' }
 
 // Уведомления в Telegram. Данные берём из базы, а не из запроса.
-export default async (req) => {
+export default safe(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const me = await currentProfile(req)
   if (!me) return json({ error: 'Нужен вход' }, 401)
@@ -46,4 +46,4 @@ export default async (req) => {
     if (r.ok) sent++
   }
   return json({ ok: true, sent })
-}
+})

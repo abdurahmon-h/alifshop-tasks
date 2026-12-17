@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ROLE_LABEL } from '../constants.js'
+import { ThemeSwitch } from '../components/ui.jsx'
 
 export default function Profile() {
   const { me, reloadRefs } = useApp()
@@ -22,6 +23,10 @@ export default function Profile() {
       <div className="card stack">
         <div><b>{me.full_name}</b> · {ROLE_LABEL[me.role]}</div>
         <div className="muted">{me.email}</div>
+      </div>
+      <div className="card stack">
+        <h3 style={{ margin: 0 }}>Оформление</h3>
+        <ThemeSwitch />
       </div>
       <div className="card stack">
         <h3>Уведомления в Telegram</h3>

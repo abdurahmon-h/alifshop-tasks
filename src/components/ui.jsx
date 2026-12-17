@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Search, Check } from 'lucide-react'
+import { X, Search, Check, Sun, Moon, Monitor } from 'lucide-react'
+import { getThemePref, setThemePref, resolvedTheme } from '../theme.js'
 import { useApp } from '../store.js'
 import { initials, avatarColor } from '../constants.js'
 
@@ -138,5 +139,39 @@ export function Empty({ icon = '🗒️', title, children }) {
       <div style={{ fontWeight: 600, color: 'var(--text)' }}>{title}</div>
       {children && <div className="small" style={{ marginTop: 4 }}>{children}</div>}
     </div>
+  )
+}
+
+export function useTheme() {
+  const [pref, setPref] = useState(getThemePref())
+  const [, force] = useState(0)
+  useEffect(() => {
+    const on = () => (setPref(getThemePref()), force((x) => x + 1))
+    window.addEventListener('themechange', on)
+    return () => window.removeEventListener('themechange', on)
+  }, [])
+  return [pref, setThemePref, resolvedTheme(pref)]
+}
+
+// Переключатель: светлая / тёмная / как в системе
+export function ThemeSwitch() {
+  const [pref, set] = useTheme()
+  const opts = [['light', Sun, 'Светлая'], ['dark', Moon, 'Тёмная'], ['system', Monitor, 'Как в системе']]
+  return (
+    <div className="theme-switch">
+      {opts.map(([id, I, l]) => (
+        <button type="button" key={id} className={pref === id ? 'on' : ''} onClick={() => set(id)}><I size={14} /> {l}</button>
+      ))}
+    </div>
+  )
+}
+
+// Кнопка-иконка: быстро переключить светлую и тёмную
+export function ThemeToggle() {
+  const [, set, theme] = useTheme()
+  return (
+    <button className="btn ghost icon sm" title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} onClick={() => set(theme === 'dark' ? 'light' : 'dark')}>
+      {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
   )
 }

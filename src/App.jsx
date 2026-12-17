@@ -13,7 +13,7 @@ import Reports from './pages/Reports.jsx'
 import Import from './pages/Import.jsx'
 import Profile from './pages/Profile.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
-import { Avatar, Dialog } from './components/ui.jsx'
+import { Avatar, Dialog, ThemeToggle } from './components/ui.jsx'
 import shops from './shops.json'
 
 const STAFF = ['manager', 'executor']
@@ -204,6 +204,7 @@ export default function App() {
               <div style={{ fontWeight: 600 }}>{me.full_name}</div>
               <div className="muted small">{ROLE_LABEL[me.role]}</div>
             </div>
+            <ThemeToggle />
             <button className="btn ghost icon sm" title="Выйти" onClick={() => supabase.auth.signOut()}>
               <LogOut size={16} />
             </button>
@@ -214,6 +215,7 @@ export default function App() {
           <div className="topbar">
             <button className="btn ghost icon" onClick={() => setMenuOpen(true)} aria-label="Меню"><Menu size={20} /></button>
             <div className="t">{current.label}</div>
+            <ThemeToggle />
             <button className="btn primary icon" onClick={openNew} aria-label="Новая задача"><Plus size={18} /></button>
           </div>
           {current.id === 'tasks' && <TasksBoard key="all" />}
