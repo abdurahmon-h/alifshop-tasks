@@ -5,7 +5,7 @@ export const resolvedTheme = (pref = getThemePref()) => (pref === 'system' ? (mq
 export function applyTheme(pref = getThemePref()) {
   const t = resolvedTheme(pref)
   document.documentElement.dataset.theme = t
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#111114' : '#f4f5f7')
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#111114' : '#f8f7f3')
 }
 export function setThemePref(pref) {
   localStorage.setItem('theme', pref)
