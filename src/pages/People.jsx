@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2, KeyRound, Power } from 'lucide-react'
+import { Plus, Trash2, KeyRound, Power, Save, Undo2 } from 'lucide-react'
 import { supabase, callFn } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ROLES, COLORS, TYPE_GROUPS, typeIcon, typeColor } from '../constants.js'
@@ -14,6 +14,54 @@ export default function People() {
   const [pwFor, setPwFor] = useState(null)
   const [pw, setPw] = useState('')
   const [delTeam, setDelTeam] = useState(null)
+  // Черновик правок в таблице сотрудников: записывается по кнопке «Сохранить»
+  const [draft, setDraft] = useState({})
+  const [teamDraft, setTeamDraft] = useState({})
+  const [saving, setSaving] = useState(false)
+  const val = (p, k) => (draft[p.id] && k in draft[p.id] ? draft[p.id][k] : p[k])
+  const setVal = (p, k, v) => {
+    const next = { ...(draft[p.id] || {}), [k]: v }
+    if (v === p[k]) delete next[k]
+    const d = { ...draft, [p.id]: next }
+    if (!Object.keys(next).length) delete d[p.id]
+    setDraft(d)
+  }
+  const isMember = (teamId, userId) => members.some((m) => m.team_id === teamId && m.user_id === userId)
+  const memberVal = (teamId, userId) => {
+    const k = `${teamId}:${userId}`
+    return k in teamDraft ? teamDraft[k] : isMember(teamId, userId)
+  }
+  const setMember = (teamId, userId, on) => {
+    const k = `${teamId}:${userId}`
+    const d = { ...teamDraft }
+    if (on === isMember(teamId, userId)) delete d[k]
+    else d[k] = on
+    setTeamDraft(d)
+  }
+  const changes = Object.keys(draft).length + Object.keys(teamDraft).length
+  const saveAll = async () => {
+    setSaving(true)
+    try {
+      for (const [id, patch] of Object.entries(draft)) {
+        if ('full_name' in patch && !patch.full_name.trim()) delete patch.full_name
+        if (Object.keys(patch).length) check(await supabase.from('profiles').update(patch).eq('id', id))
+      }
+      for (const [k, on] of Object.entries(teamDraft)) {
+        const [teamId, userId] = k.split(':')
+        check(on
+          ? await supabase.from('team_members').insert({ team_id: Number(teamId), user_id: userId })
+          : await supabase.from('team_members').delete().eq('team_id', Number(teamId)).eq('user_id', userId))
+      }
+      setDraft({})
+      setTeamDraft({})
+      await reloadRefs()
+      toast('Изменения сохранены')
+    } catch (e) {
+      toast('Ошибка: ' + e.message, true)
+    }
+    setSaving(false)
+  }
+  const cancelAll = () => (setDraft({}), setTeamDraft({}))
 
   const run = async (fn, ok) => {
     try {
@@ -88,28 +136,28 @@ export default function People() {
               </thead>
               <tbody>
                 {profiles.map((p) => (
-                  <tr key={p.id} className={p.active ? '' : 'inactive'}>
+                  <tr key={p.id} className={`${p.active ? '' : 'inactive'}${draft[p.id] || Object.keys(teamDraft).some((k) => k.endsWith(':' + p.id)) ? ' dirty' : ''}`}>
                     <td>
                       <div className="row">
                         <Avatar id={p.id} lg />
                         <div>
-                          <input style={{ border: 0, padding: 0, fontWeight: 600 }} defaultValue={p.full_name} onBlur={(e) => e.target.value.trim() && e.target.value !== p.full_name && updateProfile(p.id, { full_name: e.target.value.trim() })} />
+                          <input style={{ border: 0, padding: 0, fontWeight: 600, background: 'none' }} value={val(p, 'full_name') || ''} onChange={(e) => setVal(p, 'full_name', e.target.value)} />
                           <div className="small muted">{p.email}</div>
                         </div>
                       </div>
                     </td>
                     <td>
-                      <select value={p.role} disabled={p.id === me.id} onChange={(e) => updateProfile(p.id, { role: e.target.value })}>
+                      <select value={val(p, 'role')} disabled={p.id === me.id} onChange={(e) => setVal(p, 'role', e.target.value)}>
                         {ROLES.map((r) => (
                           <option key={r.id} value={r.id}>{r.label.replace(' (ставит задачи)', '')}</option>
                         ))}
                       </select>
                     </td>
                     {teams.map((t) => {
-                      const on = members.some((m) => m.team_id === t.id && m.user_id === p.id)
+                      const on = memberVal(t.id, p.id)
                       return (
                         <td key={t.id} className="c">
-                          <input type="checkbox" checked={on} onChange={() => toggleMember(t.id, p.id, !on)} />
+                          <input type="checkbox" checked={on} onChange={() => setMember(t.id, p.id, !on)} />
                         </td>
                       )
                     })}
@@ -126,6 +174,12 @@ export default function People() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className={`save-bar${changes ? ' show' : ''}`}>
+            <span className="muted">{changes ? `Несохранённых изменений: ${changes}` : 'Все изменения сохранены'}</span>
+            <span className="grow" />
+            <button className="btn ghost" disabled={!changes || saving} onClick={cancelAll}><Undo2 size={15} /> Отменить</button>
+            <button className="btn primary" disabled={!changes || saving} onClick={saveAll}><Save size={15} /> {saving ? 'Сохраняем…' : 'Сохранить'}</button>
           </div>
         </>
       )}
