@@ -18,12 +18,12 @@ export default function Profile() {
 
   return (
     <div className="page narrow">
-      <h1>Профиль</h1>
-      <div className="card form">
+      <div className="page-head"><h1>👤 Профиль</h1></div>
+      <div className="card stack">
         <div><b>{me.full_name}</b> · {ROLE_LABEL[me.role]}</div>
         <div className="muted">{me.email}</div>
       </div>
-      <div className="card form">
+      <div className="card stack">
         <h3>Уведомления в Telegram</h3>
         {me.telegram_chat_id ? (
           <p className="ok-text">Telegram подключён. Сообщения о назначении и закрытии задач приходят в бот.</p>
@@ -31,17 +31,17 @@ export default function Profile() {
           <>
             <p className="small">Откройте бота по кнопке и нажмите «Start». После этого обновите страницу.</p>
             <div className="row">
-              <a className="button primary" href={`https://t.me/${bot}?start=${me.tg_link_code}`} target="_blank" rel="noreferrer">
+              <a className="btn primary" href={`https://t.me/${bot}?start=${me.tg_link_code}`} target="_blank" rel="noreferrer">
                 Подключить Telegram
               </a>
-              <button onClick={reloadRefs}>Проверить</button>
+              <button className="btn" onClick={reloadRefs}>Проверить</button>
             </div>
           </>
         ) : (
           <p className="muted">Бот ещё не настроен руководителем.</p>
         )}
       </div>
-      <form className="card form" onSubmit={changePassword}>
+      <form className="card stack" onSubmit={changePassword}>
         <h3>Сменить пароль</h3>
         <input type="password" minLength={8} placeholder="Новый пароль, от 8 символов" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <button>Сменить</button>

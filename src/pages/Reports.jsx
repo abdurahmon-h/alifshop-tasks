@@ -77,7 +77,7 @@ export default function Reports() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Отчёты</h1>
+        <h1>📈 Отчёты</h1>
         <div className="row">
           с <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           по <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
@@ -93,7 +93,7 @@ export default function Reports() {
       </div>
       <div className="card table-wrap">
         <h3>По исполнителям</h3>
-        <table className="list">
+        <table className="tbl static">
           <thead>
             <tr>
               <th>Исполнитель</th><th>Всего</th><th>Новые</th><th>В обработке</th><th>Завершены</th><th>Не завершены</th><th>Среднее время, ч</th>
@@ -112,7 +112,7 @@ export default function Reports() {
       <div className="grid2">
         <div className="card">
           <h3>Причины «Не завершена»</h3>
-          <table className="list">
+          <table className="tbl static">
             <tbody>
               {reasons.map(([r, n]) => (
                 <tr key={r}><td>{r}</td><td>{n}</td></tr>
@@ -123,7 +123,7 @@ export default function Reports() {
         </div>
         <div className="card">
           <h3>По типам задач</h3>
-          <table className="list">
+          <table className="tbl static">
             <tbody>
               {byType.map(([r, n]) => (
                 <tr key={r}><td>{r}</td><td>{n}</td></tr>

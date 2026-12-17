@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react'
+import { X, Search, Check } from 'lucide-react'
+import { useApp } from '../store.js'
+import { initials, avatarColor } from '../constants.js'
+
+export function Avatar({ id, name, lg }) {
+  const { nameOf } = useApp()
+  const n = name || nameOf(id)
+  return (
+    <span className={`avatar${lg ? ' lg' : ''}`} style={{ background: avatarColor(id || n) }} title={n}>
+      {initials(n)}
+    </span>
+  )
+}
+
+// Всплывающее меню: закрывается по клику вне и по Esc
+export function Popover({ trigger, children, right, open: ctrlOpen, onOpenChange, disabled }) {
+  const [own, setOwn] = useState(false)
+  const open = ctrlOpen ?? own
+  const setOpen = (v) => (onOpenChange ? onOpenChange(v) : setOwn(v))
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
+    const esc = (e) => e.key === 'Escape' && (e.stopPropagation(), setOpen(false))
+    document.addEventListener('mousedown', off)
+    document.addEventListener('keydown', esc, true)
+    return () => {
+      document.removeEventListener('mousedown', off)
+      document.removeEventListener('keydown', esc, true)
+    }
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <span className="pop-wrap" ref={ref}>
+      <span onClick={() => !disabled && setOpen(!open)} style={{ display: 'contents' }}>{trigger}</span>
+      {open && <div className={`pop${right ? ' right' : ''}`}>{typeof children === 'function' ? children(() => setOpen(false)) : children}</div>}
+    </span>
+  )
+}
+
+// Выбор людей (один или несколько) с поиском
+export function PeoplePicker({ value, onChange, disabled, placeholder = 'Пусто', single }) {
+  const { profiles } = useApp()
+  const [q, setQ] = useState('')
+  const staff = profiles.filter((p) => p.active && p.role !== 'requester')
+  const list = staff.filter((p) => !q || p.full_name.toLowerCase().includes(q.toLowerCase()))
+  const toggle = (id, close) => {
+    if (single) return onChange(value.includes(id) ? [] : [id]), close()
+    onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
+  }
+  const chips = value.length ? (
+    <span className="row wrap" style={{ gap: 6 }}>
+      {value.map((id) => (
+        <span key={id} className="row" style={{ gap: 5 }}>
+          <Avatar id={id} /> <PersonName id={id} />
+        </span>
+      ))}
+    </span>
+  ) : (
+    <span className="empty-val">{placeholder}</span>
+  )
+  if (disabled) return chips
+  return (
+    <Popover trigger={<button type="button" className="link" style={{ color: 'inherit', textAlign: 'left' }}>{chips}</button>}>
+      {(close) => (
+        <>
+          <input autoFocus placeholder="Найти человека…" value={q} onChange={(e) => setQ(e.target.value)} />
+          {list.map((p) => (
+            <button type="button" key={p.id} className="pop-item" onClick={() => toggle(p.id, close)}>
+              <Avatar id={p.id} /> <span className="grow">{p.full_name}</span>
+              {value.includes(p.id) && <Check size={15} />}
+            </button>
+          ))}
+          {!list.length && <div className="muted small" style={{ padding: 8 }}>Никого не найдено</div>}
+        </>
+      )}
+    </Popover>
+  )
+}
+
+export function PersonName({ id }) {
+  const { nameOf } = useApp()
+  return <span>{nameOf(id)}</span>
+}
+
+// Выбор одного значения из списка с цветными метками
+export function OptionPicker({ value, options, onChange, disabled, placeholder = 'Пусто' }) {
+  const cur = options.find((o) => o.id === value)
+  const view = cur ? <span className={`pill ${cur.cls || ''}`}>{cur.dot && <span className="dot" />}{cur.label}</span> : <span className="empty-val">{placeholder}</span>
+  if (disabled) return view
+  return (
+    <Popover trigger={<button type="button" className="link" style={{ color: 'inherit' }}>{view}</button>}>
+      {(close) =>
+        options.map((o) => (
+          <button type="button" key={o.id ?? 'none'} className="pop-item" onClick={() => (close(), o.id !== value && onChange(o.id))}>
+            <span className={`pill ${o.cls || ''}`}>{o.dot && <span className="dot" />}{o.label}</span>
+            <span className="grow" />
+            {o.id === value && <Check size={15} />}
+          </button>
+        ))
+      }
+    </Popover>
+  )
+}
+
+export function Dialog({ title, onClose, children, wide }) {
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && (e.stopPropagation(), onClose())
+    document.addEventListener('keydown', esc, true)
+    return () => document.removeEventListener('keydown', esc, true)
+  }, [onClose])
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`dialog${wide ? ' wide' : ''}`}>
+        <div className="dialog-head">
+          <h2>{title}</h2>
+          <button type="button" className="btn ghost icon sm" onClick={onClose} aria-label="Закрыть"><X size={16} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function SearchBox({ value, onChange, placeholder = 'Поиск' }) {
+  return (
+    <div className="search">
+      <Search size={14} />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </div>
+  )
+}
+
+export function Empty({ icon = '🗒️', title, children }) {
+  return (
+    <div className="empty">
+      <div className="big">{icon}</div>
+      <div style={{ fontWeight: 600, color: 'var(--text)' }}>{title}</div>
+      {children && <div className="small" style={{ marginTop: 4 }}>{children}</div>}
+    </div>
+  )
+}

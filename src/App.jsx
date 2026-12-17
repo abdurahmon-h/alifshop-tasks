@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal } from 'lucide-react'
 import { supabase, configured } from './supabase.js'
 import { AppCtx } from './store.js'
 import { ROLE_LABEL } from './constants.js'
@@ -6,28 +7,30 @@ import Login from './pages/Login.jsx'
 import NewRequest from './pages/NewRequest.jsx'
 import MyRequests from './pages/MyRequests.jsx'
 import Queue from './pages/Queue.jsx'
-import Board from './pages/Board.jsx'
 import TasksBoard from './pages/TasksBoard.jsx'
 import People from './pages/People.jsx'
 import Reports from './pages/Reports.jsx'
 import Import from './pages/Import.jsx'
 import Profile from './pages/Profile.jsx'
-import TaskModal from './components/TaskModal.jsx'
+import TaskPanel from './components/TaskPanel.jsx'
+import { Avatar, Dialog } from './components/ui.jsx'
 import shops from './shops.json'
 
+const STAFF = ['manager', 'executor']
 const PAGES = [
-  { id: 'tasks', label: 'Доска задач', roles: ['manager', 'executor'] },
-  { id: 'board', label: 'Моя доска', roles: ['manager', 'executor'] },
-  { id: 'queue', label: 'Очередь', roles: ['manager', 'executor'] },
-  { id: 'new', label: 'Новая заявка', roles: ['manager', 'executor', 'requester'] },
-  { id: 'mine', label: 'Мои заявки', roles: ['manager', 'executor', 'requester'] },
-  { id: 'reports', label: 'Отчёты', roles: ['manager'] },
-  { id: 'people', label: 'Команды и люди', roles: ['manager'] },
-  { id: 'import', label: 'Импорт', roles: ['manager'] },
-  { id: 'profile', label: 'Профиль', roles: ['manager', 'executor', 'requester'] },
+  { id: 'tasks', label: 'Доска задач', icon: LayoutGrid, roles: STAFF, sec: 'Работа' },
+  { id: 'board', label: 'Мои задачи', icon: SquareCheckBig, roles: STAFF, sec: 'Работа' },
+  { id: 'queue', label: 'Очередь', icon: Inbox, roles: STAFF, sec: 'Работа' },
+  { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
+  { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
+  { id: 'reports', label: 'Отчёты', icon: BarChart3, roles: ['manager'], sec: 'Управление' },
+  { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
+  { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
+  { id: 'profile', label: 'Профиль', icon: UserRound, roles: ['manager', 'executor', 'requester'], sec: 'Управление' },
 ]
+const ALIASES = { team: 'tasks' }
 
-const readHash = () => window.location.hash.replace('#', '').split('/')
+const readHash = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -38,14 +41,26 @@ export default function App() {
   const [types, setTypes] = useState([])
   const [route, setRoute] = useState(readHash())
   const [openTaskId, setOpenTaskId] = useState(null)
-  const [version, setVersion] = useState(0) // увеличиваем, чтобы страницы перечитали задачи
+  const [newTask, setNewTask] = useState(null) // { defaults } — открыта форма новой задачи
+  const [version, setVersion] = useState(0)
+  const [queueCount, setQueueCount] = useState(0)
+  const [toastMsg, setToastMsg] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     if (!configured) return
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
-    const onHash = () => setRoute(readHash())
+    const onHash = () => {
+      const r = readHash()
+      if (r[0] === 'task' && r[1]) setOpenTaskId(Number(r[1]))
+      else setOpenTaskId(null)
+      setRoute(r)
+      setMenuOpen(false)
+    }
     window.addEventListener('hashchange', onHash)
+    const r = readHash()
+    if (r[0] === 'task' && r[1]) setOpenTaskId(Number(r[1]))
     return () => {
       data.subscription.unsubscribe()
       window.removeEventListener('hashchange', onHash)
@@ -57,7 +72,7 @@ export default function App() {
       supabase.from('profiles').select('*').order('full_name'),
       supabase.from('teams').select('*').order('name'),
       supabase.from('team_members').select('*'),
-      supabase.from('task_types').select('*').order('sort'),
+      supabase.from('task_types').select('*').order('sort').order('name'),
     ])
     setProfiles(p.data || [])
     setTeams(t.data || [])
@@ -68,24 +83,39 @@ export default function App() {
 
   useEffect(() => {
     if (!session) return
-    loadRefs().then((list) => setMe(list.find((x) => x.id === session.user.id) || null))
+    loadRefs().then((list) => setMe(list.find((x) => x.id === session.user.id) || false))
   }, [session, loadRefs])
 
-  // Живые обновления: любая правка задач у кого-то → перечитать
+  // Живые обновления: правка задач у кого-то → перечитать
   useEffect(() => {
     if (!session) return
     let timer
     const bump = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => setVersion((v) => v + 1), 400)
+      timer = setTimeout(() => setVersion((v) => v + 1), 500)
     }
-    const ch = supabase
-      .channel('tasks-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, bump)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'task_assignees' }, bump)
-      .subscribe()
+    const ch = supabase.channel('tasks-live')
+    for (const table of ['tasks', 'task_assignees', 'task_comments', 'task_checklist'])
+      ch.on('postgres_changes', { event: '*', schema: 'public', table }, bump)
+    ch.subscribe()
     return () => supabase.removeChannel(ch)
   }, [session])
+
+  useEffect(() => {
+    if (!me || !STAFF.includes(me.role)) return
+    supabase
+      .from('tasks')
+      .select('id', { count: 'exact', head: true })
+      .eq('in_queue', true)
+      .eq('status', 'new')
+      .then(({ count }) => setQueueCount(count || 0))
+  }, [me, version])
+
+  const toast = useCallback((text, err) => {
+    setToastMsg({ text, err })
+    clearTimeout(window.__toastT)
+    window.__toastT = setTimeout(() => setToastMsg(null), err ? 5000 : 2500)
+  }, [])
 
   const ctx = useMemo(
     () => ({
@@ -95,17 +125,19 @@ export default function App() {
       members,
       types,
       version,
+      toast,
       refresh: () => setVersion((v) => v + 1),
       reloadRefs: async () => {
         const list = await loadRefs()
-        setMe(list.find((x) => x.id === session?.user.id) || null)
+        setMe(list.find((x) => x.id === session?.user.id) || false)
       },
-      openTask: setOpenTaskId,
+      openTask: (id) => setOpenTaskId(id),
+      newTask: (defaults = {}) => setNewTask({ defaults }),
       nameOf: (id) => profiles.find((p) => p.id === id)?.full_name || '—',
       typeOf: (id) => types.find((t) => t.id === id),
       go: (page) => (window.location.hash = page),
     }),
-    [me, profiles, teams, members, types, version, loadRefs, session]
+    [me, profiles, teams, members, types, version, loadRefs, session, toast]
   )
 
   if (!configured)
@@ -117,42 +149,76 @@ export default function App() {
     )
   if (session === undefined) return <div className="center-box">Загрузка…</div>
   if (!session) return <Login />
-  if (!me) return <div className="center-box">Загрузка профиля…</div>
-  if (!me.active)
+  if (me === null) return <div className="center-box">Загрузка профиля…</div>
+  if (!me || !me.active)
     return (
       <div className="center-box">
-        <p>Доступ отключён. Обратитесь к руководителю.</p>
-        <button onClick={() => supabase.auth.signOut()}>Выйти</button>
+        <p>{me ? 'Доступ отключён.' : 'Профиль не найден.'} Обратитесь к руководителю.</p>
+        <button className="btn" onClick={() => supabase.auth.signOut()}>Выйти</button>
       </div>
     )
 
   const pages = PAGES.filter((p) => p.roles.includes(me.role))
-  const current = pages.find((p) => p.id === (route[0] === 'team' ? 'tasks' : route[0])) || pages[0]
+  const wanted = ALIASES[route[0]] || route[0]
+  const current = pages.find((p) => p.id === wanted) || pages[0]
+  const isStaff = STAFF.includes(me.role)
+  const openNew = () => (isStaff ? setNewTask({ defaults: {} }) : ctx.go('new'))
+
+  const sections = [...new Set(pages.map((p) => p.sec))]
 
   return (
     <AppCtx.Provider value={ctx}>
       <div className="layout">
-        <aside className="sidebar">
-          <div className="brand">Alif Shop · Задачи</div>
-          <nav>
-            {pages.map((p) => (
-              <a key={p.id} href={`#${p.id}`} className={p.id === current.id ? 'active' : ''}>
-                {p.label}
-              </a>
+        {menuOpen && <div className="side-scrim" onClick={() => setMenuOpen(false)} />}
+        <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
+          <div className="ws">
+            <div className="ws-logo">A</div>
+            <div>
+              <div className="ws-name">Alif Shop</div>
+              <div className="ws-sub">Задачи команды</div>
+            </div>
+          </div>
+          <div className="side-new">
+            <button className="btn primary" onClick={() => (setMenuOpen(false), openNew())}>
+              <Plus size={16} /> {isStaff ? 'Новая задача' : 'Новая заявка'}
+            </button>
+          </div>
+          <nav className="nav">
+            {sections.map((sec) => (
+              <div key={sec} style={{ display: 'contents' }}>
+                <div className="nav-sec">{sec}</div>
+                {pages
+                  .filter((p) => p.sec === sec && p.id !== 'new')
+                  .map((p) => (
+                    <a key={p.id} href={`#${p.id}`} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
+                      <p.icon size={17} /> {p.label}
+                      {p.id === 'queue' && queueCount > 0 && <span className="badge">{queueCount}</span>}
+                    </a>
+                  ))}
+              </div>
             ))}
           </nav>
-          <div className="me">
-            <div>{me.full_name}</div>
-            <div className="muted">{ROLE_LABEL[me.role]}</div>
-            <button className="link" onClick={() => supabase.auth.signOut()}>
-              Выйти
+          <div className="side-me">
+            <Avatar id={me.id} name={me.full_name} lg />
+            <div className="who">
+              <div style={{ fontWeight: 600 }}>{me.full_name}</div>
+              <div className="muted small">{ROLE_LABEL[me.role]}</div>
+            </div>
+            <button className="btn ghost icon sm" title="Выйти" onClick={() => supabase.auth.signOut()}>
+              <LogOut size={16} />
             </button>
           </div>
         </aside>
+
         <main className="content">
-          {current.id === 'board' && <Board />}
+          <div className="topbar">
+            <button className="btn ghost icon" onClick={() => setMenuOpen(true)} aria-label="Меню"><Menu size={20} /></button>
+            <div className="t">{current.label}</div>
+            <button className="btn primary icon" onClick={openNew} aria-label="Новая задача"><Plus size={18} /></button>
+          </div>
+          {current.id === 'tasks' && <TasksBoard key="all" />}
+          {current.id === 'board' && <TasksBoard key="mine" mine />}
           {current.id === 'queue' && <Queue />}
-          {current.id === 'tasks' && <TasksBoard />}
           {current.id === 'new' && <NewRequest />}
           {current.id === 'mine' && <MyRequests />}
           {current.id === 'reports' && <Reports />}
@@ -160,13 +226,48 @@ export default function App() {
           {current.id === 'import' && <Import />}
           {current.id === 'profile' && <Profile />}
         </main>
+
+        <nav className="bottom-nav">
+          {isStaff ? (
+            <>
+              <a href="#tasks" className={current.id === 'tasks' ? 'active' : ''}><LayoutGrid size={20} />Доска</a>
+              <a href="#board" className={current.id === 'board' ? 'active' : ''}><SquareCheckBig size={20} />Мои</a>
+              <button onClick={openNew} aria-label="Новая задача"><span className="plus"><Plus size={20} /></span></button>
+              <a href="#queue" className={current.id === 'queue' ? 'active' : ''}>
+                <Inbox size={20} />Очередь{queueCount > 0 && <span className="badge">{queueCount}</span>}
+              </a>
+              <button onClick={() => setMenuOpen(true)}><MoreHorizontal size={20} />Ещё</button>
+            </>
+          ) : (
+            <>
+              <a href="#mine" className={current.id === 'mine' ? 'active' : ''}><Send size={20} />Заявки</a>
+              <a href="#new" aria-label="Новая заявка"><span className="plus"><Plus size={20} /></span></a>
+              <a href="#profile" className={current.id === 'profile' ? 'active' : ''}><UserRound size={20} />Профиль</a>
+            </>
+          )}
+        </nav>
       </div>
+
       <datalist id="partners">
         {shops.map((s) => (
           <option key={s} value={s} />
         ))}
       </datalist>
-      {openTaskId && <TaskModal id={openTaskId} onClose={() => setOpenTaskId(null)} />}
+      {openTaskId && (
+        <TaskPanel
+          id={openTaskId}
+          onClose={() => {
+            setOpenTaskId(null)
+            if (route[0] === 'task') window.location.hash = isStaff ? 'tasks' : 'mine'
+          }}
+        />
+      )}
+      {newTask && (
+        <Dialog title="Новая задача" wide onClose={() => setNewTask(null)}>
+          <NewRequest embedded defaults={newTask.defaults} onDone={() => setNewTask(null)} />
+        </Dialog>
+      )}
+      {toastMsg && <div className={`toast${toastMsg.err ? ' err' : ''}`}>{toastMsg.text}</div>}
     </AppCtx.Provider>
   )
 }

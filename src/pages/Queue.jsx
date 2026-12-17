@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Plus, Clock, Undo2, UserPlus } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
-import { PRIORITIES, PRIORITY_LABEL, fmtDateTime, fmtDate } from '../constants.js'
-import AssigneePicker from '../components/AssigneePicker.jsx'
-import NewRequest from './NewRequest.jsx'
+import { PRIORITIES, PRIORITY_COLOR, fmtShort, typeIcon, typeColor, ago, fmtDateTime } from '../constants.js'
+import { PeoplePicker, OptionPicker, SearchBox, Empty, Dialog, Avatar } from '../components/ui.jsx'
 
+// Общая очередь: заявки без ответственного. Руководитель назначает людей.
 export default function Queue() {
-  const { me, version, types, nameOf, openTask, refresh } = useApp()
+  const { me, version, types, nameOf, openTask, refresh, toast, newTask } = useApp()
   const [tasks, setTasks] = useState([])
-  const [picks, setPicks] = useState({}) // taskId → [userIds]
+  const [loading, setLoading] = useState(true)
   const [typeFilter, setTypeFilter] = useState('')
   const [search, setSearch] = useState('')
-  const [showPostponed, setShowPostponed] = useState(false)
-  const [error, setError] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [tab, setTab] = useState('active')
+  const [postpone, setPostpone] = useState(null)
   const isManager = me.role === 'manager'
 
   useEffect(() => {
@@ -23,31 +23,35 @@ export default function Queue() {
       .eq('in_queue', true)
       .in('status', ['new', 'postponed'])
       .order('created_at', { ascending: true })
-      .limit(2000)
-      .then(({ data, error }) => (error ? setError(error.message) : setTasks(data || [])))
-  }, [version])
+      .limit(1000)
+      .then(({ data, error }) => {
+        setLoading(false)
+        if (error) toast(error.message, true)
+        else setTasks(data || [])
+      })
+  }, [version, toast])
 
   const update = async (id, patch) => {
     setTasks((l) => l.map((t) => (t.id === id ? { ...t, ...patch } : t)))
     const { error } = await supabase.from('tasks').update(patch).eq('id', id)
-    if (error) setError(error.message)
+    if (error) toast(error.message, true)
+    refresh()
   }
 
-  const assign = async (task) => {
-    const ids = picks[task.id] || []
+  const assign = async (task, ids) => {
     if (!ids.length) return
     const { error } = await supabase.from('task_assignees').insert(ids.map((u) => ({ task_id: task.id, user_id: u, assigned_by: me.id })))
-    if (error) return setError(error.message)
+    if (error) return toast(error.message, true)
     if (task.status === 'postponed') await supabase.from('tasks').update({ status: 'new', postponed_until: null }).eq('id', task.id)
-    notify('assigned', task.id, { userIds: ids })
+    notify('assigned', task.id, { userIds: ids.filter((u) => u !== me.id) })
     setTasks((l) => l.filter((t) => t.id !== task.id))
-    setPicks((p) => ({ ...p, [task.id]: undefined }))
+    toast(`№${task.id} назначена: ${ids.map(nameOf).join(', ')}`)
     refresh()
   }
 
   const active = tasks.filter((t) => t.status === 'new')
   const postponed = tasks.filter((t) => t.status === 'postponed')
-  const list = (showPostponed ? postponed : active).filter(
+  const list = (tab === 'postponed' ? postponed : active).filter(
     (t) =>
       (!typeFilter || t.type_id === Number(typeFilter)) &&
       (!search || `${t.title} ${t.partner || ''} ${t.category || ''} ${t.id}`.toLowerCase().includes(search.toLowerCase()))
@@ -56,101 +60,113 @@ export default function Queue() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Общая очередь</h1>
-        <div className="row">
-          <input placeholder="Поиск" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <h1>📥 Общая очередь</h1>
+        <button className="btn primary hide-mobile" onClick={() => newTask({})}><Plus size={16} /> Новая задача</button>
+      </div>
+      <p className="page-sub">{isManager ? 'Новые заявки от команды. Назначьте ответственных — задача уйдёт им на доску.' : 'Заявки, которые ждут назначения руководителем.'}</p>
+      <div className="views">
+        <button className={tab === 'active' ? 'on' : ''} onClick={() => setTab('active')}>В очереди <span className="count">{active.length}</span></button>
+        <button className={tab === 'postponed' ? 'on' : ''} onClick={() => setTab('postponed')}>Отложенные <span className="count">{postponed.length}</span></button>
+      </div>
+      <div className="toolbar">
+        <SearchBox value={search} onChange={setSearch} placeholder="Поиск по очереди" />
+        <span className="chip-btn">
+          Тип:
           <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-            <option value="">Все типы</option>
+            <option value="">все</option>
             {types.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
+              <option key={t.id} value={t.id}>{typeIcon(t)} {t.name}</option>
             ))}
           </select>
-          <div className="tabs">
-            <button className={!showPostponed ? 'active' : ''} onClick={() => setShowPostponed(false)}>В очереди {active.length}</button>
-            <button className={showPostponed ? 'active' : ''} onClick={() => setShowPostponed(true)}>Отложенные {postponed.length}</button>
-          </div>
-          <button className="primary" onClick={() => setCreating(true)}>+ Новая задача</button>
-        </div>
+        </span>
       </div>
-      {error && <div className="error">{error}</div>}
-      {creating && (
-        <div className="overlay side" onClick={() => setCreating(false)}>
-          <div className="card panel" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h2>Новая задача в очередь</h2>
-              <button className="icon" onClick={() => setCreating(false)}>×</button>
-            </div>
-            <NewRequest embedded onDone={() => (setCreating(false), refresh())} />
-          </div>
-        </div>
-      )}
-      <div className="card table-wrap">
-        <table className="list">
+      <div className="table-wrap">
+        <table className="tbl cards">
           <thead>
             <tr>
-              <th>№ в очереди</th>
+              <th style={{ width: 40 }}>#</th>
               <th>Задача</th>
-              <th>Партнёр</th>
-              <th>Категория</th>
+              <th>Тип</th>
+              <th>Приоритет</th>
               <th>Поступила</th>
               <th>Автор</th>
-              <th>Приоритет</th>
-              {isManager && <th style={{ minWidth: 260 }}>Ответственные</th>}
+              {isManager && <th>Назначить</th>}
             </tr>
           </thead>
           <tbody>
-            {list.map((t, i) => (
-              <tr key={t.id}>
-                <td>{showPostponed ? '—' : i + 1}</td>
-                <td>
-                  <a onClick={() => openTask(t.id)}>{t.title}</a>
-                  <div className="small muted">
-                    №{t.id} · {types.find((x) => x.id === t.type_id)?.name}
-                    {t.due_date && ` · срок ${fmtDate(t.due_date)}`}
-                    {t.postponed_until && ` · вернуться ${fmtDate(t.postponed_until)}`}
-                  </div>
-                </td>
-                <td>{t.partner}</td>
-                <td>{t.category}</td>
-                <td className="nowrap">{fmtDateTime(t.created_at)}</td>
-                <td>{nameOf(t.created_by)}</td>
-                <td>
-                  {isManager ? (
-                    <select value={t.priority} onChange={(e) => update(t.id, { priority: e.target.value })}>
-                      {PRIORITIES.map((p) => (
-                        <option key={p.id} value={p.id}>{p.label}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    PRIORITY_LABEL[t.priority]
-                  )}
-                </td>
-                {isManager && (
-                  <td>
-                    <div className="row">
-                      <AssigneePicker value={picks[t.id] || []} onChange={(v) => setPicks({ ...picks, [t.id]: v })} />
-                      <button className="primary" disabled={!(picks[t.id] || []).length} onClick={() => assign(t)}>Назначить</button>
-                      {t.status === 'new' ? (
-                        <button title="Отложить" onClick={() => {
-                          const d = prompt('Отложить до (ГГГГ-ММ-ДД), можно оставить пустым:', '')
-                          if (d !== null) update(t.id, { status: 'postponed', postponed_until: d || null })
-                        }}>Отложить</button>
-                      ) : (
-                        <button onClick={() => update(t.id, { status: 'new', postponed_until: null })}>Вернуть</button>
-                      )}
+            {list.map((t, i) => {
+              const ty = types.find((x) => x.id === t.type_id)
+              return (
+                <tr key={t.id} onClick={(e) => !e.target.closest('.no-open') && openTask(t.id)}>
+                  <td className="muted m-hide">{tab === 'postponed' ? '—' : i + 1}</td>
+                  <td className="title-cell">
+                    {typeIcon(ty)} {t.title}
+                    <div className="small muted" style={{ fontWeight: 400 }}>
+                      №{t.id}{t.partner ? ` · 🏬 ${t.partner}` : ''}{t.category ? ` · ${t.category}` : ''}
+                      {t.due_date && ` · 📅 до ${fmtShort(t.due_date)}`}
+                      {t.postponed_until && ` · вернуться ${fmtShort(t.postponed_until)}`}
                     </div>
                   </td>
-                )}
-              </tr>
-            ))}
-            {!list.length && (
-              <tr>
-                <td colSpan={8} className="muted c">Пусто</td>
-              </tr>
-            )}
+                  <td>{ty && <span className={`pill c-${typeColor(ty)}`}>{ty.name}</span>}</td>
+                  <td className="no-open">
+                    <OptionPicker value={t.priority} disabled={!isManager} options={PRIORITIES.map((p) => ({ id: p.id, label: p.label, cls: `c-${PRIORITY_COLOR[p.id]}` }))} onChange={(v) => update(t.id, { priority: v })} />
+                  </td>
+                  <td className="nowrap muted small" title={fmtDateTime(t.created_at)}>{ago(t.created_at)}</td>
+                  <td className="m-hide"><span className="row" style={{ gap: 6 }}><Avatar id={t.created_by} /> <span className="small">{nameOf(t.created_by)}</span></span></td>
+                  {isManager && (
+                    <td className="no-open">
+                      <div className="row">
+                        <AssignButton onAssign={(ids) => assign(t, ids)} />
+                        {t.status === 'new' ? (
+                          <button className="btn ghost sm" title="Отложить" onClick={() => setPostpone(t)}><Clock size={14} /> <span className="hide-mobile">Отложить</span></button>
+                        ) : (
+                          <button className="btn ghost sm" onClick={() => update(t.id, { status: 'new', postponed_until: null })}><Undo2 size={14} /> Вернуть</button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
+        {!list.length && !loading && (
+          <Empty icon={tab === 'postponed' ? '🗂️' : '🎉'} title={tab === 'postponed' ? 'Отложенных нет' : 'Очередь пуста'}>
+            {tab === 'postponed' ? '' : 'Все заявки разобраны.'}
+          </Empty>
+        )}
       </div>
+      {postpone && <PostponeDialog task={postpone} onClose={() => setPostpone(null)} onSave={(d) => (update(postpone.id, { status: 'postponed', postponed_until: d || null }), setPostpone(null), toast('Отложено'))} />}
     </div>
+  )
+}
+
+function AssignButton({ onAssign }) {
+  const [ids, setIds] = useState([])
+  return (
+    <span className="row" style={{ gap: 6 }}>
+      <span className="chip-btn" style={{ paddingRight: 4 }}>
+        <UserPlus size={14} />
+        <PeoplePicker value={ids} onChange={setIds} placeholder="Кому" />
+      </span>
+      {ids.length > 0 && <button className="btn primary sm" onClick={() => (onAssign(ids), setIds([]))}>Назначить</button>}
+    </span>
+  )
+}
+
+function PostponeDialog({ task, onClose, onSave }) {
+  const [d, setD] = useState('')
+  return (
+    <Dialog title="Отложить заявку" onClose={onClose}>
+      <div className="muted">«{task.title}»</div>
+      <label className="field">
+        Вернуться к ней (необязательно)
+        <input type="date" value={d} onChange={(e) => setD(e.target.value)} />
+      </label>
+      <div className="row end">
+        <button className="btn" onClick={onClose}>Отмена</button>
+        <button className="btn primary" onClick={() => onSave(d)}>Отложить</button>
+      </div>
+    </Dialog>
   )
 }

@@ -1,151 +1,208 @@
 import { useMemo, useState } from 'react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
-import { PRIORITIES } from '../constants.js'
+import { PRIORITIES, TYPE_GROUPS, typeIcon } from '../constants.js'
 import ProductsEditor from '../components/ProductsEditor.jsx'
-import AssigneePicker from '../components/AssigneePicker.jsx'
+import { PeoplePicker } from '../components/ui.jsx'
 
 const empty = { title: '', partner: '', category: '', description: '', models_count: '', new_category: false, priority: 'medium', due_date: '' }
+export const CONTENT_GROUPS = ['Контент', 'Категории']
 
-export default function NewRequest({ embedded, onDone }) {
-  // embedded: форма внутри очереди — задача всегда уходит в общую очередь
-  const { me, types, teams, refresh } = useApp()
-  const [form, setForm] = useState({ ...empty, type_id: types[0]?.id || '' })
+// Форма новой задачи. embedded — внутри окна (для сотрудников), иначе отдельная страница (для ОРП)
+export default function NewRequest({ embedded, defaults = {}, onDone }) {
+  const { me, types, teams, refresh, toast, openTask } = useApp()
+  const activeTypes = types.filter((t) => t.active !== false)
+  const [form, setForm] = useState({ ...empty, type_id: defaults.type_id || activeTypes.find((t) => t.name === 'Другое')?.id || activeTypes[0]?.id || '' })
   const [products, setProducts] = useState([])
-  const [assignees, setAssignees] = useState([])
-  const [forMe, setForMe] = useState(false)
-  const [teamId, setTeamId] = useState('')
+  const isManager = me.role === 'manager'
+  const isExecutor = me.role === 'executor'
+  // куда ставим: queue — в общую очередь, assign — сразу людям
+  const [target, setTarget] = useState(defaults.assignees?.length || isExecutor ? 'assign' : 'queue')
+  const [assignees, setAssignees] = useState(defaults.assignees || (isExecutor ? [me.id] : []))
+  const [teamId, setTeamId] = useState(defaults.team_id || '')
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
+  const [done, setDone] = useState(null)
+  const [error, setError] = useState('')
   const type = useMemo(() => types.find((t) => t.id === Number(form.type_id)), [types, form.type_id])
+  const showContent = type?.has_products || CONTENT_GROUPS.includes(type?.grp)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  const groups = TYPE_GROUPS.map((g) => ({ g, list: activeTypes.filter((t) => (t.grp || 'Общее') === g) })).filter((x) => x.list.length)
+  const other = activeTypes.filter((t) => !TYPE_GROUPS.includes(t.grp || 'Общее'))
+  if (other.length) groups.push({ g: 'Другие', list: other })
+  const [groupTab, setGroupTab] = useState(null)
+  const curGroup = groupTab || groups.find((x) => x.list.some((t) => t.id === Number(form.type_id)))?.g || groups[0]?.g
 
   const submit = async (e) => {
     e.preventDefault()
+    setError('')
+    if (!form.title.trim() && !form.partner.trim()) return setError('Напишите название задачи')
+    const direct = target === 'assign' && assignees.length > 0 && (isManager || (isExecutor && assignees.length === 1 && assignees[0] === me.id))
+    if (target === 'assign' && !direct) return setError(isManager ? 'Выберите, кому назначить' : 'Исполнитель может назначить задачу только себе')
     setBusy(true)
-    setMsg('')
-    const isManager = me.role === 'manager'
-    const direct = !embedded && ((isManager && assignees.length > 0) || (me.role === 'executor' && forMe))
     const row = {
-      title: form.title.trim() || `${type?.name || 'Задача'}: ${form.partner}`.trim(),
+      title: form.title.trim() || `${type?.name || 'Задача'}: ${form.partner.trim()}`,
       type_id: Number(form.type_id) || null,
       partner: form.partner.trim() || null,
-      category: form.category.trim() || null,
+      category: showContent ? form.category.trim() || null : null,
       description: form.description.trim() || null,
-      models_count: form.models_count ? Number(form.models_count) : null,
-      new_category: form.new_category,
+      models_count: type?.has_products && form.models_count ? Number(form.models_count) : null,
+      new_category: showContent ? form.new_category : false,
       due_date: form.due_date || null,
       created_by: me.id,
-      in_queue: !(me.role === 'executor' && forMe && !embedded),
+      in_queue: true, // триггер снимет с очереди при назначении
       ...(isManager ? { priority: form.priority, team_id: teamId ? Number(teamId) : null } : {}),
     }
     const { data, error } = await supabase.from('tasks').insert(row).select('id').single()
     if (error) {
-      setMsg('Ошибка: ' + error.message)
       setBusy(false)
-      return
+      return setError('Не получилось создать: ' + error.message)
     }
     const rows = products.filter((p) => p.name.trim() || p.sku?.trim())
     if (type?.has_products && rows.length)
       await supabase.from('task_products').insert(rows.map((p) => ({ task_id: data.id, name: p.name.trim(), sku: p.sku?.trim() || null, added: p.added, created_by: me.id })))
+    let msg = `Заявка №${data.id} отправлена в очередь`
     if (direct) {
-      const ids = me.role === 'executor' ? [me.id] : assignees
-      const { error: aErr } = await supabase.from('task_assignees').insert(ids.map((u) => ({ task_id: data.id, user_id: u, assigned_by: me.id })))
-      if (aErr) setMsg('Задача создана, но не назначена: ' + aErr.message)
-      else if (me.role === 'manager') notify('assigned', data.id, { userIds: ids })
-    } else {
-      notify('created', data.id)
-    }
-    setForm({ ...empty, type_id: form.type_id })
-    setProducts([])
-    setAssignees([])
-    setMsg(direct ? `Задача №${data.id} создана и назначена.` : `Заявка №${data.id} отправлена в очередь.`)
+      const { error: aErr } = await supabase.from('task_assignees').insert(assignees.map((u) => ({ task_id: data.id, user_id: u, assigned_by: me.id })))
+      if (aErr) msg = `Задача №${data.id} создана, но не назначена: ${aErr.message}`
+      else {
+        msg = `Задача №${data.id} создана и назначена`
+        if (isManager) notify('assigned', data.id, { userIds: assignees.filter((u) => u !== me.id) })
+      }
+    } else notify('created', data.id)
     setBusy(false)
     refresh()
-    if (onDone) onDone(data.id)
+    toast(msg)
+    if (embedded) {
+      onDone?.(data.id)
+      if (direct) openTask(data.id)
+    } else {
+      setDone({ id: data.id, msg })
+      setForm({ ...empty, type_id: form.type_id })
+      setProducts([])
+    }
   }
 
-  return (
-    <div className={embedded ? '' : 'page narrow'}>
-      {!embedded && <h1>Новая заявка</h1>}
-      <form className="card form" onSubmit={submit}>
-        <div className="grid2">
-          <label>
-            Тип задачи
-            <select value={form.type_id} onChange={set('type_id')} required>
-              {types.map((t) => (
+  if (done && !embedded)
+    return (
+      <div className="page narrow">
+        <div className="card stack" style={{ alignItems: 'flex-start', marginTop: 20 }}>
+          <div style={{ fontSize: 34 }}>✅</div>
+          <h2>{done.msg}</h2>
+          <p className="muted" style={{ margin: 0 }}>Руководитель назначит ответственного. Статус видно в «Моих заявках».</p>
+          <div className="row">
+            <button className="btn primary" onClick={() => setDone(null)}>Создать ещё</button>
+            <a className="btn" href="#mine">Мои заявки</a>
+            <button className="btn ghost" onClick={() => openTask(done.id)}>Открыть заявку</button>
+          </div>
+        </div>
+      </div>
+    )
+
+  const body = (
+    <form className="stack" onSubmit={submit}>
+      <div>
+        <div className="small muted" style={{ fontWeight: 500, marginBottom: 6 }}>Тип задачи</div>
+        <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
+          {groups.map(({ g }) => (
+            <button type="button" key={g} className={`chip-btn${g === curGroup ? ' on' : ''}`} onClick={() => setGroupTab(g)}>{g}</button>
+          ))}
+        </div>
+        <div className="type-grid">
+          {(groups.find((x) => x.g === curGroup)?.list || []).map((t) => (
+            <button type="button" key={t.id} className={`type-opt${Number(form.type_id) === t.id ? ' on' : ''}`} onClick={() => setForm({ ...form, type_id: t.id })}>
+              <span>{typeIcon(t)}</span> {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="field">
+        Название
+        <input value={form.title} onChange={set('title')} placeholder="Что нужно сделать?" autoFocus={embedded} />
+      </label>
+      <div className="form-grid">
+        <label className="field">
+          Партнёр (магазин), если есть
+          <input value={form.partner} onChange={set('partner')} list="partners" placeholder="Например, JYSK" />
+        </label>
+        <label className="field">
+          Срок
+          <input type="date" value={form.due_date} onChange={set('due_date')} />
+        </label>
+        {showContent && (
+          <label className="field">
+            Категория товара
+            <input value={form.category} onChange={set('category')} />
+          </label>
+        )}
+        {type?.has_products && (
+          <label className="field">
+            Количество моделей
+            <input type="number" min="0" value={form.models_count} onChange={set('models_count')} />
+          </label>
+        )}
+        {isManager && (
+          <label className="field">
+            Приоритет
+            <select value={form.priority} onChange={set('priority')}>
+              {PRIORITIES.map((p) => (
+                <option key={p.id} value={p.id}>{p.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isManager && (
+          <label className="field">
+            Команда
+            <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+              <option value="">—</option>
+              {teams.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
           </label>
-          <label>
-            Партнёр (магазин)
-            <input value={form.partner} onChange={set('partner')} list="partners" placeholder="Например, JYSK" />
-          </label>
-        </div>
-        <label>
-          Название задачи
-          <input value={form.title} onChange={set('title')} placeholder="Если пусто — «Тип: Партнёр»" />
-        </label>
-        <div className="grid2">
-          <label>
-            Категория товара
-            <input value={form.category} onChange={set('category')} />
-          </label>
-          <label>
-            Количество моделей
-            <input type="number" min="0" value={form.models_count} onChange={set('models_count')} />
-          </label>
-        </div>
+        )}
+      </div>
+      {showContent && (
         <label className="check">
           <input type="checkbox" checked={form.new_category} onChange={set('new_category')} /> Нужна новая категория
         </label>
-        <label>
-          Описание, ссылки на файлы и фото
-          <textarea rows={4} value={form.description} onChange={set('description')} />
-        </label>
-        <div className="grid2">
-          <label>
-            Желаемый срок
-            <input type="date" value={form.due_date} onChange={set('due_date')} />
-          </label>
-          {me.role === 'manager' && (
-            <label>
-              Приоритет
-              <select value={form.priority} onChange={set('priority')}>
-                {PRIORITIES.map((p) => (
-                  <option key={p.id} value={p.id}>{p.label}</option>
-                ))}
-              </select>
-            </label>
+      )}
+      <label className="field">
+        Описание, ссылки на файлы и фото
+        <textarea rows={4} value={form.description} onChange={set('description')} placeholder="Подробности, ссылки на Google Диск, контакты…" />
+      </label>
+      {type?.has_products && <ProductsEditor rows={products} onChange={setProducts} />}
+      {(isManager || isExecutor) && (
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="small muted" style={{ fontWeight: 500 }}>Куда поставить</div>
+          <div className="row wrap">
+            <button type="button" className={`chip-btn${target === 'queue' ? ' on' : ''}`} onClick={() => setTarget('queue')}>📥 В общую очередь</button>
+            <button type="button" className={`chip-btn${target === 'assign' ? ' on' : ''}`} onClick={() => setTarget('assign')}>
+              {isManager ? '👤 Сразу назначить' : '👤 Себе на доску'}
+            </button>
+          </div>
+          {target === 'assign' && isManager && (
+            <div className="row" style={{ minHeight: 32 }}>
+              <PeoplePicker value={assignees} onChange={setAssignees} placeholder="Выберите людей" />
+            </div>
           )}
         </div>
-        {type?.has_products && <ProductsEditor rows={products} onChange={setProducts} />}
-        {me.role === 'manager' && !embedded && (
-          <div className="grid2">
-            <label>
-              Команда
-              <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-                <option value="">—</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </label>
-            <div>
-              <div className="label">Сразу назначить (иначе — в очередь)</div>
-              <AssigneePicker value={assignees} onChange={setAssignees} />
-            </div>
-          </div>
-        )}
-        {me.role === 'executor' && !embedded && (
-          <label className="check">
-            <input type="checkbox" checked={forMe} onChange={(e) => setForMe(e.target.checked)} /> Это задача для меня (сразу на мою доску)
-          </label>
-        )}
-        {msg && <div className={msg.startsWith('Ошибка') ? 'error' : 'ok'}>{msg}</div>}
-        <button className="primary" disabled={busy}>{busy ? 'Отправляем…' : 'Отправить'}</button>
-      </form>
+      )}
+      {error && <div className="error">{error}</div>}
+      <div className="row end">
+        {embedded && <button type="button" className="btn" onClick={() => onDone?.()}>Отмена</button>}
+        <button className="btn primary" disabled={busy}>{busy ? 'Создаём…' : target === 'assign' ? 'Создать задачу' : 'Отправить в очередь'}</button>
+      </div>
+    </form>
+  )
+
+  if (embedded) return body
+  return (
+    <div className="page narrow">
+      <div className="page-head"><h1>Новая заявка</h1></div>
+      <p className="page-sub">Заявка попадёт в общую очередь, руководитель назначит ответственного.</p>
+      <div className="card">{body}</div>
     </div>
   )
 }

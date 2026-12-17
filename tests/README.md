@@ -1,0 +1,9 @@
+# Автотест
+
+Сквозной тест всех ролей (руководитель, исполнители, ОРП) и мобильной версии на **локальной** копии Supabase. Боевую базу не трогает.
+
+1. `npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta` (нужен Docker).
+2. `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/schema.sql`
+3. Создать тестовых пользователей `boss@test.local` (manager), `exec1@test.local`, `exec2@test.local` (executor), `orp@test.local` (requester) с паролем `Test12345!` — например, через `supabase.auth.admin.createUser` с локальным service-ключом, затем выставить роли в `profiles`.
+4. Собрать сайт с локальными ключами (`VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_ANON_KEY=<локальный publishable> npm run build`) и раздать `dist` вместе с функциями из `netlify/functions` на порту 8888.
+5. `node tests/e2e.cjs` — тест очищает таблицу задач локальной базы и проходит 32 сценария. Скриншоты кладёт в `/tmp/e2e-shots`.

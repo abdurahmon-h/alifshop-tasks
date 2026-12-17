@@ -1,192 +1,275 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Plus, LayoutGrid, Table2, Users, PieChart, SlidersHorizontal } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
-import { STATUSES, STATUS_LABEL, PRIORITY_LABEL, PRIORITY_ORDER, PRIORITY_COLOR, fmtDate, typeIcon, typeColor, initials } from '../constants.js'
+import { STATUSES, STATUS_VIEW, PRIORITIES, PRIORITY_LABEL, PRIORITY_ORDER, PRIORITY_COLOR, fmtShort, typeIcon, typeColor, statusKey, isOverdue, TYPE_GROUPS } from '../constants.js'
 import { changeStatus } from '../statusChange.js'
-import TaskCard, { commentCount } from '../components/TaskCard.jsx'
+import TaskCard, { commentCount, checklistDone } from '../components/TaskCard.jsx'
 import ReasonDialog from '../components/ReasonDialog.jsx'
+import { Avatar, SearchBox, Empty } from '../components/ui.jsx'
 
-// Общая доска задач с видами, как в Notion: по людям, по командам, таблица,
-// «кто и чем занимается», по статусам и диаграммы.
-export default function TasksBoard() {
-  const { me, version, teams, members, profiles, types, nameOf, typeOf, openTask, refresh, go } = useApp()
+const GROUPS = [
+  { id: 'status', label: 'Статус' },
+  { id: 'assignee', label: 'Ответственный' },
+  { id: 'type', label: 'Тип' },
+  { id: 'priority', label: 'Приоритет' },
+  { id: 'team', label: 'Команда' },
+]
+const LAYOUT_ICON = { board: LayoutGrid, table: Table2, people: Users, charts: PieChart }
+
+// Доска задач с видами, как в Notion. mine — «Мои задачи»
+export default function TasksBoard({ mine }) {
+  const app = useApp()
+  const { me, version, teams, members, profiles, types, refresh, toast, newTask } = app
   const isManager = me.role === 'manager'
-  const [view, setView] = useState(() => localStorage.getItem('board-view') || 'people')
-  const [tasks, setTasks] = useState([])
-  const [closedDays, setClosedDays] = useState(7)
-  const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState('')
-  const [pending, setPending] = useState(null)
-  const [error, setError] = useState('')
+  const key = mine ? 'mine' : 'all'
 
-  const views = [
-    { id: 'people', label: '👥 По людям' },
-    ...teams.map((t) => ({ id: `team:${t.id}`, label: `🗂️ ${t.name}` })),
-    { id: 'status', label: '📊 По статусам' },
-    { id: 'table', label: '📋 Таблица' },
-    { id: 'who', label: '🧭 Кто и чем занимается' },
-    { id: 'charts', label: '📈 Диаграммы' },
-  ]
-  const current = views.find((v) => v.id === view) ? view : 'people'
-  const pick = (id) => (setView(id), localStorage.setItem('board-view', id))
+  const views = useMemo(
+    () =>
+      mine
+        ? [
+            { id: 'm-status', label: 'Доска', layout: 'board', group: 'status' },
+            { id: 'm-type', label: 'По типам', layout: 'board', group: 'type' },
+            { id: 'm-table', label: 'Таблица', layout: 'table' },
+          ]
+        : [
+            { id: 'people', label: 'По людям', layout: 'board', group: 'assignee' },
+            ...teams.map((t) => ({ id: `team:${t.id}`, label: t.name, layout: 'board', group: 'assignee', team: t.id })),
+            { id: 'status', label: 'По статусам', layout: 'board', group: 'status' },
+            { id: 'type', label: 'По типам', layout: 'board', group: 'type' },
+            { id: 'table', label: 'Таблица', layout: 'table' },
+            { id: 'who', label: 'Кто чем занят', layout: 'people' },
+            { id: 'charts', label: 'Диаграммы', layout: 'charts' },
+          ],
+    [mine, teams]
+  )
+  const [viewId, setViewId] = useState(() => localStorage.getItem(`view-${key}`) || views[0].id)
+  const view = views.find((v) => v.id === viewId) || views[0]
+  const [groupOverride, setGroupOverride] = useState({})
+  const group = groupOverride[view.id] || view.group
+  const [tasks, setTasks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [closedDays, setClosedDays] = useState(Number(localStorage.getItem(`closed-${key}`) ?? 14))
+  const [search, setSearch] = useState('')
+  const [f, setF] = useState({ type: '', person: '', priority: '', team: '' })
+  const [showFilters, setShowFilters] = useState(false)
+  const [pending, setPending] = useState(null)
+  const [overCol, setOverCol] = useState(null)
+
+  const pick = (id) => (setViewId(id), localStorage.setItem(`view-${key}`, id))
 
   useEffect(() => {
-    if (current === 'charts') return
-    const since = new Date(Date.now() - closedDays * 864e5).toISOString()
-    let q = supabase.from('tasks').select(TASK_FIELDS).eq('in_queue', false).eq('legacy', false)
-    q = closedDays ? q.or(`closed_at.is.null,closed_at.gte.${since}`) : q.in('status', ['new', 'in_progress', 'postponed'])
-    q.order('created_at', { ascending: false })
-      .limit(1000)
-      .then(({ data, error }) => (error ? setError(error.message) : (setTasks(data || []), setError(''))))
-  }, [version, closedDays, current])
+    if (view.layout === 'charts') return
+    let cancelled = false
+    ;(async () => {
+      const since = new Date(Date.now() - closedDays * 864e5).toISOString()
+      let q = supabase.from('tasks').select(TASK_FIELDS).eq('in_queue', false).eq('legacy', false)
+      if (mine) {
+        const { data: links } = await supabase.from('task_assignees').select('task_id').eq('user_id', me.id)
+        q = q.in('id', (links || []).map((l) => l.task_id).concat(-1))
+      }
+      q = closedDays ? q.or(`closed_at.is.null,closed_at.gte.${since}`) : q.in('status', ['new', 'in_progress', 'postponed'])
+      const { data, error } = await q.order('created_at', { ascending: false }).limit(1000)
+      if (cancelled) return
+      setLoading(false)
+      if (error) return toast(error.message, true)
+      setTasks(data || [])
+    })()
+    return () => (cancelled = true)
+  }, [version, closedDays, view.layout, mine, me.id, toast])
 
+  const teamId = view.team || (f.team ? Number(f.team) : null)
+  const teamPeople = teamId ? members.filter((m) => m.team_id === teamId).map((m) => m.user_id) : null
   const visible = tasks.filter(
     (t) =>
-      (!typeFilter || t.type_id === Number(typeFilter)) &&
-      (!search || `${t.title} ${t.partner || ''} ${t.category || ''} ${t.id}`.toLowerCase().includes(search.toLowerCase()))
+      (!f.type || t.type_id === Number(f.type)) &&
+      (!f.priority || t.priority === f.priority) &&
+      (!f.person || t.task_assignees.some((a) => a.user_id === f.person)) &&
+      (!teamId || t.team_id === teamId || t.task_assignees.some((a) => teamPeople.includes(a.user_id))) &&
+      (!search || `${t.title} ${t.partner || ''} ${t.category || ''} ${t.description || ''} ${t.id}`.toLowerCase().includes(search.toLowerCase()))
   )
+  const activeFilters = Object.values(f).filter(Boolean).length
 
+  // ---- Колонки для группировки ----
   const staff = profiles.filter((p) => p.active && p.role !== 'requester')
-  const teamId = current.startsWith('team:') ? Number(current.slice(5)) : null
-  const people = teamId ? staff.filter((p) => members.some((m) => m.team_id === teamId && m.user_id === p.id)) : staff
-  const teamTasks = teamId
-    ? visible.filter((t) => t.team_id === teamId || t.task_assignees.some((a) => people.some((p) => p.id === a.user_id)))
-    : visible
+  const columns = (() => {
+    if (group === 'status')
+      return STATUSES.map((s) => ({ id: s.id, head: <span className={`pill st-${s.id}`}><span className="dot" />{s.label}</span>, match: (t) => t.status === s.id || (s.id === 'new' && t.status === 'postponed') }))
+    if (group === 'assignee') {
+      const ppl = teamPeople ? staff.filter((p) => teamPeople.includes(p.id)) : staff
+      return ppl.map((p) => ({ id: p.id, head: <><Avatar id={p.id} /> <span className="grow">{p.full_name}</span></>, match: (t) => t.task_assignees.some((a) => a.user_id === p.id), defaults: { assignees: [p.id] } }))
+    }
+    if (group === 'type') {
+      const used = new Set(visible.map((t) => t.type_id))
+      return types
+        .filter((t) => used.has(t.id))
+        .sort((a, b) => TYPE_GROUPS.indexOf(a.grp) - TYPE_GROUPS.indexOf(b.grp) || a.sort - b.sort)
+        .map((ty) => ({ id: ty.id, head: <span className={`pill c-${typeColor(ty)}`}>{typeIcon(ty)} {ty.name}</span>, match: (t) => t.type_id === ty.id, defaults: { type_id: ty.id } }))
+    }
+    if (group === 'priority')
+      return PRIORITIES.map((p) => ({ id: p.id, head: <span className={`pill c-${PRIORITY_COLOR[p.id]}`}>{p.label}</span>, match: (t) => t.priority === p.id }))
+    return [...teams.map((tm) => ({ id: tm.id, head: <span className="pill c-gray">{tm.name}</span>, match: (t) => t.team_id === tm.id, defaults: { team_id: tm.id } })),
+      { id: null, head: <span className="faint">Без команды</span>, match: (t) => !t.team_id }]
+  })()
 
-  const reassign = async (e, toUser) => {
-    e.preventDefault()
-    if (!isManager) return
-    const [taskId, fromUser] = e.dataTransfer.getData('text/plain').split(':')
-    if (!fromUser || fromUser === toUser) return
-    const id = Number(taskId)
-    const task = tasks.find((t) => t.id === id)
-    if (!task || task.task_assignees.some((a) => a.user_id === toUser)) return
-    const del = await supabase.from('task_assignees').delete().eq('task_id', id).eq('user_id', fromUser)
-    const ins = await supabase.from('task_assignees').insert({ task_id: id, user_id: toUser, assigned_by: me.id })
-    if (del.error || ins.error) return setError((del.error || ins.error).message)
-    notify('assigned', id, { userIds: [toUser] })
-    refresh()
-  }
+  const canWorkOn = (t) => isManager || t.task_assignees.some((a) => a.user_id === me.id)
 
-  const dropStatus = async (e, status) => {
+  const onDrop = async (e, col) => {
     e.preventDefault()
-    const task = tasks.find((t) => t.id === Number(e.dataTransfer.getData('text/plain').split(':')[0]))
-    if (!task || task.status === status) return
-    if (status === 'not_done') return setPending(task)
-    moveStatus(task, status)
-  }
-  const moveStatus = async (task, status, reason, comment) => {
-    setTasks((l) => l.map((t) => (t.id === task.id ? { ...t, status, reason: reason || null } : t)))
+    setOverCol(null)
+    const [taskId, from] = e.dataTransfer.getData('text/plain').split('|')
+    const task = tasks.find((t) => t.id === Number(taskId))
+    if (!task || String(col.id) === from) return
     try {
-      await changeStatus(task, status, reason, comment)
+      if (group === 'status') {
+        if (!canWorkOn(task)) return toast('Менять статус может ответственный или руководитель', true)
+        if (task.status === col.id) return
+        if (col.id === 'not_done') return setPending(task)
+        setTasks((l) => l.map((t) => (t.id === task.id ? { ...t, status: col.id } : t)))
+        await changeStatus(task, col.id)
+      } else if (group === 'assignee') {
+        if (!isManager) return toast('Передавать задачи может руководитель', true)
+        if (task.task_assignees.some((a) => a.user_id === col.id)) return
+        check(await supabase.from('task_assignees').insert({ task_id: task.id, user_id: col.id, assigned_by: me.id }))
+        if (from) check(await supabase.from('task_assignees').delete().eq('task_id', task.id).eq('user_id', from))
+        notify('assigned', task.id, { userIds: [col.id] })
+        toast(`Передано: ${profiles.find((p) => p.id === col.id)?.full_name}`)
+      } else if (group === 'type') {
+        if (!canWorkOn(task)) return toast('Нет прав менять эту задачу', true)
+        check(await supabase.from('tasks').update({ type_id: col.id }).eq('id', task.id))
+      } else {
+        if (!isManager) return toast('Это может менять руководитель', true)
+        check(await supabase.from('tasks').update(group === 'priority' ? { priority: col.id } : { team_id: col.id }).eq('id', task.id))
+      }
+      refresh()
     } catch (err) {
-      setError(err.message)
+      toast(err.message, true)
       refresh()
     }
   }
 
+  const sortCards = (a, b) => (group === 'status' ? 0 : statusRank(a) - statusRank(b)) || PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || (a.due_date || '9') .localeCompare(b.due_date || '9')
+  const Icon = LAYOUT_ICON[view.layout]
+
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Доска задач</h1>
-        <div className="row wrap">
-          {current !== 'charts' && (
-            <>
-              <input placeholder="Поиск" value={search} onChange={(e) => setSearch(e.target.value)} />
-              <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-                <option value="">Все типы</option>
-                {types.map((t) => (
-                  <option key={t.id} value={t.id}>{typeIcon(t)} {t.name}</option>
+        <h1>{mine ? '✅ Мои задачи' : '📋 Доска задач'}</h1>
+        <button className="btn primary hide-mobile" onClick={() => newTask(mine ? { assignees: [me.id] } : {})}><Plus size={16} /> Новая задача</button>
+      </div>
+      <p className="page-sub">{mine ? 'Всё, что назначено вам. Перетащите карточку, чтобы сменить статус.' : 'Все задачи команды Alif Shop. Перетаскивайте карточки между колонками.'}</p>
+
+      <div className="views">
+        {views.map((v) => {
+          const I = LAYOUT_ICON[v.layout]
+          return (
+            <button key={v.id} className={v.id === view.id ? 'on' : ''} onClick={() => pick(v.id)}>
+              <I size={15} /> {v.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {view.layout !== 'charts' && (
+        <div className="toolbar">
+          <SearchBox value={search} onChange={setSearch} placeholder="Поиск по задачам" />
+          {view.layout === 'board' && (
+            <span className="chip-btn">
+              <Icon size={14} /> Группа:
+              <select value={group} onChange={(e) => setGroupOverride({ ...groupOverride, [view.id]: e.target.value })}>
+                {GROUPS.filter((g) => !mine || g.id !== 'assignee').map((g) => (
+                  <option key={g.id} value={g.id}>{g.label}</option>
                 ))}
               </select>
-              <select value={closedDays} onChange={(e) => setClosedDays(Number(e.target.value))}>
-                <option value={0}>Только открытые</option>
-                <option value={7}>+ закрытые за 7 дней</option>
-                <option value={30}>+ закрытые за 30 дней</option>
-              </select>
-            </>
+            </span>
           )}
-          <button className="primary" onClick={() => go('new')}>+ Новая задача</button>
+          <button className={`chip-btn${activeFilters ? ' on' : ''}`} onClick={() => setShowFilters(!showFilters)}>
+            <SlidersHorizontal size={14} /> Фильтры{activeFilters ? ` · ${activeFilters}` : ''}
+          </button>
+          <span className="chip-btn">
+            <select value={closedDays} onChange={(e) => (setClosedDays(Number(e.target.value)), localStorage.setItem(`closed-${key}`, e.target.value))}>
+              <option value={0}>Только открытые</option>
+              <option value={7}>+ закрытые за 7 дней</option>
+              <option value={14}>+ закрытые за 14 дней</option>
+              <option value={30}>+ закрытые за 30 дней</option>
+              <option value={90}>+ закрытые за 90 дней</option>
+            </select>
+          </span>
+          <span className="grow" />
+          <span className="count">{visible.length} задач</span>
         </div>
-      </div>
-      <div className="view-tabs">
-        {views.map((v) => (
-          <button key={v.id} className={v.id === current ? 'on' : ''} onClick={() => pick(v.id)}>{v.label}</button>
-        ))}
-      </div>
-      {error && <div className="error">{error}</div>}
-
-      {(current === 'people' || teamId) && (
-        <div className="kanban people">
-          {!people.length && <div className="muted">В этой команде пока нет людей. Добавьте их в разделе «Команды и люди».</div>}
-          {people.map((p) => {
-            const list = teamTasks
-              .filter((t) => t.task_assignees.some((a) => a.user_id === p.id))
-              .sort((a, b) => statusRank(a) - statusRank(b) || PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
-            return (
-              <div key={p.id} className="column" onDragOver={(e) => e.preventDefault()} onDrop={(e) => reassign(e, p.id)}>
-                <div className="column-head">
-                  <span className="avatar big">{initials(p.full_name)}</span> {p.full_name} <span className="count">{list.length}</span>
-                  <div className="small muted">в обработке: {list.filter((t) => t.status === 'in_progress').length}</div>
-                </div>
-                {list.map((t) => (
-                  <TaskCard key={t.id} task={t} draggable={isManager} dragData={`${t.id}:${p.id}`} showStatus showAssignees={t.task_assignees.length > 1} />
+      )}
+      {showFilters && view.layout !== 'charts' && (
+        <div className="toolbar" style={{ paddingTop: 0 }}>
+          <span className="chip-btn">
+            Тип:
+            <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
+              <option value="">все</option>
+              {types.map((t) => (
+                <option key={t.id} value={t.id}>{typeIcon(t)} {t.name}</option>
+              ))}
+            </select>
+          </span>
+          {!mine && (
+            <span className="chip-btn">
+              Человек:
+              <select value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })}>
+                <option value="">все</option>
+                {staff.map((p) => (
+                  <option key={p.id} value={p.id}>{p.full_name}</option>
                 ))}
-              </div>
-            )
-          })}
+              </select>
+            </span>
+          )}
+          <span className="chip-btn">
+            Приоритет:
+            <select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>
+              <option value="">любой</option>
+              {PRIORITIES.map((p) => (
+                <option key={p.id} value={p.id}>{p.label}</option>
+              ))}
+            </select>
+          </span>
+          {!view.team && teams.length > 0 && (
+            <span className="chip-btn">
+              Команда:
+              <select value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })}>
+                <option value="">все</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </span>
+          )}
+          {activeFilters > 0 && <button className="btn ghost sm" onClick={() => setF({ type: '', person: '', priority: '', team: '' })}>Сбросить</button>}
         </div>
       )}
 
-      {current === 'status' && (
-        <div className="kanban">
-          {STATUSES.map((s) => {
-            const list = visible
-              .filter((t) => t.status === s.id || (s.id === 'new' && t.status === 'postponed'))
-              .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
+      {view.layout === 'board' && (
+        <div className="board">
+          {!columns.length && (
+            <Empty icon="👥" title={group === 'assignee' ? 'В этой команде пока нет людей' : 'Задач нет'}>
+              {group === 'assignee' && isManager ? 'Добавьте людей в разделе «Команда и настройки».' : 'Создайте задачу кнопкой «Новая задача».'}
+            </Empty>
+          )}
+          {columns.map((col) => {
+            const list = visible.filter(col.match).sort(sortCards)
             return (
-              <div key={s.id} className={`column col-${s.id}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => dropStatus(e, s.id)}>
-                <div className="column-head">
-                  <span className={`pill st-${s.id}`}>{s.label}</span> <span className="count">{list.length}</span>
-                </div>
+              <div
+                key={String(col.id)}
+                className={`col${overCol === String(col.id) ? ' drag-over' : ''}`}
+                onDragOver={(e) => (e.preventDefault(), overCol !== String(col.id) && setOverCol(String(col.id)))}
+                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setOverCol(null)}
+                onDrop={(e) => onDrop(e, col)}
+              >
+                <div className="col-head">{col.head} <span className="count">{list.length}</span></div>
                 {list.map((t) => (
-                  <TaskCard key={t.id} task={t} draggable />
+                  <TaskCard key={t.id} task={t} draggable dragData={`${t.id}|${group === 'assignee' ? col.id : ''}`} hide={[group === 'status' && 'status', group === 'type' && 'type', group === 'assignee' && t.task_assignees.length < 2 && 'assignee', group === 'priority' && 'priority'].filter(Boolean)} />
                 ))}
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {current === 'table' && <TaskTable tasks={visible} />}
-
-      {current === 'who' && (
-        <div className="who">
-          {staff.map((p) => {
-            const mine = visible.filter((t) => t.task_assignees.some((a) => a.user_id === p.id))
-            const work = mine.filter((t) => t.status === 'in_progress')
-            const fresh = mine.filter((t) => t.status === 'new' || t.status === 'postponed')
-            const closed = mine.filter((t) => t.status === 'done' || t.status === 'not_done')
-            return (
-              <div key={p.id} className="card who-card">
-                <div className="who-head">
-                  <span className="avatar big">{initials(p.full_name)}</span>
-                  <b>{p.full_name}</b>
-                  <span className="pill st-in_progress">в обработке {work.length}</span>
-                  <span className="pill st-new">новых {fresh.length}</span>
-                  {closedDays > 0 && <span className="pill st-done">закрыто {closed.length}</span>}
-                </div>
-                {work.length ? (
-                  <ul className="who-list">
-                    {work.map((t) => (
-                      <li key={t.id}>
-                        <a onClick={() => openTask(t.id)}>{typeIcon(typeOf(t.type_id))} {t.title}</a>
-                        {t.due_date && <span className="muted small"> · до {fmtDate(t.due_date)}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="muted small">Сейчас ничего не в работе{fresh.length ? `, ждут ${fresh.length}` : ''}</div>
+                {(isManager || mine || group !== 'assignee') && (
+                  <button className="col-add" onClick={() => newTask({ ...(col.defaults || {}), ...(mine ? { assignees: [me.id] } : {}) })}>
+                    <Plus size={15} /> Новая
+                  </button>
                 )}
               </div>
             )
@@ -194,28 +277,40 @@ export default function TasksBoard() {
         </div>
       )}
 
-      {current === 'charts' && <Charts />}
+      {view.layout === 'table' && <TaskTable tasks={visible} loading={loading} />}
+      {view.layout === 'people' && <PeopleOverview tasks={visible} staff={teamPeople ? staff.filter((p) => teamPeople.includes(p.id)) : staff} closedDays={closedDays} />}
+      {view.layout === 'charts' && <Charts />}
 
       {pending && (
         <ReasonDialog
           onCancel={() => setPending(null)}
-          onSave={(r, c) => {
-            moveStatus(pending, 'not_done', r, c)
+          onSave={async (r, c) => {
+            const t = pending
             setPending(null)
+            try {
+              await changeStatus(t, 'not_done', r, c)
+              refresh()
+            } catch (err) {
+              toast(err.message, true)
+            }
           }}
         />
       )}
     </div>
   )
-
 }
 
-function TaskTable({ tasks }) {
+const check = ({ error }) => {
+  if (error) throw error
+}
+const statusRank = (t) => ({ in_progress: 0, new: 1, postponed: 2, not_done: 3, done: 4 })[t.status] ?? 5
+
+function TaskTable({ tasks, loading }) {
   const { nameOf, typeOf, openTask } = useApp()
   const [sort, setSort] = useState({ key: 'created_at', dir: -1 })
   const cols = [
-    ['id', '№'], ['title', 'Задача'], ['status', 'Статус'], ['people', 'Ответственные'], ['type', 'Тип'],
-    ['partner', 'Партнёр'], ['priority', 'Приоритет'], ['due_date', 'Срок'], ['created_at', 'Создана'], ['comments', '💬'],
+    ['title', 'Задача'], ['status', 'Статус'], ['people', 'Ответственные'], ['type', 'Тип'],
+    ['priority', 'Приоритет'], ['due_date', 'Срок'], ['partner', 'Партнёр'], ['created_at', 'Создана'], ['id', '№'],
   ]
   const val = (t, k) =>
     k === 'people' ? t.task_assignees.map((a) => nameOf(a.user_id)).join(', ')
@@ -229,8 +324,8 @@ function TaskTable({ tasks }) {
     return (x > y ? 1 : x < y ? -1 : 0) * sort.dir
   })
   return (
-    <div className="card table-wrap">
-      <table className="list notion">
+    <div className="table-wrap">
+      <table className="tbl cards">
         <thead>
           <tr>
             {cols.map(([k, l]) => (
@@ -243,33 +338,83 @@ function TaskTable({ tasks }) {
         <tbody>
           {rows.map((t) => {
             const ty = typeOf(t.type_id)
+            const sk = statusKey(t)
+            const [cd, ct] = checklistDone(t)
             return (
-              <tr key={t.id} onClick={() => openTask(t.id)} className="clickable">
-                <td className="muted">{t.id}</td>
-                <td><b>{typeIcon(ty)} {t.title}</b></td>
-                <td><span className={`pill st-${t.status}`}>{STATUS_LABEL[t.status]}</span></td>
-                <td>{t.task_assignees.map((a) => nameOf(a.user_id)).join(', ')}</td>
+              <tr key={t.id} onClick={() => openTask(t.id)}>
+                <td className="title-cell">
+                  {typeIcon(ty)} {t.title}
+                  {commentCount(t) > 0 && <span className="count"> · 💬 {commentCount(t)}</span>}
+                  {ct > 0 && <span className="count"> · ☑ {cd}/{ct}</span>}
+                </td>
+                <td><span className={`pill st-${sk}`}><span className="dot" />{STATUS_VIEW[sk]}</span></td>
+                <td>
+                  <span className="row" style={{ gap: 4 }}>
+                    <span className="avatars">{t.task_assignees.map((a) => <Avatar key={a.user_id} id={a.user_id} />)}</span>
+                    <span className="small hide-mobile">{t.task_assignees.length === 1 ? nameOf(t.task_assignees[0].user_id) : ''}</span>
+                  </span>
+                </td>
                 <td>{ty && <span className={`pill c-${typeColor(ty)}`}>{ty.name}</span>}</td>
-                <td>{t.partner}</td>
-                <td><span className={`pill c-${PRIORITY_COLOR[t.priority]}`}>{PRIORITY_LABEL[t.priority]}</span></td>
-                <td className="nowrap">{fmtDate(t.due_date)}</td>
-                <td className="nowrap">{fmtDate(t.created_at)}</td>
-                <td>{commentCount(t) || ''}</td>
+                <td className={t.priority === 'medium' ? 'm-hide' : ''}><span className={`pill c-${PRIORITY_COLOR[t.priority]}`}>{PRIORITY_LABEL[t.priority]}</span></td>
+                <td className={`nowrap${t.due_date ? '' : ' m-hide'}`}><span className={isOverdue(t) ? 'error-text' : ''}>{t.due_date ? `📅 ${fmtShort(t.due_date)}` : ''}</span></td>
+                <td className={t.partner ? '' : 'm-hide'}>{t.partner}</td>
+                <td className="nowrap muted m-hide">{fmtShort(t.created_at)}</td>
+                <td className="muted m-hide">{t.id}</td>
               </tr>
             )
           })}
-          {!rows.length && (
-            <tr><td colSpan={cols.length} className="muted c">Пусто</td></tr>
-          )}
         </tbody>
       </table>
+      {!rows.length && !loading && <Empty title="Задач не найдено">Попробуйте изменить фильтры.</Empty>}
     </div>
   )
 }
 
-const statusRank = (t) => ({ in_progress: 0, new: 1, postponed: 2, not_done: 3, done: 4 })[t.status] ?? 5
+function PeopleOverview({ tasks, staff, closedDays }) {
+  const { openTask, typeOf } = useApp()
+  if (!staff.length) return <Empty icon="👥" title="Пока нет сотрудников" />
+  return (
+    <div className="people-grid">
+      {staff.map((p) => {
+        const mineT = tasks.filter((t) => t.task_assignees.some((a) => a.user_id === p.id))
+        const work = mineT.filter((t) => t.status === 'in_progress')
+        const fresh = mineT.filter((t) => t.status === 'new' || t.status === 'postponed')
+        const closed = mineT.filter((t) => t.status === 'done' || t.status === 'not_done')
+        const overdue = mineT.filter(isOverdue).length
+        return (
+          <div key={p.id} className="person">
+            <div className="person-head">
+              <Avatar id={p.id} lg />
+              <b>{p.full_name}</b>
+              {overdue > 0 && <span className="pill c-red">просрочено {overdue}</span>}
+            </div>
+            <div className="person-stats">
+              <span className="pill st-in_progress"><span className="dot" />в работе {work.length}</span>
+              <span className="pill st-new"><span className="dot" />ждут {fresh.length}</span>
+              {closedDays > 0 && <span className="pill st-done"><span className="dot" />закрыто {closed.length}</span>}
+            </div>
+            {work.length || fresh.length ? (
+              <ul>
+                {[...work, ...fresh].slice(0, 8).map((t) => (
+                  <li key={t.id} onClick={() => openTask(t.id)}>
+                    <span>{typeIcon(typeOf(t.type_id))}</span>
+                    <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+                    <span className={`dot st-${t.status}`} style={{ marginTop: 7 }} />
+                  </li>
+                ))}
+                {work.length + fresh.length > 8 && <li className="faint small">и ещё {work.length + fresh.length - 8}</li>}
+              </ul>
+            ) : (
+              <div className="faint small">Свободен — задач в работе нет</div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
-// Диаграммы: задачи по типам и количество по статусам (включая перенесённые из таблицы)
+// Диаграммы: задачи по типам и по статусам (включая перенесённые из старой таблицы)
 function Charts() {
   const { types, version } = useApp()
   const [days, setDays] = useState(30)
@@ -277,50 +422,46 @@ function Charts() {
   const [byStatus, setByStatus] = useState([])
   const [error, setError] = useState('')
 
-  const groups = useMemo(
-    () => [
-      { label: 'В очереди', cls: 'st-postponed', f: (q) => q.eq('in_queue', true) },
-      { label: 'Новая', cls: 'st-new', f: (q) => q.eq('in_queue', false).eq('status', 'new') },
-      { label: 'В обработке', cls: 'st-in_progress', f: (q) => q.eq('status', 'in_progress') },
-      { label: 'Завершена', cls: 'st-done', f: (q) => q.eq('status', 'done') },
-      { label: 'Не завершена', cls: 'st-not_done', f: (q) => q.eq('status', 'not_done') },
-    ],
-    []
-  )
-
   useEffect(() => {
     const since = days ? new Date(Date.now() - days * 864e5).toISOString() : null
     const base = () => {
       const q = supabase.from('tasks').select('id', { count: 'exact', head: true })
       return since ? q.gte('created_at', since) : q
     }
-    Promise.all([
-      Promise.all(types.map((t) => base().eq('type_id', t.id))),
-      Promise.all(groups.map((g) => g.f(base()))),
-    ]).then(([tr, sr]) => {
+    const groups = [
+      ['В очереди', 'st-queue', (q) => q.eq('in_queue', true)],
+      ['Новая', 'st-new', (q) => q.eq('in_queue', false).in('status', ['new', 'postponed'])],
+      ['В обработке', 'st-in_progress', (q) => q.eq('status', 'in_progress')],
+      ['Завершена', 'st-done', (q) => q.eq('status', 'done')],
+      ['Не завершена', 'st-not_done', (q) => q.eq('status', 'not_done')],
+    ]
+    Promise.all([Promise.all(types.map((t) => base().eq('type_id', t.id))), Promise.all(groups.map((g) => g[2](base())))]).then(([tr, sr]) => {
       const err = [...tr, ...sr].find((r) => r.error)
       if (err) return setError(err.error.message)
-      setByType(types.map((t, i) => ({ label: `${typeIcon(t)} ${t.name}`, value: tr[i].count || 0, cls: `c-${typeColor(t)}` })))
-      setByStatus(groups.map((g, i) => ({ label: g.label, value: sr[i].count || 0, cls: g.cls })))
+      setError('')
+      setByType(types.map((t, i) => ({ label: `${typeIcon(t)} ${t.name}`, value: tr[i].count || 0, cls: `c-${typeColor(t)}` })).filter((x) => x.value).sort((a, b) => b.value - a.value))
+      setByStatus(groups.map((g, i) => ({ label: g[0], value: sr[i].count || 0, cls: g[1] })))
     })
-  }, [days, types, groups, version])
+  }, [days, types, version])
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 12 }}>
+      <div className="toolbar">
         <span className="muted">Задачи, созданные за</span>
-        <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
-          <option value={7}>7 дней</option>
-          <option value={30}>30 дней</option>
-          <option value={90}>90 дней</option>
-          <option value={365}>год</option>
-          <option value={0}>всё время</option>
-        </select>
+        <span className="chip-btn">
+          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <option value={7}>7 дней</option>
+            <option value={30}>30 дней</option>
+            <option value={90}>90 дней</option>
+            <option value={365}>год</option>
+            <option value={0}>всё время</option>
+          </select>
+        </span>
       </div>
       {error && <div className="error">{error}</div>}
       <div className="charts">
         <BarChart title="Задачи по типам" data={byType} />
-        <BarChart title="Кол-во по статусам" data={byStatus} />
+        <BarChart title="Количество по статусам" data={byStatus} />
       </div>
     </div>
   )
@@ -330,14 +471,13 @@ function BarChart({ title, data }) {
   const max = Math.max(1, ...data.map((d) => d.value))
   const total = data.reduce((s, d) => s + d.value, 0)
   return (
-    <div className="card chart">
-      <h3>{title} <span className="muted small">всего {total}</span></h3>
+    <div className="card">
+      <h3>{title} <span className="count">всего {total}</span></h3>
+      {!data.length && <div className="faint small">Нет данных за период</div>}
       {data.map((d) => (
         <div key={d.label} className="bar-row">
-          <div className="bar-label">{d.label}</div>
-          <div className="bar-track">
-            <div className={`bar ${d.cls}`} style={{ width: `${(d.value / max) * 100}%` }} />
-          </div>
+          <div className="bar-label" title={d.label}>{d.label}</div>
+          <div className="bar-track"><div className={`bar ${d.cls}`} style={{ width: `${(d.value / max) * 100}%` }} /></div>
           <div className="bar-num">{d.value}</div>
         </div>
       ))}

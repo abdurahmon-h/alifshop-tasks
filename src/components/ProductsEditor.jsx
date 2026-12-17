@@ -1,7 +1,9 @@
-// Таблица товаров для задач типа «Добавление товаров»: название, SKU, добавлен
-export default function ProductsEditor({ rows, onChange, readOnly }) {
+import { X, Plus } from 'lucide-react'
+
+// Таблица товаров для задач с товарами: название, SKU, добавлен
+export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
   const set = (i, patch) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
-  const remove = (i) => onChange(rows.filter((_, j) => j !== i))
+  const remove = (i) => onChange(rows.filter((_, j) => j !== i), true)
   const add = () => onChange([...rows, { name: '', sku: '', added: false }])
 
   const pasteMany = (e) => {
@@ -13,53 +15,54 @@ export default function ProductsEditor({ rows, onChange, readOnly }) {
       .map((l) => l.split('\t'))
       .filter((c) => c[0]?.trim())
       .map((c) => ({ name: c[0].trim(), sku: (c[1] || '').trim(), added: false }))
-    onChange([...rows.filter((r) => r.name || r.sku), ...parsed])
+    onChange([...rows.filter((r) => r.name || r.sku), ...parsed], true)
   }
 
   const done = rows.filter((r) => r.added).length
   return (
-    <div className="products">
-      <div className="products-head">
-        <b>Товары</b>
-        <span className="muted">
-          добавлено {done} из {rows.length}
-        </span>
+    <div>
+      <div className="peek-sec-head">
+        🛍️ Товары <span className="count">{done} из {rows.length} добавлено</span>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Название</th>
-            <th style={{ width: 140 }}>SKU</th>
-            <th style={{ width: 90 }}>Добавлен</th>
-            {!readOnly && <th style={{ width: 30 }} />}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.id || `n${i}`}>
-              <td>
-                <input value={r.name} disabled={readOnly} onPaste={i === rows.length - 1 ? pasteMany : undefined}
-                  onChange={(e) => set(i, { name: e.target.value })} placeholder="Название товара" />
-              </td>
-              <td>
-                <input value={r.sku || ''} disabled={readOnly} onChange={(e) => set(i, { sku: e.target.value })} />
-              </td>
-              <td className="c">
-                <input type="checkbox" checked={r.added} disabled={readOnly} onChange={(e) => set(i, { added: e.target.checked })} />
-              </td>
-              {!readOnly && (
-                <td>
-                  <button type="button" className="icon" onClick={() => remove(i)} title="Удалить">×</button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {rows.length > 0 && (
+        <div className="table-wrap">
+          <table className="prod-table">
+            <thead>
+              <tr>
+                <th style={{ width: 34 }} className="c">✓</th>
+                <th>Название</th>
+                <th style={{ width: 150 }}>SKU</th>
+                {!readOnly && <th style={{ width: 30 }} />}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.id || `n${i}`}>
+                  <td className="c">
+                    <input type="checkbox" checked={r.added} disabled={readOnly} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, added: e.target.checked } : x)), true)} />
+                  </td>
+                  <td>
+                    <input value={r.name} disabled={readOnly} onPaste={pasteMany} onBlur={onBlur}
+                      onChange={(e) => set(i, { name: e.target.value })} placeholder="Название товара" />
+                  </td>
+                  <td>
+                    <input value={r.sku || ''} disabled={readOnly} onBlur={onBlur} onChange={(e) => set(i, { sku: e.target.value })} placeholder="SKU" />
+                  </td>
+                  {!readOnly && (
+                    <td>
+                      <button type="button" className="btn ghost icon sm" onClick={() => remove(i)} title="Удалить"><X size={14} /></button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {!readOnly && (
-        <div className="row">
-          <button type="button" onClick={add}>+ Товар</button>
-          <span className="muted small">Можно вставить столбцы «название, SKU» из таблицы в последнюю строку.</span>
+        <div className="row" style={{ marginTop: 6 }}>
+          <button type="button" className="btn ghost sm" onClick={add}><Plus size={14} /> Товар</button>
+          <span className="faint small hide-mobile">Можно вставить столбцы «название, SKU» прямо из Excel или Google-таблицы</span>
         </div>
       )}
     </div>

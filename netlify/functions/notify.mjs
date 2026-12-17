@@ -17,7 +17,7 @@ export default async (req) => {
   const related = me.role === 'manager' || task.created_by === me.id || assigneeIds.includes(me.id)
   if (!related) return json({ error: 'Нет доступа' }, 403)
 
-  const link = SITE ? `\n${SITE}` : ''
+  const link = SITE ? `\n${SITE}/#task/${task.id}` : ''
   const head = `<b>№${task.id} ${esc(task.title)}</b>${task.partner ? `\nПартнёр: ${esc(task.partner)}` : ''}`
   let targets = []
   let text = ''

@@ -138,37 +138,37 @@ export default function Import() {
   const names = profiles.map((p) => norm(p.full_name))
   return (
     <div className="page narrow">
-      <h1>Импорт старой очереди</h1>
-      <div className="card form">
+      <div className="page-head"><h1>⬆️ Импорт старой очереди</h1></div>
+      <div className="card stack">
         <ol className="small">
           <li>Откройте Google-таблицу «Очередь на добавление», лист «очередь на добавление».</li>
           <li>Файл → Скачать → CSV. Выберите файл ниже.</li>
           <li>По желанию так же скачайте лист «Ответы на статус 'Не добавлен'», чтобы подтянуть причины.</li>
           <li>Чтобы задачи привязались к людям, имена сотрудников в разделе «Команды и люди» должны совпадать с колонкой «Ответственный» (например, «Ulugbek Akhmedzhanov»). Иначе имя сохранится как текст.</li>
         </ol>
-        <label>
+        <label className="field">
           CSV листа «очередь на добавление»
           <input type="file" accept=".csv,text/csv" onChange={(e) => (setQueueFile(e.target.files[0]), setPreview(null))} />
         </label>
-        <label>
+        <label className="field">
           CSV листа с причинами (необязательно)
           <input type="file" accept=".csv,text/csv" onChange={(e) => (setReasonsFile(e.target.files[0]), setPreview(null))} />
         </label>
         <details>
           <summary className="small">Или вставить CSV текстом</summary>
-          <label>
+          <label className="field">
             Текст CSV очереди
             <textarea rows={4} value={queueText} onChange={(e) => (setQueueText(e.target.value), setPreview(null))} />
           </label>
-          <label>
+          <label className="field">
             Текст CSV причин (необязательно)
             <textarea rows={3} value={reasonsText} onChange={(e) => (setReasonsText(e.target.value), setPreview(null))} />
           </label>
         </details>
-        <button disabled={(!queueFile && !queueText.trim()) || busy} onClick={build}>Проверить</button>
+        <button className="btn" disabled={(!queueFile && !queueText.trim()) || busy} onClick={build}>Проверить</button>
 
         {preview && (
-          <div className="section">
+          <div className="peek-sec stack">
             <p>
               Строк: <b>{preview.stats.total}</b>. Завершены: {preview.stats.done}, не завершены: {preview.stats.not_done},
               отложены: {preview.stats.postponed}, без статуса (останутся в очереди): {preview.stats.queue}.
@@ -177,20 +177,20 @@ export default function Import() {
             <p className="small">
               Ответственные в таблице:{' '}
               {preview.stats.names.map((n) => (
-                <span key={n} className={`tag ${names.includes(norm(n)) ? 'blue' : ''}`}>{n}</span>
+                <span key={n} className={`pill ${names.includes(norm(n)) ? 'c-blue' : ''}`}>{n}</span>
               ))}
               <br />
               <span className="muted">Синие найдены среди сотрудников.</span>
             </p>
             {existing > 0 && <p className="error-text">Уже загружено {existing} строк. Повторная загрузка создаст дубли, сначала удалите старые.</p>}
-            <button className="primary" disabled={busy} onClick={run}>Загрузить {preview.stats.total} строк</button>
+            <button className="btn primary" disabled={busy} onClick={run}>Загрузить {preview.stats.total} строк</button>
           </div>
         )}
         {progress && <div className={progress.startsWith('Ошибка') ? 'error' : 'ok'}>{progress}</div>}
         {existing > 0 && (
           <div className="row">
             <span className="muted small">В базе {existing} импортированных строк.</span>
-            <button className="danger" disabled={busy} onClick={removeOld}>Удалить импорт</button>
+            <button className="btn danger" disabled={busy} onClick={removeOld}>Удалить импорт</button>
           </div>
         )}
       </div>
