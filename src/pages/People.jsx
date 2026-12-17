@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2, KeyRound, Power, Save, Undo2 } from 'lucide-react'
+import { Plus, Trash2, KeyRound, Power, Save, Undo2, UserX } from 'lucide-react'
 import { supabase, callFn } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ROLES, COLORS, TYPE_GROUPS, typeIcon, typeColor } from '../constants.js'
@@ -14,6 +14,8 @@ export default function People() {
   const [pwFor, setPwFor] = useState(null)
   const [pw, setPw] = useState('')
   const [delTeam, setDelTeam] = useState(null)
+  const [delUser, setDelUser] = useState(null)
+  const staffList = profiles.filter((p) => !p.deleted_at)
   // Черновик правок в таблице сотрудников: записывается по кнопке «Сохранить»
   const [draft, setDraft] = useState({})
   const [teamDraft, setTeamDraft] = useState({})
@@ -97,7 +99,7 @@ export default function People() {
       <div className="page-head"><h1>⚙️ Команда и настройки</h1></div>
       <p className="page-sub">Сотрудники, команды, типы задач и Telegram-бот.</p>
       <div className="views">
-        <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>Люди <span className="count">{profiles.length}</span></button>
+        <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>Люди <span className="count">{staffList.length}</span></button>
         <button className={tab === 'teams' ? 'on' : ''} onClick={() => setTab('teams')}>Команды <span className="count">{teams.length}</span></button>
         <button className={tab === 'types' ? 'on' : ''} onClick={() => setTab('types')}>Типы задач <span className="count">{types.length}</span></button>
         <button className={tab === 'bot' ? 'on' : ''} onClick={() => setTab('bot')}>Telegram</button>
@@ -135,7 +137,7 @@ export default function People() {
                 </tr>
               </thead>
               <tbody>
-                {profiles.map((p) => (
+                {staffList.map((p) => (
                   <tr key={p.id} className={`${p.active ? '' : 'inactive'}${draft[p.id] || Object.keys(teamDraft).some((k) => k.endsWith(':' + p.id)) ? ' dirty' : ''}`}>
                     <td>
                       <div className="row">
@@ -168,6 +170,9 @@ export default function People() {
                         <button className="btn ghost sm" onClick={() => run(() => callFn('admin-users', { action: p.active ? 'disable' : 'enable', userId: p.id }), p.active ? 'Доступ отключён' : 'Доступ включён')}>
                           <Power size={14} /> {p.active ? 'Отключить' : 'Включить'}
                         </button>
+                      )}
+                      {p.id !== me.id && (
+                        <button className="btn ghost sm danger" onClick={() => setDelUser(p)}><UserX size={14} /> Удалить</button>
                       )}
                     </td>
                   </tr>
@@ -284,6 +289,15 @@ export default function People() {
           <div className="row end">
             <button className="btn" onClick={() => setPwFor(null)}>Отмена</button>
             <button className="btn primary" disabled={pw.length < 8} onClick={() => (run(() => callFn('admin-users', { action: 'password', userId: pwFor.id, password: pw }), 'Пароль изменён'), setPwFor(null))}>Сохранить</button>
+          </div>
+        </Dialog>
+      )}
+      {delUser && (
+        <Dialog title={`Удалить сотрудника ${delUser.full_name}?`} onClose={() => setDelUser(null)}>
+          <p style={{ margin: 0 }}>Он больше не сможет войти и пропадёт из списков и команд. Его задачи, комментарии и история останутся, имя будет видно в них.</p>
+          <div className="row end">
+            <button className="btn" onClick={() => setDelUser(null)}>Отмена</button>
+            <button className="btn primary" style={{ background: 'var(--red)', borderColor: 'var(--red)', color: '#fff' }} onClick={() => (run(() => callFn('admin-users', { action: 'delete', userId: delUser.id }), 'Сотрудник удалён'), setDelUser(null))}>Удалить</button>
           </div>
         </Dialog>
       )}

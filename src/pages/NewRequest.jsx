@@ -60,7 +60,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
     }
     const rows = products.filter((p) => p.name.trim() || p.sku?.trim())
     if (type?.has_products && rows.length)
-      await supabase.from('task_products').insert(rows.map((p) => ({ task_id: data.id, name: p.name.trim(), sku: p.sku?.trim() || null, added: p.added, created_by: me.id })))
+      await supabase.from('task_products').insert(rows.map((p, i) => ({ task_id: data.id, sort: i, name: p.name.trim(), sku: p.sku?.trim() || null, added: p.added, created_by: me.id })))
     let msg = `Заявка №${data.id} отправлена в очередь`
     if (direct) {
       const { error: aErr } = await supabase.from('task_assignees').insert(assignees.map((u) => ({ task_id: data.id, user_id: u, assigned_by: me.id })))

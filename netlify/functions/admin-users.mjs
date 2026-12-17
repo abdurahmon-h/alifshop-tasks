@@ -38,5 +38,17 @@ export default safe(async (req) => {
     return json({ ok: true })
   }
 
+  if (body.action === 'delete') {
+    if (body.userId === me.id) return json({ error: 'Нельзя удалить себя' }, 400)
+    // Мягкое удаление: вход закрыт, из списков пропадает, а имя остаётся в истории задач
+    const { error } = await admin.auth.admin.updateUserById(body.userId, { ban_duration: '876000h' })
+    if (error) return json({ error: error.message }, 400)
+    await admin.from('team_members').delete().eq('user_id', body.userId)
+    const { error: pErr } = await admin.from('profiles')
+      .update({ active: false, deleted_at: new Date().toISOString(), telegram_chat_id: null }).eq('id', body.userId)
+    if (pErr) return json({ error: pErr.message }, 400)
+    return json({ ok: true })
+  }
+
   return json({ error: 'Неизвестное действие' }, 400)
 })

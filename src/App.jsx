@@ -29,7 +29,7 @@ const PAGES = [
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
-  { id: 'profile', label: 'Профиль', icon: UserRound, roles: ['requester'], sec: 'Управление' },
+  { id: 'profile', label: 'Профиль', icon: UserRound, roles: ['requester', 'manager', 'executor'], navFor: ['requester'], sec: 'Управление' },
 ]
 const ALIASES = { team: 'tasks' }
 
@@ -175,7 +175,8 @@ export default function App() {
   const isStaff = STAFF.includes(me.role)
   const openNew = () => (isStaff ? setNewTask({ defaults: {} }) : ctx.go('new'))
 
-  const sections = [...new Set(pages.map((p) => p.sec))]
+  const navPages = pages.filter((p) => !p.navFor || p.navFor.includes(me.role))
+  const sections = [...new Set(navPages.map((p) => p.sec))]
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -202,7 +203,7 @@ export default function App() {
               <div key={sec} style={{ display: 'contents' }}>
                 <div className="nav-sec">{sec}</div>
                 {pages
-                  .filter((p) => p.sec === sec && p.id !== 'new')
+                  .filter((p) => p.sec === sec && p.id !== 'new' && (!p.navFor || p.navFor.includes(me.role)))
                   .map((p) => (
                     <a key={p.id} href={`#${p.id}`} title={p.label} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
                       <p.icon size={17} /> <span className="lbl">{p.label}</span>

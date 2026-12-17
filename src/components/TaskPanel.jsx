@@ -24,6 +24,7 @@ export default function TaskPanel({ id, onClose }) {
   const [form, setForm] = useState(null)
   const [assignees, setAssignees] = useState([])
   const [products, setProducts] = useState([])
+  const productsQueue = useRef(Promise.resolve())
   const [checklist, setChecklist] = useState([])
   const [comments, setComments] = useState([])
   const [history, setHistory] = useState([])
@@ -41,7 +42,7 @@ export default function TaskPanel({ id, onClose }) {
     const [t, a, p, cl, c, h] = await Promise.all([
       supabase.from('tasks').select('*').eq('id', id).maybeSingle(),
       supabase.from('task_assignees').select('user_id').eq('task_id', id),
-      supabase.from('task_products').select('*').eq('task_id', id).order('id'),
+      supabase.from('task_products').select('*').eq('task_id', id).order('sort', { nullsFirst: false }).order('id'),
       supabase.from('task_checklist').select('*').eq('task_id', id).order('sort').order('id'),
       supabase.from('task_comments').select('*').eq('task_id', id).order('created_at'),
       supabase.from('task_history').select('*').eq('task_id', id).order('created_at'),
@@ -147,23 +148,33 @@ export default function TaskPanel({ id, onClose }) {
     }
   }
 
-  // Товары: сравниваем с базой и сохраняем разницу
-  const saveProducts = async (rows) => {
+  // Товары: сравниваем с базой и сохраняем разницу (по очереди, чтобы не задвоить строки)
+  const saveProducts = (rows) => {
+    productsQueue.current = productsQueue.current.then(() => saveProductsNow(rows))
+    return productsQueue.current
+  }
+  const saveProductsNow = async (rows) => {
     const keep = rows.filter((p) => p.name.trim() || p.sku?.trim())
     const { data: old } = await supabase.from('task_products').select('*').eq('task_id', id)
     const removed = (old || []).filter((o) => !keep.some((p) => p.id === o.id)).map((o) => o.id)
     try {
       if (removed.length) check(await supabase.from('task_products').delete().in('id', removed))
-      for (const p of keep.filter((p) => p.id)) {
+      for (const [i, p] of keep.entries()) {
+        if (!p.id) continue
         const o = (old || []).find((x) => x.id === p.id)
-        if (o && (o.name !== p.name || (o.sku || '') !== (p.sku || '') || o.added !== p.added))
-          check(await supabase.from('task_products').update({ name: p.name, sku: p.sku || null, added: p.added }).eq('id', p.id))
+        if (o && (o.name !== p.name || (o.sku || '') !== (p.sku || '') || o.added !== p.added || o.sort !== i))
+          check(await supabase.from('task_products').update({ name: p.name, sku: p.sku || null, added: p.added, sort: i }).eq('id', p.id))
       }
-      const fresh = keep.filter((p) => !p.id)
-      if (fresh.length)
-        check(await supabase.from('task_products').insert(fresh.map((p) => ({ task_id: id, name: p.name, sku: p.sku || null, added: p.added, created_by: me.id }))))
-      const { data } = await supabase.from('task_products').select('*').eq('task_id', id).order('id')
-      setProducts([...(data || []), ...rows.filter((p) => !p.id && !p.name.trim() && !p.sku?.trim())])
+      const fresh = keep.map((p, i) => ({ p, i })).filter(({ p }) => !p.id)
+      if (fresh.length) {
+        const { data: ins, error } = await supabase.from('task_products')
+          .insert(fresh.map(({ p, i }) => ({ task_id: id, name: p.name, sku: p.sku || null, added: p.added, sort: i, created_by: me.id }))).select('id')
+        if (error) throw error
+        // запоминаем id новых строк, чтобы следующее сохранение их не задвоило
+        fresh.forEach(({ p }, j) => { p.id = ins?.[j]?.id })
+      }
+      const { data } = await supabase.from('task_products').select('*').eq('task_id', id).order('sort', { nullsFirst: false }).order('id')
+      setProducts((cur) => [...(data || []), ...cur.filter((p) => !p.id && !p.name.trim() && !p.sku?.trim())])
       flash()
     } catch (e) {
       fail(e)

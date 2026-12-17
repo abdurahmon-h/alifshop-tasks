@@ -4,11 +4,14 @@ import { getThemePref, setThemePref, resolvedTheme } from '../theme.js'
 import { useApp } from '../store.js'
 import { initials, avatarColor } from '../constants.js'
 
-export function Avatar({ id, name, lg }) {
-  const { nameOf } = useApp()
+export function Avatar({ id, name, lg, xl }) {
+  const { nameOf, profiles } = useApp()
   const n = name || nameOf(id)
+  const img = id ? profiles?.find((p) => p.id === id)?.avatar_url : null
+  const cls = `avatar${lg ? ' lg' : ''}${xl ? ' xl' : ''}${img ? ' img' : ''}`
+  if (img) return <img className={cls} src={img} alt={n} title={n} />
   return (
-    <span className={`avatar${lg ? ' lg' : ''}`} style={{ background: avatarColor(id || n) }} title={n}>
+    <span className={cls} style={{ background: avatarColor(id || n) }} title={n}>
       {initials(n)}
     </span>
   )
