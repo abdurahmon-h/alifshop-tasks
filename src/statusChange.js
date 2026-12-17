@@ -1,4 +1,5 @@
 import { supabase, notify } from './supabase.js'
+import { celebrate } from './celebrate.js'
 
 // Смена статуса задачи с уведомлением при закрытии
 export async function changeStatus(task, status, reason, reasonComment) {
@@ -12,5 +13,6 @@ export async function changeStatus(task, status, reason, reasonComment) {
   }
   const { error } = await supabase.from('tasks').update(patch).eq('id', task.id)
   if (error) throw error
+  if (status === 'done' && task.status !== 'done') celebrate()
   if ((status === 'done' || status === 'not_done') && task.status !== status) notify('closed', task.id)
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { X, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare } from 'lucide-react'
+import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
 import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago } from '../constants.js'
@@ -474,17 +474,23 @@ const check = ({ error }) => {
 }
 
 function Shell({ children, onClose, crumb, actions, saved }) {
+  // Режим как в Notion: боковая панель или вся страница; выбор запоминается
+  const [full, setFull] = useState(() => localStorage.getItem('peek') === 'full')
+  const toggleFull = () => setFull((f) => (localStorage.setItem('peek', f ? 'side' : 'full'), !f))
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="peek" role="dialog" aria-modal="true">
+      <aside className={`peek${full ? ' full' : ''}`} role="dialog" aria-modal="true">
         <div className="peek-bar">
+          <button className="btn ghost icon sm hide-mobile" onClick={toggleFull} title={full ? 'Открыть сбоку' : 'Открыть на всю страницу'}>
+            {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </button>
           <span className="crumb">{crumb}</span>
           {saved && <span className="saved-flag">{saved}</span>}
           {actions}
           <button className="btn ghost icon sm" onClick={onClose} title="Закрыть (Esc)"><X size={18} /></button>
         </div>
-        <div className="peek-body">{children}</div>
+        <div className="peek-body"><div className="peek-inner">{children}</div></div>
       </aside>
     </>
   )

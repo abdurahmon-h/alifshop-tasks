@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { supabase, configured } from './supabase.js'
-import { AppCtx } from './store.js'
-import { ROLE_LABEL } from './constants.js'
+import { AppCtx, useApp as useAppCtx } from './store.js'
+import { ROLE_LABEL, typeIcon } from './constants.js'
 import Login from './pages/Login.jsx'
 import NewRequest from './pages/NewRequest.jsx'
 import MyRequests from './pages/MyRequests.jsx'
@@ -12,21 +12,23 @@ import People from './pages/People.jsx'
 import Reports from './pages/Reports.jsx'
 import Import from './pages/Import.jsx'
 import Profile from './pages/Profile.jsx'
+import Home from './pages/Home.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
-import { Avatar, Dialog, ThemeToggle } from './components/ui.jsx'
+import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
 import shops from './shops.json'
 
 const STAFF = ['manager', 'executor']
 const PAGES = [
+  { id: 'home', label: 'Главная', icon: HomeIcon, roles: STAFF, sec: 'Работа' },
   { id: 'tasks', label: 'Доска задач', icon: LayoutGrid, roles: STAFF, sec: 'Работа' },
   { id: 'board', label: 'Мои задачи', icon: SquareCheckBig, roles: STAFF, sec: 'Работа' },
   { id: 'queue', label: 'Очередь', icon: Inbox, roles: STAFF, sec: 'Работа' },
   { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
-  { id: 'reports', label: 'Отчёты', icon: BarChart3, roles: ['manager'], sec: 'Управление' },
+  { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
-  { id: 'profile', label: 'Профиль', icon: UserRound, roles: ['manager', 'executor', 'requester'], sec: 'Управление' },
+  { id: 'profile', label: 'Профиль', icon: UserRound, roles: ['requester'], sec: 'Управление' },
 ]
 const ALIASES = { team: 'tasks' }
 
@@ -46,6 +48,14 @@ export default function App() {
   const [queueCount, setQueueCount] = useState(0)
   const [toastMsg, setToastMsg] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
+  const toggleSidebar = useCallback(() => setCollapsed((c) => (localStorage.setItem('sidebar', c ? 'open' : 'collapsed'), !c)), [])
+  useEffect(() => {
+    // «[» — скрыть или показать боковую панель, как в Linear
+    const k = (e) => e.key === '[' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable && toggleSidebar()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [toggleSidebar])
 
   useEffect(() => {
     if (!configured) return
@@ -170,17 +180,20 @@ export default function App() {
     <AppCtx.Provider value={ctx}>
       <div className="layout">
         {menuOpen && <div className="side-scrim" onClick={() => setMenuOpen(false)} />}
-        <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
+        <aside className={`sidebar${menuOpen ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
           <div className="ws">
             <div className="ws-logo">A</div>
-            <div>
+            <div className="ws-text">
               <div className="ws-name">Alif Shop</div>
               <div className="ws-sub">Задачи команды</div>
             </div>
+            <button className="btn ghost icon sm side-toggle" title={collapsed ? 'Показать панель  [' : 'Скрыть панель  ['} onClick={toggleSidebar}>
+              {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
           </div>
           <div className="side-new">
-            <button className="btn primary" onClick={() => (setMenuOpen(false), openNew())}>
-              <Plus size={16} /> {isStaff ? 'Новая задача' : 'Новая заявка'}
+            <button className="btn primary" title={isStaff ? 'Новая задача' : 'Новая заявка'} onClick={() => (setMenuOpen(false), openNew())}>
+              <Plus size={16} /> <span className="lbl">{isStaff ? 'Новая задача' : 'Новая заявка'}</span>
             </button>
           </div>
           <nav className="nav">
@@ -190,34 +203,33 @@ export default function App() {
                 {pages
                   .filter((p) => p.sec === sec && p.id !== 'new')
                   .map((p) => (
-                    <a key={p.id} href={`#${p.id}`} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
-                      <p.icon size={17} /> {p.label}
+                    <a key={p.id} href={`#${p.id}`} title={p.label} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
+                      <p.icon size={17} /> <span className="lbl">{p.label}</span>
                       {p.id === 'queue' && queueCount > 0 && <span className="badge">{queueCount}</span>}
                     </a>
                   ))}
               </div>
             ))}
           </nav>
-          <div className="side-me">
-            <Avatar id={me.id} name={me.full_name} lg />
-            <div className="who">
-              <div style={{ fontWeight: 600 }}>{me.full_name}</div>
-              <div className="muted small">{ROLE_LABEL[me.role]}</div>
-            </div>
-            <ThemeToggle />
-            <button className="btn ghost icon sm" title="Выйти" onClick={() => supabase.auth.signOut()}>
-              <LogOut size={16} />
-            </button>
-          </div>
         </aside>
 
         <main className="content">
+          <header className="header">
+            {collapsed && (
+              <button className="btn ghost icon sm" title="Показать панель  [" onClick={toggleSidebar}><PanelLeftOpen size={16} /></button>
+            )}
+            {isStaff && <GlobalSearch />}
+            <span className="grow" />
+            <ThemeToggle />
+            <MeMenu me={me} />
+          </header>
           <div className="topbar">
             <button className="btn ghost icon" onClick={() => setMenuOpen(true)} aria-label="Меню"><Menu size={20} /></button>
             <div className="t">{current.label}</div>
             <ThemeToggle />
-            <button className="btn primary icon" onClick={openNew} aria-label="Новая задача"><Plus size={18} /></button>
+            <MeMenu me={me} compact />
           </div>
+          {current.id === 'home' && <Home />}
           {current.id === 'tasks' && <TasksBoard key="all" />}
           {current.id === 'board' && <TasksBoard key="mine" mine />}
           {current.id === 'queue' && <Queue />}
@@ -232,8 +244,8 @@ export default function App() {
         <nav className="bottom-nav">
           {isStaff ? (
             <>
+              <a href="#home" className={current.id === 'home' ? 'active' : ''}><HomeIcon size={20} />Главная</a>
               <a href="#tasks" className={current.id === 'tasks' ? 'active' : ''}><LayoutGrid size={20} />Доска</a>
-              <a href="#board" className={current.id === 'board' ? 'active' : ''}><SquareCheckBig size={20} />Мои</a>
               <button onClick={openNew} aria-label="Новая задача"><span className="plus"><Plus size={20} /></span></button>
               <a href="#queue" className={current.id === 'queue' ? 'active' : ''}>
                 <Inbox size={20} />Очередь{queueCount > 0 && <span className="badge">{queueCount}</span>}
@@ -272,4 +284,74 @@ export default function App() {
       {toastMsg && <div className={`toast${toastMsg.err ? ' err' : ''}`}>{toastMsg.text}</div>}
     </AppCtx.Provider>
   )
+}
+
+// Профиль справа сверху: имя, роль, профиль и выход
+function MeMenu({ me, compact }) {
+  return (
+    <Popover right trigger={
+      <button className="me-btn" title="Профиль">
+        <Avatar id={me.id} name={me.full_name} lg />
+        {!compact && <span className="nm">{me.full_name}</span>}
+      </button>
+    }>
+      {(close) => (
+        <>
+          <div className="me-card">
+            <Avatar id={me.id} name={me.full_name} lg />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 600 }}>{me.full_name}</div>
+              <div className="muted small">{ROLE_LABEL[me.role]} · {me.email}</div>
+            </div>
+          </div>
+          <div className="pop-sep" />
+          <a className="pop-item" href="#profile" onClick={close} style={{ color: 'inherit' }}><UserRound size={15} /> Профиль и уведомления</a>
+          <button className="pop-item" onClick={() => supabase.auth.signOut()}><LogOut size={15} /> Выйти</button>
+        </>
+      )}
+    </Popover>
+  )
+}
+
+// Быстрый поиск задачи по названию, партнёру или номеру
+function GlobalSearch() {
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState([])
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const term = q.trim()
+    if (term.length < 2) return setRes([])
+    const t = setTimeout(async () => {
+      const safe = term.replace(/[%,()]/g, ' ')
+      let req = supabase.from('tasks').select('id,title,partner,status,in_queue,type_id').order('created_at', { ascending: false }).limit(8)
+      req = /^\d+$/.test(safe) ? req.or(`id.eq.${safe},title.ilike.%${safe}%`) : req.or(`title.ilike.%${safe}%,partner.ilike.%${safe}%`)
+      const { data } = await req
+      setRes(data || [])
+    }, 200)
+    return () => clearTimeout(t)
+  }, [q])
+  return (
+    <Popover open={open && q.trim().length >= 2} onOpenChange={setOpen} trigger={
+      <div className="gsearch">
+        <Search size={15} />
+        <input placeholder="Найти задачу, партнёра или №…" value={q} onChange={(e) => (setQ(e.target.value), setOpen(true))} onFocus={() => setOpen(true)} />
+      </div>
+    }>
+      {(close) => (
+        <SearchResults res={res} onPick={() => (close(), setQ(''))} />
+      )}
+    </Popover>
+  )
+}
+
+function SearchResults({ res, onPick }) {
+  const { openTask, typeOf } = useAppCtx()
+  if (!res.length) return <div className="faint small" style={{ padding: 8 }}>Ничего не найдено</div>
+  return res.map((t) => (
+    <button key={t.id} className="pop-item" onClick={() => (onPick(), openTask(t.id))}>
+      <span>{typeIcon(typeOf(t.type_id))}</span>
+      <span className="grow">{t.title}{t.partner ? <span className="faint"> · {t.partner}</span> : ''}</span>
+      <span className="faint small">№{t.id}</span>
+    </button>
+  ))
 }

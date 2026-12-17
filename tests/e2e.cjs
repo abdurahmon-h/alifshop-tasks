@@ -176,6 +176,36 @@ async function pickPerson(p, scope, name) {
     await m.goto(BASE + '#reports'); await wait(m, 1200); await shot(m, 'm-reports')
     await m.goto(BASE + '#import'); await wait(m, 600)
   })
+  await step('Руководитель: главная и аналитика считают задачи и товары', async () => {
+    await m.goto(BASE + '#home'); await wait(m, 1500); await shot(m, 'm-home')
+    expect(await m.locator('.hero').count(), 'нет приветствия на главной')
+    expect((await m.locator('.kpi').count()) >= 4, 'нет KPI на главной')
+    await m.goto(BASE + '#reports'); await wait(m, 1500)
+    await m.click('button:has-text("Всё время")'); await wait(m, 800); await shot(m, 'm-analytics')
+    const txt = await m.locator('.kpis').innerText()
+    expect(/Товаров добавлено/i.test(txt), 'нет KPI товаров: ' + txt.slice(0, 200))
+  })
+  await step('Руководитель: меню профиля справа сверху и скрытие панели', async () => {
+    expect(await m.locator('.header .me-btn').count(), 'нет кнопки профиля в шапке')
+    await m.click('.header .me-btn'); await wait(m, 300)
+    expect(await m.locator('.pop:has-text("Выйти")').count(), 'нет пункта «Выйти»')
+    await m.keyboard.press('Escape'); await wait(m, 200)
+    await m.click('.side-toggle', { force: true }); await wait(m, 400)
+    expect(await m.locator('.sidebar.collapsed').count(), 'панель не скрылась')
+    await shot(m, 'm-collapsed')
+    await m.keyboard.press('['); await wait(m, 400)
+    expect(!(await m.locator('.sidebar.collapsed').count()), 'панель не вернулась по [')
+  })
+  await step('Руководитель: задача на всю страницу и статус товара', async () => {
+    const tid = sql('select task_id from task_products order by id limit 1')
+    await m.goto(BASE + '#task/' + tid); await wait(m, 1200)
+    await m.click('.peek-bar button[title="Открыть на всю страницу"]'); await wait(m, 400)
+    expect(await m.locator('.peek.full').count(), 'не открылась на всю страницу')
+    await m.locator('.peek .st-toggle').first().click(); await wait(m, 1200)
+    expect(sql('select count(*) from task_products where added and added_at is not null and updated_by is not null') === '1', 'статус товара не сохранился: ' + sql('select count(*) from task_products where added'))
+    await shot(m, 'm-fullpage')
+    await m.click('.peek-bar button[title="Открыть сбоку"]'); await m.keyboard.press('Escape'); await wait(m, 300)
+  })
   await step('Руководитель: ссылка на задачу открывает её', async () => {
     await m.goto(BASE + '#task/2'); await wait(m, 1200)
     expect(await m.locator('.peek .title-edit').count(), 'панель по ссылке не открылась')
@@ -213,7 +243,7 @@ async function pickPerson(p, scope, name) {
 
   // ---------- Телефон ----------
   const mob = await login(browser, 'boss@test.local', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
-  for (const p of ['tasks', 'board', 'queue', 'mine', 'people', 'reports', 'profile'])
+  for (const p of ['home', 'tasks', 'board', 'queue', 'mine', 'people', 'reports', 'profile'])
     await step('Телефон: ' + p, async () => {
       await mob.goto(BASE + '#' + p); await wait(mob, 1000); await shot(mob, 'mob-' + p); await noOverflow(mob, p)
     })
