@@ -13,6 +13,7 @@ import Reports from './pages/Reports.jsx'
 import Import from './pages/Import.jsx'
 import Profile from './pages/Profile.jsx'
 import Home from './pages/Home.jsx'
+import ClockWarning from './components/ClockWarning.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
 import shops from './shops.json'
@@ -158,7 +159,7 @@ export default function App() {
       </div>
     )
   if (session === undefined) return <div className="center-box">Загрузка…</div>
-  if (!session) return <Login />
+  if (!session) return <><ClockWarning /><Login /></>
   if (me === null) return <div className="center-box">Загрузка профиля…</div>
   if (!me || !me.active)
     return (
@@ -214,6 +215,7 @@ export default function App() {
         </aside>
 
         <main className="content">
+          <ClockWarning />
           <header className="header">
             {collapsed && (
               <button className="btn ghost icon sm" title="Показать панель  [" onClick={toggleSidebar}><PanelLeftOpen size={16} /></button>
