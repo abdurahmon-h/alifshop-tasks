@@ -182,7 +182,7 @@ export default function App() {
         {menuOpen && <div className="side-scrim" onClick={() => setMenuOpen(false)} />}
         <aside className={`sidebar${menuOpen ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
           <div className="ws">
-            <div className="ws-logo">A</div>
+            <div className="ws-logo">a</div>
             <div className="ws-text">
               <div className="ws-name">Alif Shop</div>
               <div className="ws-sub">Задачи команды</div>

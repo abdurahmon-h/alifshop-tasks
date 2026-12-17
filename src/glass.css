@@ -1,0 +1,203 @@
+/* ===== Liquid Glass (iOS 26 inspired) — Alif Shop style ===== */
+:root.glass {
+  --accent: #0a84ff; --accent-hover: #0077ed; --accent-soft: rgba(10,132,255,.12);
+  --bg: transparent; --soft: rgba(255,255,255,.38); --hover: rgba(255,255,255,.5); --active: rgba(255,255,255,.72);
+  --line: rgba(60,60,67,.12); --line-strong: rgba(60,60,67,.2);
+  --text: #1c1c1e; --text2: #2c2c2e; --muted: rgba(60,60,67,.66); --faint: rgba(60,60,67,.42);
+  --card: rgba(255,255,255,.55); --card-hover: rgba(255,255,255,.7); --row-hover: rgba(255,255,255,.45); --track: rgba(120,120,128,.16);
+  --g-fill: rgba(255,255,255,.52); --g-strong: rgba(255,255,255,.72);
+  --g-edge: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.25);
+  --g-shadow: 0 8px 32px rgba(31,38,135,.10), 0 1px 3px rgba(0,0,0,.06);
+  --g-blur: blur(28px) saturate(190%);
+  --shadow: var(--g-edge), var(--g-shadow); --shadow-lg: var(--g-edge), 0 24px 60px rgba(31,38,135,.18);
+  --radius: 14px;
+}
+:root.glass[data-theme=dark] {
+  --accent: #0a84ff; --soft: rgba(255,255,255,.06); --hover: rgba(255,255,255,.1); --active: rgba(255,255,255,.16);
+  --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.16);
+  --text: #f5f5f7; --text2: #e5e5ea; --muted: rgba(235,235,245,.62); --faint: rgba(235,235,245,.36);
+  --card: rgba(44,44,52,.42); --card-hover: rgba(60,60,70,.5); --row-hover: rgba(255,255,255,.05); --track: rgba(255,255,255,.1);
+  --g-fill: rgba(40,40,48,.45); --g-strong: rgba(50,50,60,.68);
+  --g-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.08);
+  --g-shadow: 0 10px 40px rgba(0,0,0,.45);
+}
+.glass body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Helvetica Neue', sans-serif; letter-spacing: -.005em;
+  background:
+    radial-gradient(900px 600px at 8% 10%, rgba(120,170,255,.55), transparent 60%),
+    radial-gradient(800px 600px at 92% 0%, rgba(255,160,210,.5), transparent 60%),
+    radial-gradient(900px 700px at 70% 100%, rgba(130,230,210,.45), transparent 60%),
+    radial-gradient(700px 500px at 20% 95%, rgba(255,210,140,.45), transparent 60%),
+    #eef1f8;
+  background-attachment: fixed;
+}
+.glass[data-theme=dark] body {
+  background:
+    radial-gradient(900px 600px at 8% 10%, rgba(40,80,200,.55), transparent 60%),
+    radial-gradient(800px 600px at 92% 0%, rgba(160,40,140,.45), transparent 60%),
+    radial-gradient(900px 700px at 70% 100%, rgba(0,120,110,.4), transparent 60%),
+    #07080d;
+  background-attachment: fixed;
+}
+.glass h1 { font-weight: 700; letter-spacing: -.025em; font-size: 30px; }
+/* glass surfaces */
+.glass .sidebar, .glass .header, .glass .card, .glass .kpi, .glass .tcard, .glass .pop, .glass .dialog, .glass .peek,
+.glass .topbar, .glass .bottom-nav, .glass .toast, .glass .col, .glass .tbl-wrap, .glass .table-wrap {
+  background: var(--g-fill); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  box-shadow: var(--g-edge), var(--g-shadow); border: 0 !important;
+}
+/* floating sidebar */
+.glass .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); border-radius: 26px; top: 12px; }
+.glass .ws-logo { border-radius: 10px; background: linear-gradient(160deg, #5ac8fa, #0a84ff 55%, #5e5ce6); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 12px rgba(10,132,255,.35); }
+.glass .nav a { border-radius: 12px; padding: 8px 10px; }
+.glass .nav a.active { background: var(--active); box-shadow: var(--g-edge), 0 2px 8px rgba(0,0,0,.06); color: var(--accent); }
+.glass .nav a.active svg { color: var(--accent); }
+.glass .nav-sec { text-transform: none; letter-spacing: 0; font-size: 12px; }
+/* header capsule */
+.glass .header { margin: 12px 20px 0; border-radius: 999px; padding: 6px 8px 6px 8px; top: 12px; }
+.glass .header .gsearch input { border-radius: 999px; background: rgba(120,120,128,.12); border: 0; }
+.glass .me-btn { border-radius: 999px; }
+/* buttons — capsules */
+.glass .btn { border-radius: 999px; border: 0; background: var(--g-strong); box-shadow: var(--g-edge), 0 1px 3px rgba(0,0,0,.08); }
+.glass .btn.ghost { background: none; box-shadow: none; }
+.glass .btn.ghost:hover:not(:disabled) { background: var(--hover); }
+.glass .btn.primary { background: linear-gradient(180deg, #3d9bff, #0a84ff); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 16px rgba(10,132,255,.35); }
+.glass .side-new .btn { height: 38px; }
+/* cards */
+.glass .card { border-radius: 24px; }
+.glass .kpi { border-radius: 22px; }
+.glass .kpi:hover { transform: translateY(-3px) scale(1.01); }
+.glass .kpi-icon { border-radius: 10px; background: var(--g-strong); box-shadow: var(--g-edge); }
+.glass .tcard { border-radius: 16px; }
+.glass .col { border-radius: 22px; padding: 8px; }
+.glass .hero { border-radius: 28px; background: linear-gradient(135deg, rgba(10,132,255,.85), rgba(94,92,230,.8) 55%, rgba(191,90,242,.75)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.25), 0 20px 50px rgba(94,92,230,.3); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+.glass .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.28), transparent 45%); pointer-events: none; border-radius: inherit; }
+.glass .hero .btn { background: rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+/* segmented controls & view tabs */
+.glass .theme-switch { border-radius: 999px; border: 0; background: rgba(120,120,128,.14); padding: 3px; }
+.glass .theme-switch button { border-radius: 999px; }
+.glass .theme-switch button.on { background: var(--g-strong); box-shadow: var(--g-edge), 0 3px 8px rgba(0,0,0,.12); }
+.glass .views { border-bottom: 0; gap: 4px; background: rgba(120,120,128,.12); padding: 3px; border-radius: 999px; width: max-content; max-width: 100%; }
+.glass .views button { border-radius: 999px; border-bottom: 0; margin: 0; padding: 6px 14px; }
+.glass .views button.on { background: var(--g-strong); box-shadow: var(--g-edge), 0 3px 8px rgba(0,0,0,.1); color: var(--text); }
+.glass .chip-btn { border-radius: 999px; }
+.glass .pill { border-radius: 999px; }
+/* inputs */
+.glass :where(input, select, textarea) { border-radius: 12px; }
+/* panels */
+.glass .peek { top: 10px; right: 10px; bottom: 10px; border-radius: 28px; background: var(--g-strong); }
+.glass .peek.full { left: 10px; width: auto; }
+.glass .pop { border-radius: 18px; background: var(--g-strong); }
+.glass .dialog { border-radius: 28px; background: var(--g-strong); }
+.glass .scrim { background: rgba(0,0,0,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.glass .table-wrap, .glass .tbl-wrap { border-radius: 18px; }
+.glass .avatar { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 2px rgba(255,255,255,.6); }
+/* mobile: floating glass tab bar */
+@media (max-width: 820px) {
+  .glass .sidebar { margin: 0; height: 100%; border-radius: 0 26px 26px 0; top: 0; }
+  .glass .topbar { margin: 8px 10px 0; border-radius: 999px; position: sticky; top: 8px; }
+  .glass .bottom-nav { left: 14px !important; right: 14px !important; bottom: 14px !important; border-radius: 999px; padding: 6px 8px; }
+  .glass .bottom-nav .plus { border-radius: 999px; background: linear-gradient(180deg, #3d9bff, #0a84ff); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 16px rgba(10,132,255,.4); }
+  .glass .peek { top: 8px; left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; }
+}
+
+/* ===== Alif Shop brand on top of glass ===== */
+:root.glass { --brand: #ffc845; --brand-deep: #ffb300; --brand-ink: #2f3135; --accent: #e09a00; --accent-soft: rgba(255,200,69,.22); }
+:root.glass[data-theme=dark] { --accent: #ffc845; --accent-soft: rgba(255,200,69,.16); }
+.glass body {
+  background:
+    radial-gradient(900px 600px at 6% 8%, rgba(255,214,102,.6), transparent 60%),
+    radial-gradient(800px 600px at 95% 0%, rgba(190,140,255,.42), transparent 60%),
+    radial-gradient(900px 700px at 75% 100%, rgba(255,170,110,.38), transparent 60%),
+    radial-gradient(700px 500px at 15% 100%, rgba(120,220,180,.32), transparent 60%),
+    #f7f8f9;
+  background-attachment: fixed;
+}
+.glass[data-theme=dark] body {
+  background:
+    radial-gradient(900px 600px at 6% 8%, rgba(255,180,0,.28), transparent 60%),
+    radial-gradient(800px 600px at 95% 0%, rgba(152,51,253,.35), transparent 60%),
+    radial-gradient(900px 700px at 75% 100%, rgba(255,110,40,.2), transparent 60%),
+    #0b0b0e;
+  background-attachment: fixed;
+}
+.glass .ws-logo { background: linear-gradient(160deg, #ffd66b, #ffc845 50%, #ffb300); color: var(--brand-ink); font-weight: 800; font-size: 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 14px rgba(255,180,0,.45); border-radius: 50%; }
+.glass .btn.primary, .glass .bottom-nav .plus {
+  background: linear-gradient(180deg, #ffd66b, #ffc845 55%, #ffb81f) !important; color: var(--brand-ink) !important; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(200,130,0,.25), 0 6px 18px rgba(255,180,0,.4) !important; }
+.glass .btn.primary svg, .glass .bottom-nav .plus svg { color: var(--brand-ink); }
+.glass .nav a.active { color: var(--brand-ink); background: linear-gradient(180deg, rgba(255,214,102,.55), rgba(255,200,69,.38)); }
+.glass .nav a.active svg { color: #c98a00; }
+.glass[data-theme=dark] .nav a.active { color: #fff; background: linear-gradient(180deg, rgba(255,200,69,.26), rgba(255,200,69,.14)); }
+.glass[data-theme=dark] .nav a.active svg { color: var(--brand); }
+.glass .bottom-nav a.active, .glass .bottom-nav a.active svg { color: #d08f00; }
+.glass[data-theme=dark] .bottom-nav a.active, .glass[data-theme=dark] .bottom-nav a.active svg { color: var(--brand); }
+.glass .badge { background: #ff4444; color: #fff; }
+.glass .hero { color: var(--brand-ink) !important;
+  background: linear-gradient(125deg, rgba(255,214,102,.95), rgba(255,200,69,.9) 45%, rgba(255,150,70,.85) 80%, rgba(190,120,255,.7)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(255,255,255,.35), 0 20px 50px rgba(255,170,0,.28); }
+.glass .hero h1, .glass .hero p, .glass .hero .hero-stats div, .glass .hero .hero-stats b { color: var(--brand-ink) !important; }
+.glass .hero .btn { background: rgba(255,255,255,.55) !important; color: var(--brand-ink) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.06); }
+.glass .views button.on { color: var(--brand-ink); }
+.glass[data-theme=dark] .views button.on { color: #fff; }
+.glass :where(input, select, textarea):focus { outline: none; box-shadow: 0 0 0 3px rgba(255,200,69,.45) !important; }
+.glass .header .gsearch input:focus { box-shadow: 0 0 0 3px rgba(255,200,69,.45) !important; }
+.glass .ws-logo { text-transform: lowercase; padding-bottom: 2px; }
+
+/* ===== toned down: less glass ===== */
+:root.glass { --g-fill: rgba(255,255,255,.84); --g-strong: rgba(255,255,255,.94); --card: rgba(255,255,255,.84);
+  --g-blur: blur(14px) saturate(140%);
+  --g-edge: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.04);
+  --g-shadow: 0 4px 18px rgba(30,30,60,.06), 0 1px 2px rgba(0,0,0,.04); }
+:root.glass[data-theme=dark] { --g-fill: rgba(30,30,34,.86); --g-strong: rgba(38,38,44,.95); --card: rgba(30,30,34,.86);
+  --g-edge: inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 0 1px rgba(255,255,255,.06); --g-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.glass body {
+  background:
+    radial-gradient(900px 500px at 5% 0%, rgba(255,214,102,.28), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(190,140,255,.16), transparent 60%),
+    #f5f6f8;
+  background-attachment: fixed;
+}
+.glass[data-theme=dark] body {
+  background:
+    radial-gradient(900px 500px at 5% 0%, rgba(255,180,0,.12), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(152,51,253,.14), transparent 60%),
+    #111114;
+  background-attachment: fixed;
+}
+.glass .sidebar { border-radius: 20px; }
+.glass .card { border-radius: 18px; } .glass .kpi { border-radius: 16px; } .glass .tcard { border-radius: 12px; } .glass .col { border-radius: 16px; }
+.glass .peek { border-radius: 20px; } .glass .dialog { border-radius: 20px; } .glass .pop { border-radius: 14px; }
+.glass .hero { border-radius: 20px; box-shadow: 0 10px 30px rgba(255,170,0,.18) !important; }
+.glass .hero::after { opacity: .4; }
+.glass .kpi:hover { transform: translateY(-2px); }
+.glass .btn.primary, .glass .bottom-nav .plus { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 10px rgba(255,180,0,.28) !important; }
+
+/* ===== less yellow: brand only on primary button, logo, + ===== */
+:root.glass { --accent: #2f3135; --accent-soft: rgba(47,49,53,.08); }
+:root.glass[data-theme=dark] { --accent: #f2f2f4; --accent-soft: rgba(255,255,255,.1); }
+.glass body { background: radial-gradient(900px 500px at 100% 0%, rgba(150,140,255,.10), transparent 60%), #f4f5f7; background-attachment: fixed; }
+.glass[data-theme=dark] body { background: radial-gradient(900px 500px at 100% 0%, rgba(120,90,255,.10), transparent 60%), #111114; background-attachment: fixed; }
+.glass a { font-weight: 500; }
+.glass .nav a.active { background: var(--active); color: var(--text); box-shadow: var(--g-edge), 0 1px 4px rgba(0,0,0,.06); }
+.glass .nav a.active svg { color: #e0a100; }
+.glass[data-theme=dark] .nav a.active { background: rgba(255,255,255,.1); color: #fff; }
+.glass[data-theme=dark] .nav a.active svg { color: var(--brand); }
+.glass .bottom-nav a.active, .glass .bottom-nav a.active svg { color: var(--text); }
+.glass .hero { color: var(--text) !important;
+  background: linear-gradient(120deg, var(--g-strong), var(--g-fill)) !important;
+  box-shadow: var(--g-edge), var(--g-shadow) !important; }
+.glass .hero::before { content: ''; position: absolute; right: -60px; top: -80px; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,200,69,.35), transparent 65%); pointer-events: none; }
+.glass .hero::after { display: none; }
+.glass .hero h1, .glass .hero p, .glass .hero .hero-stats div, .glass .hero .hero-stats b { color: var(--text) !important; }
+.glass .hero p, .glass .hero .hero-stats div { color: var(--muted) !important; }
+.glass .hero .hero-stats b { color: var(--text) !important; }
+.glass .hero .btn { background: var(--g-strong) !important; color: var(--text) !important; box-shadow: var(--g-edge), 0 1px 3px rgba(0,0,0,.08) !important; }
+.glass :where(input, select, textarea):focus, .glass .header .gsearch input:focus { box-shadow: 0 0 0 3px rgba(47,49,53,.12) !important; }
+.glass[data-theme=dark] :where(input, select, textarea):focus { box-shadow: 0 0 0 3px rgba(255,255,255,.14) !important; }
+.glass .type-opt { border-radius: 14px; }
+.glass .type-opt.on { border-color: #ffc845 !important; background: rgba(255,200,69,.14) !important; box-shadow: 0 0 0 1px #ffc845 inset; }
+.glass .chip-btn.on { border-color: transparent; background: var(--active); box-shadow: var(--g-edge), 0 1px 4px rgba(0,0,0,.08); }
