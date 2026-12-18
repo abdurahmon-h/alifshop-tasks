@@ -103,8 +103,11 @@ export default function TaskPanel({ id, onClose }) {
   const isCase = isCaseType(type)
   // ОРП ведёт кейсы и жалобы наравне с исполнителем
   const orpCase = me.role === 'requester' && isCaseType(types.find((t) => t.id === task.type_id))
-  const canEdit = isManager || isAssignee || isAuthorInQueue || orpCase
+  // исполнители могут править поля любой задачи, статус — только свои
+  const canEdit = isManager || me.role === 'executor' || isAssignee || isAuthorInQueue || orpCase
   const canWork = isManager || isAssignee || orpCase
+  // назначать ответственных могут руководитель и исполнители
+  const canAssign = isManager || me.role === 'executor'
   const showContent = type?.has_products || CONTENT_GROUPS.includes(type?.grp) || task.category || task.new_category
 
   // Сохранить поля задачи сразу
@@ -320,15 +323,15 @@ export default function TaskPanel({ id, onClose }) {
             onChange={(v) => v !== '__queue' && setStatus(v)}
           />
           {task.status === 'postponed' && <span className="pill st-postponed">Отложена{task.postponed_until ? ` до ${new Date(task.postponed_until).toLocaleDateString('ru-RU')}` : ''}</span>}
-          {task.in_queue && canWork && <span className="faint small">{isManager ? 'назначьте ответственного, чтобы начать' : ''}</span>}
+          {task.in_queue && canWork && <span className="faint small">{canAssign ? 'назначьте ответственного, чтобы начать' : ''}</span>}
         </Prop>
         {task.status === 'not_done' && (
           <Prop icon={X} name="Причина">
             <span className="error-text">{task.reason}{task.reason_comment ? ` — ${task.reason_comment}` : ''}</span>
           </Prop>
         )}
-        <Prop icon={Users} name="Ответственные" editable={isManager}>
-          <PeoplePicker value={assignees} onChange={saveAssignees} disabled={!isManager} />
+        <Prop icon={Users} name="Ответственные" editable={canAssign}>
+          <PeoplePicker value={assignees} onChange={saveAssignees} disabled={!canAssign} />
           {task.legacy_assignee && <span className="faint small">в старой таблице: {task.legacy_assignee}</span>}
         </Prop>
         <Prop icon={Tag} name="Тип" editable={canEdit}>
@@ -436,7 +439,7 @@ export default function TaskPanel({ id, onClose }) {
 
       {(type?.has_products || products.length > 0) && (
         <div className="peek-sec">
-          <ProductsEditor rows={products} onChange={onProducts} onBlur={() => saveProducts(products)} readOnly={!(canWork || isAuthorInQueue)} />
+          <ProductsEditor rows={products} onChange={onProducts} onBlur={() => saveProducts(products)} readOnly={!(canEdit)} />
         </div>
       )}
 

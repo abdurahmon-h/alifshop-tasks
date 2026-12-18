@@ -14,7 +14,7 @@ export default safe(async (req) => {
   if (!task) return json({ error: 'Задача не найдена' }, 404)
   const assigneeIds = task.task_assignees.map((a) => a.user_id)
   // Отправлять может только тот, кто связан с задачей
-  const related = me.role === 'manager' || task.created_by === me.id || assigneeIds.includes(me.id)
+  const related = me.role === 'manager' || me.role === 'executor' || task.created_by === me.id || assigneeIds.includes(me.id)
   if (!related) return json({ error: 'Нет доступа' }, 403)
 
   const link = SITE ? `\n${SITE}/#task/${task.id}` : ''
