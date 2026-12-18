@@ -47,7 +47,9 @@ export const typeIcon = (t) => (t ? t.icon || (TYPE_LOOK[t.name] || ['📋'])[0]
 export const typeColor = (t) => (t ? t.color || (TYPE_LOOK[t.name] || [0, 'gray'])[1] : 'gray')
 export const PRIORITY_COLOR = { high: 'red', medium: 'amber', low: 'gray' }
 export const COLORS = ['gray', 'red', 'amber', 'yellow', 'green', 'blue', 'purple', 'pink']
-export const TYPE_GROUPS = ['Партнёры', 'Контент', 'Категории', 'Маркетинг', 'Аналитика', 'Менеджмент', 'Общее']
+export const TYPE_GROUPS = ['Партнёры', 'Контент', 'Категории', 'Маркетинг', 'Аналитика', 'Менеджмент', 'Жалобы', 'Общее']
+export const CASE_GROUP = 'Жалобы'
+export const isCaseType = (t) => t?.grp === CASE_GROUP
 export const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 const AV = ['#e07a5f', '#3d85c6', '#6aa84f', '#8e7cc3', '#c27ba0', '#e69138', '#45818e', '#a64d79', '#674ea7', '#38761d']

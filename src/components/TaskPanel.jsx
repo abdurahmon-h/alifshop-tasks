@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare } from 'lucide-react'
+import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
-import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago } from '../constants.js'
+import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago, isCaseType } from '../constants.js'
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
@@ -99,9 +99,12 @@ export default function TaskPanel({ id, onClose }) {
   const isManager = me.role === 'manager'
   const isAssignee = assignees.includes(me.id)
   const isAuthorInQueue = task.created_by === me.id && task.in_queue
-  const canEdit = isManager || isAssignee || isAuthorInQueue
-  const canWork = isManager || isAssignee
   const type = types.find((t) => t.id === Number(form.type_id))
+  const isCase = isCaseType(type)
+  // ОРП ведёт кейсы и жалобы наравне с исполнителем
+  const orpCase = me.role === 'requester' && isCaseType(types.find((t) => t.id === task.type_id))
+  const canEdit = isManager || isAssignee || isAuthorInQueue || orpCase
+  const canWork = isManager || isAssignee || orpCase
   const showContent = type?.has_products || CONTENT_GROUPS.includes(type?.grp) || task.category || task.new_category
 
   // Сохранить поля задачи сразу
@@ -350,6 +353,16 @@ export default function TaskPanel({ id, onClose }) {
         <Prop icon={Store} name="Партнёр" editable={canEdit}>
           <input value={form.partner || ''} disabled={!canEdit} onChange={setField('partner')} onBlur={blurSave('partner', (v) => v?.trim() || null)} list="partners" placeholder="Пусто" />
         </Prop>
+        {(isCase || task.order_no) && (
+          <Prop icon={Receipt} name="Номер заказа" editable={canEdit}>
+            <input value={form.order_no || ''} disabled={!canEdit} onChange={setField('order_no')} onBlur={blurSave('order_no', (v) => v?.trim() || null)} placeholder="Пусто" />
+          </Prop>
+        )}
+        {(isCase || task.contact) && (
+          <Prop icon={Phone} name="Контакт клиента" editable={canEdit}>
+            <input value={form.contact || ''} disabled={!canEdit} onChange={setField('contact')} onBlur={blurSave('contact', (v) => v?.trim() || null)} placeholder="Пусто" />
+          </Prop>
+        )}
         {showContent && (
           <Prop icon={FolderTree} name="Категория товара" editable={canEdit}>
             <input value={form.category || ''} disabled={!canEdit} onChange={setField('category')} onBlur={blurSave('category', (v) => v?.trim() || null)} placeholder="Пусто" />

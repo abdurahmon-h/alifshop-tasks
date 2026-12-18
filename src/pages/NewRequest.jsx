@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
-import { PRIORITIES, TYPE_GROUPS, typeIcon } from '../constants.js'
+import { PRIORITIES, TYPE_GROUPS, typeIcon, isCaseType } from '../constants.js'
 import ProductsEditor from '../components/ProductsEditor.jsx'
 import { PeoplePicker } from '../components/ui.jsx'
 
-const empty = { title: '', partner: '', category: '', description: '', models_count: '', new_category: false, priority: 'medium', due_date: '' }
+const empty = { title: '', order_no: '', contact: '', partner: '', category: '', description: '', models_count: '', new_category: false, priority: 'medium', due_date: '' }
 export const CONTENT_GROUPS = ['Контент', 'Категории']
 
 // Форма новой задачи. embedded — внутри окна (для сотрудников), иначе отдельная страница (для ОРП)
@@ -25,6 +25,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
   const [error, setError] = useState('')
   const type = useMemo(() => types.find((t) => t.id === Number(form.type_id)), [types, form.type_id])
   const showContent = type?.has_products || CONTENT_GROUPS.includes(type?.grp)
+  const isCase = isCaseType(type)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
   const groups = TYPE_GROUPS.map((g) => ({ g, list: activeTypes.filter((t) => (t.grp || 'Общее') === g) })).filter((x) => x.list.length)
@@ -49,6 +50,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
       models_count: type?.has_products && form.models_count ? Number(form.models_count) : null,
       new_category: showContent ? form.new_category : false,
       due_date: form.due_date || null,
+      ...(isCase ? { order_no: form.order_no.trim() || null, contact: form.contact.trim() || null } : {}),
       created_by: me.id,
       in_queue: true, // триггер снимет с очереди при назначении
       ...(isManager ? { priority: form.priority, team_id: teamId ? Number(teamId) : null } : {}),
@@ -129,6 +131,18 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
           Срок
           <input type="date" value={form.due_date} onChange={set('due_date')} />
         </label>
+        {isCase && (
+          <label className="field">
+            Номер заказа
+            <input value={form.order_no} onChange={set('order_no')} placeholder="Если есть" />
+          </label>
+        )}
+        {isCase && (
+          <label className="field">
+            Контакт клиента
+            <input value={form.contact} onChange={set('contact')} placeholder="Имя, телефон" />
+          </label>
+        )}
         {showContent && (
           <label className="field">
             Категория товара
@@ -170,7 +184,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
       )}
       <label className="field">
         Описание, ссылки на файлы и фото
-        <textarea rows={4} value={form.description} onChange={set('description')} placeholder="Подробности, ссылки на Google Диск, контакты…" />
+        <textarea rows={4} value={form.description} onChange={set('description')} placeholder={isCase ? 'Что случилось, что хочет клиент, что уже сделано…' : 'Подробности, ссылки на Google Диск, контакты…'} />
       </label>
       {type?.has_products && <ProductsEditor rows={products} onChange={setProducts} />}
       {(isManager || isExecutor) && (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren } from 'lucide-react'
 import { supabase, configured } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -13,6 +13,7 @@ import Reports from './pages/Reports.jsx'
 import Import from './pages/Import.jsx'
 import Profile from './pages/Profile.jsx'
 import Home from './pages/Home.jsx'
+import Cases from './pages/Cases.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
@@ -26,6 +27,7 @@ const PAGES = [
   { id: 'queue', label: 'Очередь', icon: Inbox, roles: STAFF, sec: 'Работа' },
   { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
+  { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
@@ -238,6 +240,7 @@ export default function App() {
           {current.id === 'queue' && <Queue />}
           {current.id === 'new' && <NewRequest />}
           {current.id === 'mine' && <MyRequests />}
+          {current.id === 'cases' && <Cases />}
           {current.id === 'reports' && <Reports />}
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}
@@ -258,6 +261,7 @@ export default function App() {
           ) : (
             <>
               <a href="#mine" className={current.id === 'mine' ? 'active' : ''}><Send size={20} />Заявки</a>
+              <a href="#cases" className={current.id === 'cases' ? 'active' : ''}><Siren size={20} />Кейсы</a>
               <a href="#new" aria-label="Новая заявка"><span className="plus"><Plus size={20} /></span></a>
               <a href="#profile" className={current.id === 'profile' ? 'active' : ''}><UserRound size={20} />Профиль</a>
             </>
