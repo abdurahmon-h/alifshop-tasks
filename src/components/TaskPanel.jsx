@@ -154,7 +154,8 @@ export default function TaskPanel({ id, onClose }) {
     return productsQueue.current
   }
   const saveProductsNow = async (rows) => {
-    const keep = rows.filter((p) => p.name.trim() || p.sku?.trim())
+    // пустые строки тоже храним: их добавляют заранее, чтобы потом вставить товары
+    const keep = rows
     const { data: old } = await supabase.from('task_products').select('*').eq('task_id', id)
     const removed = (old || []).filter((o) => !keep.some((p) => p.id === o.id)).map((o) => o.id)
     try {
@@ -174,7 +175,12 @@ export default function TaskPanel({ id, onClose }) {
         fresh.forEach(({ p }, j) => { p.id = ins?.[j]?.id })
       }
       const { data } = await supabase.from('task_products').select('*').eq('task_id', id).order('sort', { nullsFirst: false }).order('id')
-      setProducts((cur) => [...(data || []), ...cur.filter((p) => !p.id && !p.name.trim() && !p.sku?.trim())])
+      // подмешиваем id и служебные поля, но не трогаем то, что человек успел напечатать
+      const byId = new Map((data || []).map((d) => [d.id, d]))
+      setProducts((cur) => cur.map((r) => {
+        const d = r.id && byId.get(r.id)
+        return d ? { ...d, name: r.name, sku: r.sku, added: r.added, _k: r._k } : r
+      }))
       flash()
     } catch (e) {
       fail(e)

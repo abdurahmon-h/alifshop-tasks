@@ -293,3 +293,4 @@ img.avatar { object-fit: cover; background: var(--soft); }
 [data-theme=dark] .pdb-selbar { background: rgba(255,200,69,.1); }
 @media (max-width: 820px) { .prod-table { min-width: 560px; } }
 .prod-table textarea { field-sizing: content; height: auto; }
+@media (min-width: 821px) { .glass .sidebar.collapsed { margin-left: calc(-1 * var(--sidebar) - 12px); } }

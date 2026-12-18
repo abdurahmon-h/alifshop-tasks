@@ -8,7 +8,7 @@ const fmt = (d) =>
   d ? new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 const newKey = () => 'n' + Math.random().toString(36).slice(2, 9)
 const blank = () => ({ _k: newKey(), name: '', sku: '', added: false })
-const keyOf = (r) => r.id || r._k
+const keyOf = (r) => r._k || r.id
 
 function Who({ id }) {
   const { nameOf } = useApp()
@@ -65,7 +65,7 @@ export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
   const addRows = (n = 1) => {
     const fresh = Array.from({ length: n }, blank)
     focusNext.current = fresh[0]._k
-    onChange([...list, ...fresh])
+    onChange([...list, ...fresh], true)
   }
   const toggle = (i) => onChange(list.map((x, j) => (j === i ? { ...x, added: !x.added } : x)), true)
 
