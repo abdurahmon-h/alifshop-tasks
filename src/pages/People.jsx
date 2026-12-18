@@ -287,7 +287,7 @@ export default function People() {
       {tab === 'bot' && (
         <div className="card stack" style={{ alignItems: 'flex-start' }}>
           <h3 style={{ margin: 0 }}>Уведомления в Telegram</h3>
-          <p className="small" style={{ margin: 0 }}>Нажмите один раз после того, как токен бота добавлен в Netlify. Затем каждый сотрудник подключает Telegram в своём профиле.</p>
+          <p className="small" style={{ margin: 0 }}>Нажмите один раз после того, как токен бота добавлен в настройки Cloudflare. Затем каждый сотрудник подключает Telegram в своём профиле.</p>
           <button className="btn" onClick={() => run(() => callFn('telegram-setup'), 'Бот подключён')}>Подключить бота</button>
           <p className="small muted" style={{ margin: 0 }}>Подключено сотрудников: {profiles.filter((p) => p.telegram_chat_id).length} из {profiles.length}.</p>
         </div>

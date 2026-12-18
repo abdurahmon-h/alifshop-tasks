@@ -1,6 +1,5 @@
 import { admin, json, currentProfile, tg, esc, safe } from '../lib/shared.mjs'
 
-const SITE = process.env.URL || ''
 const STATUS = { done: '✅ Завершена', not_done: '⛔ Не завершена' }
 
 // Уведомления в Telegram. Данные берём из базы, а не из запроса.
@@ -17,7 +16,8 @@ export default safe(async (req) => {
   const related = me.role === 'manager' || me.role === 'executor' || task.created_by === me.id || assigneeIds.includes(me.id)
   if (!related) return json({ error: 'Нет доступа' }, 403)
 
-  const link = SITE ? `\n${SITE}/#task/${task.id}` : ''
+  const site = new URL(req.url).origin
+  const link = `\n${site}/#task/${task.id}`
   const head = `<b>№${task.id} ${esc(task.title)}</b>${task.partner ? `\nПартнёр: ${esc(task.partner)}` : ''}`
   let targets = []
   let text = ''

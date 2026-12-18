@@ -157,7 +157,7 @@ export default function App() {
     return (
       <div className="center-box">
         <h2>Сайт ещё не подключён к базе</h2>
-        <p>Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в настройки Netlify и пересоберите сайт.</p>
+        <p>Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в настройки хостинга и пересоберите сайт.</p>
       </div>
     )
   if (session === undefined) return <div className="center-box">Загрузка…</div>

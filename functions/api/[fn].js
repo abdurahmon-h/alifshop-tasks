@@ -1,0 +1,17 @@
+// Cloudflare Pages Functions: /api/<имя> → тот же код, что был в netlify/functions.
+// Секреты (SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET) задаются
+// в настройках проекта Cloudflare и попадают в process.env благодаря флагу nodejs_compat.
+import adminUsers from '../../netlify/functions/admin-users.mjs'
+import notify from '../../netlify/functions/notify.mjs'
+import telegram from '../../netlify/functions/telegram.mjs'
+import telegramSetup from '../../netlify/functions/telegram-setup.mjs'
+
+const HANDLERS = { 'admin-users': adminUsers, notify, telegram, 'telegram-setup': telegramSetup }
+
+export async function onRequest({ request, params, env }) {
+  // на всякий случай переносим переменные окружения в process.env
+  if (globalThis.process?.env) for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string' && !process.env[k]) process.env[k] = v
+  const handler = HANDLERS[params.fn]
+  if (!handler) return new Response(JSON.stringify({ error: 'Нет такой функции' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
+  return handler(request)
+}

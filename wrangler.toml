@@ -1,0 +1,5 @@
+# Cloudflare Pages: сборка из GitHub, сайт в dist, функции в functions/
+name = "alifshop-tasks"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]

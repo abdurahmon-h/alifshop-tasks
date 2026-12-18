@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://yhjlraoyidpvhlbadrsq.supabase.co'
 let client
 const getAdmin = () => {
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('В Netlify не задан SUPABASE_SERVICE_ROLE_KEY')
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('В настройках хостинга не задан SUPABASE_SERVICE_ROLE_KEY')
   return (client ||= createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }))
 }
 export const admin = new Proxy({}, {
