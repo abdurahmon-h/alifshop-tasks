@@ -78,12 +78,21 @@ export default function People() {
     if (error) throw error
   }
 
-  const createUser = (e) => {
+  const [adding, setAdding] = useState(false)
+  const [addErr, setAddErr] = useState('')
+  const createUser = async (e) => {
     e.preventDefault()
-    run(async () => {
-      await callFn('admin-users', { action: 'create', ...user, email: user.email.trim().toLowerCase() })
+    setAdding(true)
+    setAddErr('')
+    try {
+      const r = await callFn('admin-users', { action: 'create', ...user, email: user.email.trim().toLowerCase() })
       setUser({ full_name: '', email: '', password: '', role: 'executor' })
-    }, 'Сотрудник добавлен. Передайте ему почту и пароль.')
+      toast(r.restored ? 'Сотрудник восстановлен с новым паролем' : 'Сотрудник добавлен. Передайте ему почту и пароль.')
+      await reloadRefs()
+    } catch (err) {
+      setAddErr(err.message)
+    }
+    setAdding(false)
   }
   const updateProfile = (id, patch) => run(async () => check(await supabase.from('profiles').update(patch).eq('id', id)))
   const toggleMember = (teamId, userId, on) =>
@@ -118,8 +127,9 @@ export default function People() {
                   <option key={r.id} value={r.id}>{r.label}</option>
                 ))}
               </select>
-              <button className="btn primary"><Plus size={16} /> Добавить</button>
+              <button className="btn primary" disabled={adding}><Plus size={16} /> {adding ? 'Добавляем…' : 'Добавить'}</button>
             </div>
+            {addErr && <div className="error" style={{ marginTop: 10 }}>{addErr}</div>}
             <p className="small muted" style={{ marginBottom: 0 }}>Руководитель — всё видит и назначает. Исполнитель — работает со своими задачами и видит доску команды. Пользователь (ОРП) — только ставит заявки.</p>
           </form>
 

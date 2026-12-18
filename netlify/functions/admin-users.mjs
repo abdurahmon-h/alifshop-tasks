@@ -11,13 +11,25 @@ export default safe(async (req) => {
     const { email, password, full_name, role } = body
     if (!email || !password || password.length < 8) return json({ error: 'Нужны почта и пароль от 8 символов' }, 400)
     if (!['manager', 'executor', 'requester'].includes(role)) return json({ error: 'Неизвестная роль' }, 400)
+    const mail = email.trim().toLowerCase()
+    // Сотрудник с такой почтой уже был: если его удаляли — восстанавливаем
+    const { data: existing } = await admin.from('profiles').select('id, deleted_at, active').ilike('email', mail).maybeSingle()
+    if (existing) {
+      if (!existing.deleted_at && existing.active) return json({ error: 'Сотрудник с такой почтой уже есть в списке' }, 400)
+      const { error: uErr } = await admin.auth.admin.updateUserById(existing.id, { password, ban_duration: 'none', email_confirm: true, user_metadata: { full_name } })
+      if (uErr) return json({ error: uErr.message }, 400)
+      const { error: rErr } = await admin.from('profiles')
+        .update({ full_name: full_name || mail, role, active: true, deleted_at: null }).eq('id', existing.id)
+      if (rErr) return json({ error: rErr.message }, 400)
+      return json({ ok: true, id: existing.id, restored: true })
+    }
     const { data, error } = await admin.auth.admin.createUser({
-      email: email.trim().toLowerCase(),
+      email: mail,
       password,
       email_confirm: true,
       user_metadata: { full_name },
     })
-    if (error) return json({ error: error.message }, 400)
+    if (error) return json({ error: /already/i.test(error.message) ? 'Пользователь с такой почтой уже зарегистрирован' : error.message }, 400)
     const { error: pErr } = await admin.from('profiles').upsert({ id: data.user.id, full_name: full_name || email, email: data.user.email, role })
     if (pErr) return json({ error: pErr.message }, 400)
     return json({ ok: true, id: data.user.id })
