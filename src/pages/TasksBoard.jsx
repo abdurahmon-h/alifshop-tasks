@@ -6,7 +6,7 @@ import { STATUSES, STATUS_VIEW, PRIORITIES, PRIORITY_LABEL, PRIORITY_ORDER, PRIO
 import { changeStatus } from '../statusChange.js'
 import TaskCard, { commentCount, checklistDone } from '../components/TaskCard.jsx'
 import ReasonDialog from '../components/ReasonDialog.jsx'
-import { Avatar, SearchBox, Empty } from '../components/ui.jsx'
+import { Avatar, SearchBox, Empty, PersonLink } from '../components/ui.jsx'
 
 const GROUPS = [
   { id: 'status', label: 'Статус' },
@@ -97,7 +97,7 @@ export default function TasksBoard({ mine }) {
       return STATUSES.map((s) => ({ id: s.id, head: <span className={`pill st-${s.id}`}><span className="dot" />{s.label}</span>, match: (t) => t.status === s.id || (s.id === 'new' && t.status === 'postponed') }))
     if (group === 'assignee') {
       const ppl = teamPeople ? staff.filter((p) => teamPeople.includes(p.id)) : staff
-      return ppl.map((p) => ({ id: p.id, head: <><Avatar id={p.id} /> <span className="grow">{p.full_name}</span></>, match: (t) => t.task_assignees.some((a) => a.user_id === p.id), defaults: { assignees: [p.id] } }))
+      return ppl.map((p) => ({ id: p.id, head: <><Avatar id={p.id} /> <span className="grow"><PersonLink id={p.id}>{p.full_name}</PersonLink></span></>, match: (t) => t.task_assignees.some((a) => a.user_id === p.id), defaults: { assignees: [p.id] } }))
     }
     if (group === 'type') {
       const used = new Set(visible.map((t) => t.type_id))
@@ -351,7 +351,7 @@ function TaskTable({ tasks, loading }) {
                 <td>
                   <span className="row" style={{ gap: 4 }}>
                     <span className="avatars">{t.task_assignees.map((a) => <Avatar key={a.user_id} id={a.user_id} />)}</span>
-                    <span className="small hide-mobile">{t.task_assignees.length === 1 ? nameOf(t.task_assignees[0].user_id) : ''}</span>
+                    <span className="small hide-mobile">{t.task_assignees.length === 1 ? <PersonLink id={t.task_assignees[0].user_id} /> : ''}</span>
                   </span>
                 </td>
                 <td>{ty && <span className={`pill c-${typeColor(ty)}`}>{ty.name}</span>}</td>
@@ -385,7 +385,7 @@ function PeopleOverview({ tasks, staff, closedDays }) {
           <div key={p.id} className="person">
             <div className="person-head">
               <Avatar id={p.id} lg />
-              <b>{p.full_name}</b>
+              <b><PersonLink id={p.id}>{p.full_name}</PersonLink></b>
               {overdue > 0 && <span className="pill c-red">просрочено {overdue}</span>}
             </div>
             <div className="person-stats">

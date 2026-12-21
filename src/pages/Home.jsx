@@ -5,7 +5,7 @@ import { useApp } from '../store.js'
 import { STATUS_LABEL, typeIcon, fmtShort, isOverdue, ago } from '../constants.js'
 import { fetchAnalytics, summarize, weekly, delta, DAY, startOfWeek, productsOf } from '../analytics.js'
 import { Kpi, WeekBars } from '../components/charts.jsx'
-import { Avatar } from '../components/ui.jsx'
+import { Avatar, PersonLink } from '../components/ui.jsx'
 
 const HISTORY = {
   created: () => 'создал(а)',
@@ -133,7 +133,7 @@ export default function Home() {
             <div key={l.id} className="leader">
               <span className="medal">{['🥇', '🥈', '🥉'][i] || <span className="faint small">{i + 1}</span>}</span>
               <Avatar id={l.id} />
-              <span className="nm">{nameOf(l.id)}</span>
+              <span className="nm"><PersonLink id={l.id} /></span>
               <span className="vals"><span><b>{l.closed}</b></span><span>{l.products}</span></span>
             </div>
           ))}

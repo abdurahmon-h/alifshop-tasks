@@ -178,3 +178,14 @@ export function ThemeToggle() {
     </button>
   )
 }
+
+// Имя сотрудника-ссылка: открывает его страницу с задачами
+export function PersonLink({ id, children, className = '' }) {
+  const { nameOf } = useApp()
+  if (!id) return <span className={className}>{children || '—'}</span>
+  return (
+    <a className={`person-link ${className}`} href={`#person/${id}`} onClick={(e) => e.stopPropagation()} draggable={false}>
+      {children || nameOf(id)}
+    </a>
+  )
+}

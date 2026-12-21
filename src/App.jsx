@@ -15,6 +15,7 @@ import Profile from './pages/Profile.jsx'
 import Home from './pages/Home.jsx'
 import Cases from './pages/Cases.jsx'
 import Bin from './pages/Bin.jsx'
+import Person from './pages/Person.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
@@ -30,6 +31,7 @@ const PAGES = [
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
+  { id: 'person', label: 'Сотрудник', icon: UserRound, roles: STAFF, navFor: [], sec: 'Управление' },
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
@@ -245,6 +247,7 @@ export default function App() {
           {current.id === 'mine' && <MyRequests />}
           {current.id === 'cases' && <Cases />}
           {current.id === 'bin' && <Bin />}
+          {current.id === 'person' && <Person id={route[1]} />}
           {current.id === 'reports' && <Reports />}
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}
