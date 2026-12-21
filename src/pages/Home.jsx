@@ -13,6 +13,7 @@ const HISTORY = {
   assigned: (d, nameOf) => `назначил(а) ${nameOf(d.user_id)} на`,
   unassigned: (d, nameOf) => `снял(а) ${nameOf(d.user_id)} с`,
   returned_to_queue: () => 'вернул(а) в очередь',
+  bin: (d) => (d.to === 'archive' ? 'убрал(а) в архив' : d.to === 'trash' ? 'удалил(а) в корзину' : 'восстановил(а)'),
 }
 
 const greeting = () => {

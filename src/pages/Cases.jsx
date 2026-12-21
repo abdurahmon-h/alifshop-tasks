@@ -32,6 +32,7 @@ export default function Cases() {
       .from('tasks')
       .select(TASK_FIELDS)
       .in('type_id', caseTypes.map((t) => t.id))
+      .is('bin', null)
       .order('created_at', { ascending: false })
       .limit(1000)
       .then(({ data }) => (setTasks(data || []), setLoading(false)))

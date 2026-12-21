@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive } from 'lucide-react'
 import { supabase, configured } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -14,6 +14,7 @@ import Import from './pages/Import.jsx'
 import Profile from './pages/Profile.jsx'
 import Home from './pages/Home.jsx'
 import Cases from './pages/Cases.jsx'
+import Bin from './pages/Bin.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
@@ -28,6 +29,7 @@ const PAGES = [
   { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
+  { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
@@ -121,6 +123,7 @@ export default function App() {
       .select('id', { count: 'exact', head: true })
       .eq('in_queue', true)
       .eq('status', 'new')
+      .is('bin', null)
       .then(({ count }) => setQueueCount(count || 0))
   }, [me, version])
 
@@ -241,6 +244,7 @@ export default function App() {
           {current.id === 'new' && <NewRequest />}
           {current.id === 'mine' && <MyRequests />}
           {current.id === 'cases' && <Cases />}
+          {current.id === 'bin' && <Bin />}
           {current.id === 'reports' && <Reports />}
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}
@@ -330,7 +334,7 @@ function GlobalSearch() {
     if (term.length < 2) return setRes([])
     const t = setTimeout(async () => {
       const safe = term.replace(/[%,()]/g, ' ')
-      let req = supabase.from('tasks').select('id,title,partner,status,in_queue,type_id').order('created_at', { ascending: false }).limit(8)
+      let req = supabase.from('tasks').select('id,title,partner,status,in_queue,type_id').or('bin.is.null,bin.neq.trash').order('created_at', { ascending: false }).limit(8)
       req = /^\d+$/.test(safe) ? req.or(`id.eq.${safe},title.ilike.%${safe}%`) : req.or(`title.ilike.%${safe}%,partner.ilike.%${safe}%`)
       const { data } = await req
       setRes(data || [])

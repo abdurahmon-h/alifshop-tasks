@@ -63,7 +63,7 @@ export default function TasksBoard({ mine }) {
     let cancelled = false
     ;(async () => {
       const since = new Date(Date.now() - closedDays * 864e5).toISOString()
-      let q = supabase.from('tasks').select(TASK_FIELDS).eq('in_queue', false).eq('legacy', false)
+      let q = supabase.from('tasks').select(TASK_FIELDS).eq('in_queue', false).eq('legacy', false).is('bin', null)
       if (mine) {
         const { data: links } = await supabase.from('task_assignees').select('task_id').eq('user_id', me.id)
         q = q.in('id', (links || []).map((l) => l.task_id).concat(-1))
@@ -425,7 +425,7 @@ function Charts() {
   useEffect(() => {
     const since = days ? new Date(Date.now() - days * 864e5).toISOString() : null
     const base = () => {
-      const q = supabase.from('tasks').select('id', { count: 'exact', head: true })
+      const q = supabase.from('tasks').select('id', { count: 'exact', head: true }).is('bin', null)
       return since ? q.gte('created_at', since) : q
     }
     const groups = [

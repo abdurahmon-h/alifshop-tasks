@@ -17,6 +17,7 @@ export default function MyRequests() {
       .select(TASK_FIELDS)
       .eq('created_by', me.id)
       .eq('legacy', false)
+      .is('bin', null)
       .order('created_at', { ascending: false })
       .limit(500)
       .then(({ data }) => (setTasks(data || []), setLoading(false)))

@@ -22,6 +22,7 @@ export default function Queue() {
       .select(TASK_FIELDS)
       .eq('in_queue', true)
       .in('status', ['new', 'postponed'])
+      .is('bin', null)
       .order('created_at', { ascending: true })
       .limit(1000)
       .then(({ data, error }) => {

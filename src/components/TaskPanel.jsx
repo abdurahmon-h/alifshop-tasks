@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone } from 'lucide-react'
+import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone, Archive, ArchiveRestore } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
 import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago, isCaseType } from '../constants.js'
@@ -15,6 +15,7 @@ const HISTORY = {
   assigned: (d, nameOf) => `назначил(а) ${nameOf(d.user_id)}`,
   unassigned: (d, nameOf) => `снял(а) ${nameOf(d.user_id)}`,
   returned_to_queue: () => 'вернул(а) в очередь',
+  bin: (d) => (d.to === 'archive' ? 'перенёс(ла) в архив' : d.to === 'trash' ? 'переместил(а) в корзину' : 'восстановил(а) задачу'),
 }
 
 // Задача открывается справа, как страница в Notion. Все поля сохраняются сразу.
@@ -75,8 +76,16 @@ export default function TaskPanel({ id, onClose }) {
 
   useEffect(() => {
     const el = titleRef.current
-    if (el) (el.style.height = 'auto'), (el.style.height = el.scrollHeight + 'px')
-  }, [form?.title])
+    if (!el) return
+    const fit = () => ((el.style.height = 'auto'), (el.style.height = el.scrollHeight + 'px'))
+    fit()
+    // шрифт и ширина панели меняются после первого показа — пересчитываем высоту
+    document.fonts?.ready.then(fit)
+    let w = el.clientWidth
+    const ro = new ResizeObserver(() => el.clientWidth !== w && ((w = el.clientWidth), fit()))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [form?.title, task?.id])
 
   const flash = () => {
     setSaved('Сохранено')
@@ -99,6 +108,8 @@ export default function TaskPanel({ id, onClose }) {
   const isManager = me.role === 'manager'
   const isAssignee = assignees.includes(me.id)
   const isAuthorInQueue = task.created_by === me.id && task.in_queue
+  const canBin = isManager || isAssignee || task.created_by === me.id
+  const canPurge = isManager || task.created_by === me.id
   const type = types.find((t) => t.id === Number(form.type_id))
   const isCase = isCaseType(type)
   // ОРП ведёт кейсы и жалобы наравне с исполнителем
@@ -254,10 +265,19 @@ export default function TaskPanel({ id, onClose }) {
     }
   }
 
-  const remove = async () => {
-    const { error } = await supabase.from('tasks').delete().eq('id', id)
+  const moveBin = async (target) => {
+    const { error } = await supabase.rpc('set_task_bin', { task_id: id, target })
     if (error) return fail(error)
-    toast(`Задача №${id} удалена`)
+    toast(target === 'archive' ? `Задача №${id} в архиве` : target === 'trash' ? `Задача №${id} в корзине` : `Задача №${id} восстановлена`)
+    refresh()
+    if (target) onClose()
+    else load()
+  }
+
+  const remove = async () => {
+    const { error } = await supabase.rpc('purge_task', { task_id: id })
+    if (error) return fail(error)
+    toast(`Задача №${id} удалена навсегда`)
     refresh()
     onClose()
   }
@@ -285,16 +305,24 @@ export default function TaskPanel({ id, onClose }) {
       actions={
         <>
           <button className="btn ghost icon sm" title="Скопировать ссылку" onClick={copyLink}><Link2 size={16} /></button>
-          {(isManager || isAuthorInQueue) && (
+          {canBin && (
             <Popover right trigger={<button className="btn ghost icon sm" title="Ещё"><MoreHorizontal size={16} /></button>}>
               {(close) => (
                 <>
-                  {isManager && !task.in_queue && (
+                  {isManager && !task.in_queue && !task.bin && (
                     <button className="pop-item" onClick={() => (close(), backToQueue())}><Undo2 size={15} /> Вернуть в очередь</button>
                   )}
-                  <button className="pop-item" style={{ color: 'var(--red)' }} onClick={() => (close(), setAskDelete(true))}>
-                    <Trash2 size={15} /> {isManager ? 'Удалить задачу' : 'Отозвать заявку'}
-                  </button>
+                  {task.bin ? (
+                    <button className="pop-item" onClick={() => (close(), moveBin(null))}><ArchiveRestore size={15} /> Восстановить</button>
+                  ) : (
+                    <button className="pop-item" onClick={() => (close(), moveBin('archive'))}><Archive size={15} /> В архив</button>
+                  )}
+                  {task.bin !== 'trash' && (
+                    <button className="pop-item" style={{ color: 'var(--red)' }} onClick={() => (close(), moveBin('trash'))}><Trash2 size={15} /> В корзину</button>
+                  )}
+                  {task.bin === 'trash' && canPurge && (
+                    <button className="pop-item" style={{ color: 'var(--red)' }} onClick={() => (close(), setAskDelete(true))}><Trash2 size={15} /> Удалить навсегда</button>
+                  )}
                 </>
               )}
             </Popover>
@@ -302,6 +330,14 @@ export default function TaskPanel({ id, onClose }) {
         </>
       }
     >
+      {task.bin && (
+        <div className={`bin-banner ${task.bin}`}>
+          {task.bin === 'trash' ? <Trash2 size={15} /> : <Archive size={15} />}
+          <span>{task.bin === 'trash' ? 'Задача в корзине.' : 'Задача в архиве.'} Её не видно на доске и в очереди.</span>
+          {canBin && <button className="btn sm" onClick={() => moveBin(null)}><ArchiveRestore size={14} /> Восстановить</button>}
+          {task.bin === 'trash' && canPurge && <button className="btn sm danger-text" onClick={() => setAskDelete(true)}>Удалить навсегда</button>}
+        </div>
+      )}
       <div className="page-icon">{typeIcon(type)}</div>
       <textarea
         ref={titleRef}
@@ -490,11 +526,11 @@ export default function TaskPanel({ id, onClose }) {
         />
       )}
       {askDelete && (
-        <Dialog title={isManager ? 'Удалить задачу?' : 'Отозвать заявку?'} onClose={() => setAskDelete(false)}>
+        <Dialog title="Удалить навсегда?" onClose={() => setAskDelete(false)}>
           <p style={{ margin: 0 }}>«{task.title}» будет удалена вместе с комментариями. Восстановить её не получится.</p>
           <div className="row end">
             <button className="btn" onClick={() => setAskDelete(false)}>Отмена</button>
-            <button className="btn primary" style={{ background: 'var(--red)', borderColor: 'var(--red)' }} onClick={remove}>Удалить</button>
+            <button className="btn primary" style={{ background: 'var(--red)', borderColor: 'var(--red)' }} onClick={remove}>Удалить навсегда</button>
           </div>
         </Dialog>
       )}
