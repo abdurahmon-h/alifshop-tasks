@@ -19,6 +19,7 @@ import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
 import Motivation from './pages/Motivation.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
+import Bell from './components/Bell.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover, TypeMark } from './components/ui.jsx'
 import shops from './shops.json'
@@ -234,12 +235,14 @@ export default function App() {
             )}
             {isStaff && <GlobalSearch />}
             <span className="grow" />
+            <Bell />
             <ThemeToggle />
             <MeMenu me={me} />
           </header>
           <div className="topbar">
             <button className="btn ghost icon" onClick={() => setMenuOpen(true)} aria-label="Меню"><Menu size={20} /></button>
             <div className="t">{current.label}</div>
+            <Bell />
             <ThemeToggle />
             <MeMenu me={me} compact />
           </div>

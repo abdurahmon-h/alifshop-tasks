@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck } from 'lucide-react'
+import { supabase } from '../supabase.js'
+import { useApp } from '../store.js'
+import { ago } from '../constants.js'
+import { Popover } from './ui.jsx'
+
+const KIND = {
+  assigned: { icon: UserPlus, cls: 't-blue', text: (who) => `${who} назначил(а) вам задачу` },
+  comment: { icon: MessageSquare, cls: 't-violet', text: (who) => `${who} оставил(а) комментарий` },
+  taken: { icon: Play, cls: 't-acc', text: (who) => `${who} взял(а) вашу заявку в работу` },
+  closed: { icon: CircleCheck, cls: 't-green', text: (who) => `${who} закрыл(а) задачу` },
+  due: { icon: CalendarClock, cls: 't-orange', text: () => 'Завтра срок' },
+  overdue: { icon: AlertTriangle, cls: 't-red', text: () => 'Срок прошёл' },
+  kudos: { icon: Heart, cls: 't-red', text: (who) => `${who} говорит спасибо` },
+}
+
+// Колокольчик: последние 40 уведомлений, обновляется раз в минуту и при возврате на вкладку
+export default function Bell() {
+  const { me, nameOf, openTask, go, version } = useApp()
+  const [items, setItems] = useState([])
+  const [open, setOpen] = useState(false)
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(40)
+    if (data) setItems(data)
+  }, [me.id])
+  useEffect(() => {
+    load()
+    const t = setInterval(load, 60000)
+    const vis = () => document.visibilityState === 'visible' && load()
+    document.addEventListener('visibilitychange', vis)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis) }
+  }, [load, version])
+  const unread = items.filter((n) => !n.read_at).length
+  const markAll = async () => {
+    const ids = items.filter((n) => !n.read_at).map((n) => n.id)
+    if (!ids.length) return
+    setItems(items.map((n) => (n.read_at ? n : { ...n, read_at: new Date().toISOString() })))
+    await supabase.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids)
+  }
+  const openOne = async (n, close) => {
+    close()
+    if (!n.read_at) {
+      setItems(items.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)))
+      supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => {})
+    }
+    if (n.task_id) openTask(n.task_id)
+    else if (n.kind === 'kudos') go('motivation')
+  }
+  return (
+    <Popover right open={open} onOpenChange={(v) => (setOpen(v), v && load())} trigger={
+      <button className="btn ghost icon bell-btn" title="Уведомления" aria-label={`Уведомления${unread ? `, непрочитанных: ${unread}` : ''}`}>
+        <BellIcon size={18} />
+        {unread > 0 && <span className="bell-cnt">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+    }>
+      {(close) => (
+        <div className="notif">
+          <div className="notif-head">
+            <b>Уведомления</b>
+            {unread > 0 && <button className="btn ghost sm" onClick={markAll}><CheckCheck size={14} /> Прочитать все</button>}
+          </div>
+          {items.map((n) => {
+            const k = KIND[n.kind] || KIND.assigned
+            const I = k.icon
+            const who = n.actor_id ? nameOf(n.actor_id).split(' ')[0] : 'Система'
+            return (
+              <button key={n.id} className={`notif-item${n.read_at ? '' : ' unread'}`} onClick={() => openOne(n, close)}>
+                <span className={`ib ${k.cls}`}><I size={14} /></span>
+                <span className="notif-body">
+                  <span className="notif-t">{k.text(who)}</span>
+                  {n.text && <span className="notif-s">{n.text}</span>}
+                  <span className="notif-at">{ago(n.created_at)}</span>
+                </span>
+                {!n.read_at && <span className="notif-dot" />}
+              </button>
+            )
+          })}
+          {!items.length && <div className="notif-empty">Новых уведомлений нет. Здесь появятся назначения, комментарии, сроки и «спасибо».</div>}
+        </div>
+      )}
+    </Popover>
+  )
+}
