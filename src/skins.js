@@ -2,7 +2,7 @@
 import { applyTheme } from './theme.js'
 
 export const SKINS = [
-  { id: 'saga', label: 'Звёздная сага', mode: 'dark', sw: ['#05060b', '#ff4d4d', '#3fa9ff'] },
+  { id: 'saga', label: 'Звёздная сага', mode: 'dark', anim: true, sw: ['#05060b', '#ff4d4d', '#3fa9ff'] },
   { id: 'space', label: 'Космос', mode: 'dark', sw: ['#0b0820', '#8b7bff', '#ff7bd5'] },
   { id: 'ocean', label: 'Океан', mode: 'light', sw: ['#c6eaf1', '#00a6c8', '#005f80'] },
   { id: 'mountains', label: 'Горы', mode: 'light', sw: ['#f8efe2', '#9bb5c9', '#2f4f45'] },

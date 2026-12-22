@@ -87,3 +87,26 @@
 @media (prefers-reduced-motion: reduce) { :root[data-skin] *, :root[data-skin] body::before, :root[data-skin] body::after { animation: none !important; } }
 :root.glass:is([data-skin=snow],[data-skin=aquarium],[data-skin=samarkand]) .header :is(button, .icon-btn, .who, span, svg) { color: #fff; }
 :root[data-skin=snow] body::before { background-image: radial-gradient(5px 5px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(3px 3px at 90px 140px, #fff 50%, transparent 51%), radial-gradient(6px 6px at 160px 60px, rgba(255,255,255,.95) 50%, transparent 51%), radial-gradient(4px 4px at 230px 190px, #fff 50%, transparent 51%), radial-gradient(5px 5px at 300px 100px, rgba(255,255,255,.9) 50%, transparent 51%); opacity: 1; }
+
+/* ---------- Звёздная сага, анимация: звёзды летят навстречу, мерцают, по экрану проходят красный и синий лучи ---------- */
+:root[data-skin=saga] body::before { inset: -50%; animation: saga-warp 40s linear infinite, saga-twinkle 3.5s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+@keyframes saga-warp { from { transform: scale(1) rotate(0deg); } to { transform: scale(1.35) rotate(8deg); } }
+@keyframes saga-twinkle { from { opacity: .55; } to { opacity: 1; } }
+:root[data-skin=saga] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 45;
+  background:
+    linear-gradient(90deg, transparent, rgba(255,60,60,.0) 30%, rgba(255,70,70,.9) 50%, rgba(255,60,60,0) 70%, transparent) no-repeat,
+    linear-gradient(90deg, transparent, rgba(60,160,255,0) 30%, rgba(80,170,255,.9) 50%, rgba(60,160,255,0) 70%, transparent) no-repeat;
+  background-size: 520px 3px, 520px 3px; background-position: -600px 9%, calc(100% + 600px) 92%;
+  filter: drop-shadow(0 0 6px rgba(255,80,80,.9)) drop-shadow(0 0 6px rgba(80,170,255,.9)); animation: saga-beams 9s ease-in-out infinite; }
+@keyframes saga-beams {
+  0% { background-position: -600px 9%, calc(100% + 600px) 92%; }
+  18% { background-position: calc(100% + 600px) 9%, -600px 92%; }
+  100% { background-position: calc(100% + 600px) 9%, -600px 92%; } }
+:root.glass[data-skin=saga] .hero-card { animation: rise .6s cubic-bezier(.2,.8,.2,1) both, saga-glow 6s ease-in-out infinite; }
+@keyframes saga-glow { 0%,100% { box-shadow: 0 0 0 1px rgba(255,70,70,.45), 0 0 34px rgba(255,50,50,.28); } 50% { box-shadow: 0 0 0 1px rgba(80,170,255,.5), 0 0 34px rgba(60,150,255,.3); } }
+:root.glass[data-skin=saga] .pbar > span { animation: saga-pulse 2.4s ease-in-out infinite; }
+@keyframes saga-pulse { 50% { box-shadow: 0 0 14px rgba(63,169,255,1); } }
+:root[data-skin=saga] :is(.card, .kpi, .tcard) { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+:root[data-skin=saga] .hl-cur { stroke-dasharray: 2000; animation: draw 1.6s ease-out both .3s; }
+:root[data-skin=saga] :is(.tcard, .kpi):hover { transform: translateY(-3px); transition: transform .2s; box-shadow: 0 0 0 1px rgba(255,80,80,.5), 0 0 24px rgba(255,60,60,.25) !important; }
+@media (prefers-reduced-motion: reduce) { :root[data-skin=saga] body::before, :root[data-skin=saga] body::after { animation: none !important; } }
