@@ -95,10 +95,12 @@ export const BADGES = [
   { id: 'streak', icon: 'Flame', color: 'red', title: 'Серия 20 дней', hint: '20 рабочих дней подряд с завершёнными задачами' },
   { id: 'rescue', icon: 'LifeBuoy', color: 'pink', title: 'Спасатель', hint: '5 жалоб решено за 24 часа' },
   { id: 'quarter', icon: 'Trophy', color: 'yellow', title: 'Чемпион квартала', hint: 'Первое место за прошлый квартал' },
+  { id: 'hundred', icon: 'Medal', color: 'blue', title: 'Сотня', hint: '100 завершённых задач за всё время' },
+  { id: 'team', icon: 'HeartHandshake', color: 'pink', title: 'Командный игрок', hint: 'Получить 5 «Спасибо» от коллег' },
 ]
 
 // Какие награды есть у сотрудника, плюс текущая серия без просрочек и серия рабочих дней
-export function badgesFor(userId, data, types, now = new Date()) {
+export function badgesFor(userId, data, types, now = new Date(), kudosGot = 0) {
   const typeOf = new Map(types.map((t) => [t.id, t]))
   const productTypeIds = new Set(types.filter((t) => t.has_products).map((t) => t.id))
   const mine = data.tasks.filter((t) => t.task_assignees?.some((a) => a.user_id === userId) && !t.legacy)
@@ -144,6 +146,10 @@ export function badgesFor(userId, data, types, now = new Date()) {
     partner: [done.some((t) => isPartnerType(typeOf.get(t.type_id))) ? 1 : 0, 1, 'партнёр'],
     streak: [Math.min(streak, 20), 20, 'дней'],
     rescue: [Math.min(rescued, 5), 5, 'жалоб'],
+    hundred: [Math.min(done.length, 100), 100, 'задач'],
+    team: [Math.min(kudosGot, 5), 5, '«Спасибо»'],
   }
+  if (done.length >= 100) got.add('hundred')
+  if (kudosGot >= 5) got.add('team')
   return { got, streak, cleanDays, progress }
 }

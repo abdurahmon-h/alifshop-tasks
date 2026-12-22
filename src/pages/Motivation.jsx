@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Pencil, Heart, Star, Package, ShieldCheck, Zap, Handshake, Flame, LifeBuoy, Trophy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pencil, Heart, Star, Package, ShieldCheck, Zap, Handshake, Flame, LifeBuoy, Trophy, Medal, HeartHandshake } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { fetchAnalytics, DAY } from '../analytics.js'
 import { RULES, BADGES, scoreboard, teamDone, forecast, badgesFor, monthStart, addMonths, monthKey, MONTHS } from '../lib/points.js'
 import { Avatar, Dialog, PersonLink } from '../components/ui.jsx'
 
-const ICONS = { Star, Package, ShieldCheck, Zap, Handshake, Flame, LifeBuoy, Trophy }
+const ICONS = { Star, Package, ShieldCheck, Zap, Handshake, Flame, LifeBuoy, Trophy, Medal, HeartHandshake }
 const METRICS = [
   { id: 'tasks', label: 'Задач завершить' },
   { id: 'products', label: 'Товаров добавить' },
@@ -23,6 +23,7 @@ export default function Motivation() {
   const [data, setData] = useState(null)
   const [goals, setGoals] = useState([])
   const [kudos, setKudos] = useState([])
+  const [kudosGot, setKudosGot] = useState(0)
   const [editGoals, setEditGoals] = useState(false)
   const [askKudos, setAskKudos] = useState(false)
   const from = month, to = addMonths(month, 1)
@@ -36,6 +37,9 @@ export default function Motivation() {
   useEffect(() => {
     supabase.from('kudos').select('*').order('created_at', { ascending: false }).limit(8).then(({ data }) => setKudos(data || []))
   }, [version])
+  useEffect(() => {
+    supabase.from('kudos').select('id', { count: 'exact', head: true }).eq('to_id', me.id).then(({ count }) => setKudosGot(count || 0))
+  }, [version, me.id])
 
   const goal = (metric, userId = null) => goals.find((g) => g.metric === metric && (g.user_id || null) === userId)?.target
   const v = useMemo(() => {
@@ -52,8 +56,8 @@ export default function Motivation() {
     const thisWeek = new Date(Date.now() - ((new Date().getDay() + 6) % 7) * DAY); thisWeek.setHours(0, 0, 0, 0)
     const taken = data.tasks.filter((t) => t.assigned_at && new Date(t.assigned_at) >= thisWeek).length
     const queue = data.tasks.filter((t) => t.in_queue && t.status === 'new').length
-    return { rows, team, prevLeader: prevBoard[0], before, taken, queue, mine: badgesFor(me.id, data, types) }
-  }, [data, types, month, staff.length])
+    return { rows, team, prevLeader: prevBoard[0], before, taken, queue, mine: badgesFor(me.id, data, types, new Date(), kudosGot) }
+  }, [data, types, month, staff.length, kudosGot])
 
   const myRow = v?.rows.find((r) => r.id === me.id)
   const myPlace = v ? v.rows.findIndex((r) => r.id === me.id) + 1 : 0
