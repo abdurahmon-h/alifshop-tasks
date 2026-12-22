@@ -8,8 +8,9 @@ import { initials, avatarColor, typeColor } from '../constants.js'
 export function Avatar({ id, name, lg, xl }) {
   const { nameOf, profiles } = useApp()
   const n = name || nameOf(id)
-  const img = id ? profiles?.find((p) => p.id === id)?.avatar_url : null
-  const cls = `avatar${lg ? ' lg' : ''}${xl ? ' xl' : ''}${img ? ' img' : ''}`
+  const prof = id ? profiles?.find((p) => p.id === id) : null
+  const img = prof?.avatar_url
+  const cls = `avatar${lg ? ' lg' : ''}${xl ? ' xl' : ''}${img ? ' img' : ''}${prof?.frame ? ` fr-${prof.frame}` : ''}`
   if (img) return <img className={cls} src={img} alt={n} title={n} />
   return (
     <span className={cls} style={{ background: avatarColor(id || n) }} title={n}>
@@ -203,6 +204,13 @@ export function ThemeToggle() {
       {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
     </button>
   )
+}
+
+// Звание сотрудника (награда за задание)
+export function RankTag({ id }) {
+  const { profiles } = useApp()
+  const r = profiles?.find((p) => p.id === id)?.rank
+  return r ? <span className="rank-tag">{r}</span> : null
 }
 
 // Имя сотрудника-ссылка: открывает его страницу с задачами

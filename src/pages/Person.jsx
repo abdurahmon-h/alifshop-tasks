@@ -3,7 +3,7 @@ import { ArrowLeft, Mail } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { ROLE_LABEL, isOverdue } from '../constants.js'
-import { Avatar, Empty } from '../components/ui.jsx'
+import { Avatar, Empty, RankTag } from '../components/ui.jsx'
 import TaskCard from '../components/TaskCard.jsx'
 
 const DAY = 864e5
@@ -53,7 +53,7 @@ export default function Person({ id }) {
       <div className="person-hero">
         <Avatar id={id} xl />
         <div>
-          <h1 style={{ margin: 0 }}>{p.full_name}</h1>
+          <h1 style={{ margin: 0 }}>{p.full_name} <RankTag id={id} /></h1>
           <div className="row wrap small muted" style={{ gap: 8, marginTop: 4 }}>
             <span className="pill c-gray">{ROLE_LABEL[p.role]}</span>
             {myTeams.map((tm) => <span key={tm.id} className="pill c-blue">{tm.name}</span>)}

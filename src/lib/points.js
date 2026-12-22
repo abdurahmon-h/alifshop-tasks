@@ -1,5 +1,5 @@
 // Мотивация: очки, планы, награды. Всё считается из задач, ничего вручную не начисляется.
-import { productsOf, DAY } from '../analytics.js'
+import { productsOf, DAY } from './products.js'
 
 export const RULES = [
   { id: 'closed', label: 'Задача завершена', pts: 10 },

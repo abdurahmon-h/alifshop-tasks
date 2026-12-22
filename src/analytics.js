@@ -1,4 +1,6 @@
 import { supabase } from './supabase.js'
+import { productsOf, DAY } from './lib/products.js'
+export { productsOf, DAY }
 
 const FIELDS = 'id,title,type_id,partner,category,models_count,status,in_queue,created_at,assigned_at,closed_at,due_date,legacy,legacy_assignee,team_id,created_by,reason,task_assignees(user_id)'
 
@@ -31,20 +33,7 @@ export async function fetchAnalytics() {
   return { tasks, products }
 }
 
-// Товары в закрытой задаче: отмеченные в таблице товаров, иначе «кол-во моделей»,
-// иначе число из описания категории старой таблицы («7 товаров (фасады)»)
-export function productsOf(t, productMap, productTypeIds) {
-  if (t.status !== 'done') return 0
-  const marked = productMap.get(t.id)
-  if (marked) return marked
-  if (!productTypeIds.has(t.type_id)) return 0
-  if (t.models_count) return t.models_count
-  const m = String(t.category || '').match(/(\d{1,4})\s*(товар|модел|шт|позиц|sku|ед)/i)
-  if (m) return Number(m[1])
-  return 0
-}
 
-export const DAY = 864e5
 export const startOfWeek = (d) => {
   const x = new Date(d)
   x.setHours(0, 0, 0, 0)

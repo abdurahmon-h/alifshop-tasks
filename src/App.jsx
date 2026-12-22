@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy } from 'lucide-react'
-import { supabase, configured } from './supabase.js'
+import { supabase, configured, callFn } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
 import { allowedSkins, getSkin, setSkin } from './skins.js'
+import { setCelebrateEffect, celebrate } from './celebrate.js'
+import { questById } from './lib/quests.js'
 import Login from './pages/Login.jsx'
 import NewRequest from './pages/NewRequest.jsx'
 import MyRequests from './pages/MyRequests.jsx'
@@ -63,6 +65,7 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
   // тема-скин только если она открыта сотруднику: иначе сбрасываем сохранённую
   useEffect(() => { const s = getSkin(); if (me && s) allowedSkins(me).then((ok) => !ok.includes(s.id) && setSkin(null)) }, [me])
+  useEffect(() => { setCelebrateEffect(me?.effect) }, [me?.effect])
   const toggleSidebar = useCallback(() => setCollapsed((c) => (localStorage.setItem('sidebar', c ? 'open' : 'collapsed'), !c)), [])
   useEffect(() => {
     // «[» — скрыть или показать боковую панель, как в Linear
@@ -141,6 +144,19 @@ export default function App() {
     clearTimeout(window.__toastT)
     window.__toastT = setTimeout(() => setToastMsg(null), err ? 5000 : 2500)
   }, [])
+
+  // задания: сервер проверяет при входе и выдаёт награды
+  const meId = me?.id
+  useEffect(() => {
+    if (!meId) return
+    callFn('quests', { action: 'check' }).then(async (r) => {
+      if (!r.granted?.length) return
+      celebrate()
+      toast(`Задание выполнено: ${r.granted.map((id) => questById[id]?.title).join(', ')}. Награда — в Профиле.`)
+      // без полной перезагрузки справочников, чтобы не мешать открытой задаче
+      setMe((m) => (m ? { ...m, quests: r.quests, skins: r.skins } : m))
+    }).catch((e) => console.warn('quests:', e.message))
+  }, [meId])
 
   const ctx = useMemo(
     () => ({

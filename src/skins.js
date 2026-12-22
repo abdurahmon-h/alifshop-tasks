@@ -1,5 +1,6 @@
 // Темы оформления (скины). Пока доступны только владельцу; позже станут наградами.
 import { applyTheme } from './theme.js'
+import { QUESTS } from './lib/quests.js'
 
 export const SKINS = [
   { id: 'saga', label: 'Звёздная сага', mode: 'dark', anim: true, sw: ['#05060b', '#ff4d4d', '#3fa9ff'] },
@@ -32,11 +33,10 @@ export async function canUseSkins(email) {
   return OWNERS.includes(hex)
 }
 
-// Темы-награды: открываются за задания (сейчас — подключить Telegram-бота)
-export const REWARD_SKINS = ['space', 'ocean', 'mountains', 'aurora']
-export const QUEST = { id: 'telegram', title: 'Подключите Telegram-бота', task: 'подключить Telegram-бота', hint: 'Откроются 4 темы. Кнопка — в блоке «Уведомления в Telegram» ниже.' }
+// Темы-награды: открываются за задания (список — в lib/quests.js)
+export const REWARD_SKINS = [...new Set(QUESTS.flatMap((q) => q.skins || []))]
 
-// Какие темы доступны сотруднику: владельцу — все, остальным — открытые наградой
+// Какие темы доступны сотруднику: владельцу — все, остальным — открытые заданиями
 export async function allowedSkins(me) {
   if (!me) return []
   if (await canUseSkins(me.email)) return SKINS.map((s) => s.id)

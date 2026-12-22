@@ -4,7 +4,7 @@ import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { fetchAnalytics, DAY } from '../analytics.js'
 import { RULES, BADGES, scoreboard, teamDone, forecast, badgesFor, monthStart, addMonths, monthKey, MONTHS } from '../lib/points.js'
-import { Avatar, Dialog, PersonLink } from '../components/ui.jsx'
+import { Avatar, Dialog, PersonLink, RankTag } from '../components/ui.jsx'
 
 const ICONS = { Star, Package, ShieldCheck, Zap, Handshake, Flame, LifeBuoy, Trophy, Medal, HeartHandshake }
 const METRICS = [
@@ -186,6 +186,7 @@ export default function Motivation() {
                       <Avatar id={r.id} xl={i === 0} lg={i !== 0} />
                       <span className="place">{i + 1} место</span>
                       <span className="nm">{profiles.find((p) => p.id === r.id)?.full_name}</span>
+                      <RankTag id={r.id} />
                       <b>{num(r.points)}</b>
                     </a>
                   ) })}
@@ -198,7 +199,7 @@ export default function Motivation() {
                   return (
                     <tr key={r.id} className={r.id === me.id ? 'me' : ''}>
                       <td className="faint"><b>{i + 1}</b></td>
-                      <td><span className="row" style={{ gap: 8 }}><Avatar id={r.id} /> <PersonLink id={r.id} /></span></td>
+                      <td><span className="row" style={{ gap: 8 }}><Avatar id={r.id} /> <PersonLink id={r.id} /> <RankTag id={r.id} /></span></td>
                       <td className="r"><b>{num(r.points)}</b></td>
                       <td className="r hide-mobile">{r.done}</td>
                       <td className="r hide-mobile">{num(r.products)}</td>
