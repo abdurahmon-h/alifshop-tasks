@@ -1,0 +1,150 @@
+/* ===== Темы оформления (скины). Включаются атрибутом data-skin на <html>. ===== */
+
+/* общий звёздный слой для тёмных тем */
+:root[data-skin=saga] body::before, :root[data-skin=space] body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .9;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 28% 72%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 41% 33%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 57% 84%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 66% 12%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 78% 58%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 89% 27%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 95% 91%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 63%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 35% 95%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,.7) 50%, transparent 51%), radial-gradient(1px 1px at 72% 39%, rgba(255,255,255,.6) 50%, transparent 51%);
+  background-size: 320px 320px, 410px 410px, 530px 530px, 290px 290px, 370px 370px, 610px 610px, 450px 450px, 340px 340px, 390px 390px, 470px 470px, 230px 230px, 260px 260px;
+}
+:root[data-skin] .layout { position: relative; z-index: 1; }
+
+/* ---------- Звёздная сага: глубокий чёрный, красное и синее свечение ---------- */
+:root.glass[data-skin=saga] {
+  --bg: #05060b; --card: rgba(14,16,26,.88); --g-fill: rgba(14,16,26,.88); --g-strong: #151827; --card-hover: #181b2b;
+  --line: rgba(120,140,255,.14); --line-strong: rgba(120,140,255,.24); --soft: #12152200; --hover: rgba(90,120,255,.1); --active: rgba(255,60,60,.14); --track: rgba(255,255,255,.08);
+  --text: #eef1ff; --text2: #d6dbf5; --muted: #9aa3c7; --faint: #5f678c;
+  --accent: #ff4d4d; --accent-soft: rgba(255,60,60,.14); --brand: #ffd23f; --brand-ink: #1a1400;
+  --up: #3fe0a0; --down: #ff5a5a;
+}
+:root.glass[data-skin=saga] body { background: radial-gradient(900px 500px at 92% -5%, rgba(255,40,40,.22), transparent 60%), radial-gradient(900px 600px at -5% 105%, rgba(40,140,255,.22), transparent 60%), #05060b; background-attachment: fixed; }
+:root.glass[data-skin=saga] :is(.sidebar, .card, .kpi, .col, .pop, .dialog, .peek, .tbl-wrap, .table-wrap) { border: 1px solid var(--line) !important; box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 10px 40px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root.glass[data-skin=saga] .hero-card { background: linear-gradient(135deg, rgba(255,50,50,.22), rgba(20,22,40,.9) 55%, rgba(40,130,255,.24)) !important; border-color: rgba(255,90,90,.35) !important; color: var(--text); }
+:root.glass[data-skin=saga] .hero-card .pbar > span, :root.glass[data-skin=saga] .hl-cur { background: linear-gradient(90deg, #ff3b3b, #ff8a3b); stroke: #ff4d4d; filter: drop-shadow(0 0 6px rgba(255,60,60,.8)); }
+:root.glass[data-skin=saga] .nav a.active { box-shadow: inset 3px 0 0 #ff4d4d; }
+:root.glass[data-skin=saga] .btn.primary { box-shadow: 0 0 18px rgba(255,210,63,.35) !important; }
+:root.glass[data-skin=saga] .pbar > span { background: linear-gradient(90deg, #3fa9ff, #8fd3ff); box-shadow: 0 0 8px rgba(63,169,255,.7); }
+
+/* ---------- Космос: фиолетовая туманность ---------- */
+:root.glass[data-skin=space] {
+  --bg: #0b0820; --card: rgba(22,18,48,.82); --g-fill: rgba(22,18,48,.82); --g-strong: #1d1840; --card-hover: #231d4c;
+  --line: rgba(170,150,255,.16); --line-strong: rgba(170,150,255,.28); --soft: rgba(255,255,255,.04); --hover: rgba(150,120,255,.12); --active: rgba(150,120,255,.2); --track: rgba(255,255,255,.08);
+  --text: #f1eeff; --text2: #ddd6ff; --muted: #a79fd0; --faint: #6c6496;
+  --accent: #b69cff; --accent-soft: rgba(150,120,255,.2); --brand: #ffc845; --brand-ink: #2f2600;
+  --up: #56e6b0; --down: #ff6b8a;
+}
+:root.glass[data-skin=space] body { background: radial-gradient(800px 520px at 80% 10%, rgba(140,70,255,.38), transparent 60%), radial-gradient(700px 500px at 15% 90%, rgba(255,80,180,.22), transparent 60%), radial-gradient(600px 400px at 50% 50%, rgba(40,120,255,.14), transparent 70%), #0b0820; background-attachment: fixed; }
+:root.glass[data-skin=space] :is(.sidebar, .card, .kpi, .col, .pop, .dialog, .peek, .tbl-wrap, .table-wrap) { border: 1px solid var(--line) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(10,0,40,.5); }
+:root.glass[data-skin=space] .hero-card { background: linear-gradient(135deg, rgba(150,100,255,.4), rgba(255,100,200,.22) 60%, rgba(60,140,255,.25)) !important; border-color: rgba(190,160,255,.4) !important; color: var(--text); }
+:root.glass[data-skin=space] .hero-card .pbar > span, :root.glass[data-skin=space] .hl-cur { background: #fff; stroke: #fff; }
+:root.glass[data-skin=space] .pbar > span { background: linear-gradient(90deg, #8b7bff, #ff7bd5); }
+
+/* ---------- Океан: бирюза и волны ---------- */
+:root.glass[data-skin=ocean] {
+  --bg: #e9f6f8; --card: rgba(255,255,255,.9); --g-fill: rgba(255,255,255,.9); --g-strong: #fff; --card-hover: #f4fbfc;
+  --line: #d3e9ee; --line-strong: #bfdde4; --soft: #eef7f9; --hover: #e7f4f7; --active: #d8f1f6; --track: #dcecef;
+  --text: #0e2a33; --text2: #1b3d47; --muted: #55767f; --faint: #8aa6ad;
+  --accent: #0a8fb0; --accent-soft: #d6f1f7; --brand: #ffc845; --brand-ink: #2f2600;
+}
+:root.glass[data-skin=ocean] body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cpath fill='%2300a6c8' fill-opacity='.18' d='M0 180c120 30 240 60 360 50s240-60 360-60 240 50 360 60 240-20 360-40v130H0z'/%3E%3Cpath fill='%23007ea7' fill-opacity='.22' d='M0 230c140-20 280-60 420-40s260 80 400 80 280-60 420-70 160 10 200 20v100H0z'/%3E%3Cpath fill='%23005f80' fill-opacity='.28' d='M0 280c160-30 320-20 480 0s320 30 480 10 320-40 480-20v50H0z'/%3E%3C/svg%3E") bottom / 100% 34vh no-repeat fixed,
+    radial-gradient(900px 500px at 90% -10%, rgba(255,255,255,.9), transparent 60%),
+    linear-gradient(180deg, #dff4f8 0%, #c6eaf1 60%, #a9dde8 100%) fixed;
+}
+:root.glass[data-skin=ocean] .hero-card { background: linear-gradient(135deg, #e0f7fb, #b9ecf5 60%, #8fdcec) !important; color: #0b2c36; }
+:root.glass[data-skin=ocean] .hero-card .hc-label, :root.glass[data-skin=ocean] .hero-card .hc-t, :root.glass[data-skin=ocean] .hc-legend, :root.glass[data-skin=ocean] .hc-of { color: #2f6472; }
+:root.glass[data-skin=ocean] .hero-card .pbar > span, :root.glass[data-skin=ocean] .hl-cur { background: #0b3a48; stroke: #0b3a48; }
+:root.glass[data-skin=ocean] .pbar > span { background: linear-gradient(90deg, #00b4d8, #48cae4); }
+:root.glass[data-skin=ocean] .nav a.active svg { color: #0a8fb0; }
+
+/* ---------- Горы: утреннее небо и силуэты хребтов ---------- */
+:root.glass[data-skin=mountains] {
+  --bg: #f3efe8; --card: rgba(255,255,255,.92); --g-fill: rgba(255,255,255,.92); --g-strong: #fff; --card-hover: #fbfaf7;
+  --line: #e6e1d6; --line-strong: #d8d1c2; --soft: #f4f1ea; --hover: #f1ede4; --active: #e4efe8; --track: #e9e5dc;
+  --text: #1f2a24; --text2: #2e3a33; --muted: #6a7770; --faint: #9aa59f;
+  --accent: #2f7d5b; --accent-soft: #e1f0e7; --brand: #ffc845; --brand-ink: #2f2600;
+}
+:root.glass[data-skin=mountains] body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 400' preserveAspectRatio='none'%3E%3Cpath fill='%239bb5c9' fill-opacity='.45' d='M0 260l120-90 110 70 150-150 140 120 120-80 160 140 130-100 150 110 140-130 120 90 100-60v220H0z'/%3E%3Cpath fill='%23587c70' fill-opacity='.45' d='M0 320l160-110 120 80 140-90 170 130 130-70 150 90 160-120 140 100 130-60 140 70v80H0z'/%3E%3Cpath fill='%232f4f45' fill-opacity='.5' d='M0 370l140-60 160 40 150-70 170 70 180-40 150 50 160-60 160 50 170-30v70H0z'/%3E%3C/svg%3E") bottom / 100% 40vh no-repeat fixed,
+    radial-gradient(700px 400px at 85% 8%, rgba(255,214,150,.75), transparent 60%),
+    linear-gradient(180deg, #f8efe2 0%, #eef0ec 55%, #dfe8ea 100%) fixed;
+}
+:root.glass[data-skin=mountains] .hero-card { background: linear-gradient(135deg, #fff3dc, #ffe1b3 55%, #f6c98f) !important; color: #2b2210; }
+:root.glass[data-skin=mountains] .pbar > span { background: linear-gradient(90deg, #2f7d5b, #6fb38c); }
+:root.glass[data-skin=mountains] .nav a.active svg { color: #2f7d5b; }
+:root.glass[data-skin] .header { background: color-mix(in srgb, var(--bg) 72%, transparent); }
+:root.glass[data-skin] .seg, :root.glass[data-skin] .views { background: var(--card); border-color: var(--line); }
+
+/* ---------- Северное сияние ---------- */
+:root[data-skin=aurora] body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(1px 1px at 15% 70%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 45% 85%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 75% 65%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 90% 80%, #fff 50%, transparent 51%);
+  background-size: 380px 380px, 460px 460px, 300px 300px, 520px 520px; opacity: .7; }
+:root.glass[data-skin=aurora] {
+  --bg: #061418; --card: rgba(10,28,34,.84); --g-fill: rgba(10,28,34,.84); --g-strong: #0f262d; --card-hover: #123039;
+  --line: rgba(120,255,210,.13); --line-strong: rgba(120,255,210,.24); --soft: rgba(255,255,255,.04); --hover: rgba(80,240,190,.1); --active: rgba(80,240,190,.16); --track: rgba(255,255,255,.08);
+  --text: #eafff8; --text2: #cdeee5; --muted: #8fb8ad; --faint: #5a8077;
+  --accent: #4ff0bd; --accent-soft: rgba(80,240,190,.16); --brand: #ffc845; --brand-ink: #2f2600; --up: #4ff0bd; --down: #ff6b8a;
+}
+:root.glass[data-skin=aurora] body { background:
+  radial-gradient(1200px 340px at 30% -4%, rgba(60,255,180,.42), transparent 60%),
+  radial-gradient(900px 300px at 75% 4%, rgba(120,90,255,.38), transparent 62%),
+  radial-gradient(700px 260px at 55% 14%, rgba(40,200,255,.25), transparent 65%), linear-gradient(180deg, #071c22, #050d12) fixed; background-attachment: fixed; }
+:root.glass[data-skin=aurora] :is(.sidebar, .card, .kpi, .col, .pop, .dialog, .peek, .tbl-wrap, .table-wrap) { border: 1px solid var(--line) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+:root.glass[data-skin=aurora] .hero-card { background: linear-gradient(135deg, rgba(60,255,180,.28), rgba(10,30,40,.9) 55%, rgba(130,90,255,.3)) !important; border-color: rgba(100,255,200,.35) !important; color: var(--text); }
+:root.glass[data-skin=aurora] .hero-card .pbar > span, :root.glass[data-skin=aurora] .hl-cur { background: #4ff0bd; stroke: #4ff0bd; filter: drop-shadow(0 0 6px rgba(80,240,190,.8)); }
+:root.glass[data-skin=aurora] .pbar > span { background: linear-gradient(90deg, #4ff0bd, #8a7bff); }
+
+/* ---------- Лес ---------- */
+:root.glass[data-skin=forest] {
+  --bg: #eef2ea; --card: rgba(255,255,255,.92); --g-fill: rgba(255,255,255,.92); --g-strong: #fff; --card-hover: #f7faf4;
+  --line: #dde5d6; --line-strong: #cbd6c2; --soft: #f1f5ed; --hover: #ecf2e6; --active: #dfeccf; --track: #e2e9db;
+  --text: #1b2a1d; --text2: #2a3b2c; --muted: #637564; --faint: #97a796;
+  --accent: #3f7d3a; --accent-soft: #e2f0dc; --brand: #ffc845; --brand-ink: #2f2600;
+}
+:root.glass[data-skin=forest] body { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 300' preserveAspectRatio='none'%3E%3Cg fill='%2387a77a' fill-opacity='.35'%3E%3Cpath d='M0 300V200l40-70 40 70 30-90 40 90 40-60 40 60 30-100 40 100 40-70 40 70 40-90 40 90 30-60 40 60 40-100 40 100 40-80 40 80 30-60 40 60 40-90 40 90 40-70 40 70 30-100 40 100 40-60 40 60 40-90 40 90 30-70 40 70 40-80 40 80 40-60 40 60 30-90 40 90 40-70 40 70 30-80 40 80v100z'/%3E%3C/g%3E%3Cg fill='%233d5e3a' fill-opacity='.45'%3E%3Cpath d='M0 300v-50l50-80 50 80 40-100 50 100 50-70 50 70 40-110 50 110 50-80 50 80 40-90 50 90 50-70 50 70 40-100 50 100 50-80 50 80 40-90 50 90 50-60 50 60 40-100 50 100 50-80 50 80 40-90 50 90 50-70 30 70v50z'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% 32vh no-repeat fixed,
+  radial-gradient(800px 420px at 85% 0%, rgba(255,240,190,.8), transparent 60%), linear-gradient(180deg, #f3f5ec, #e3ecdc) fixed; }
+:root.glass[data-skin=forest] .hero-card { background: linear-gradient(135deg, #eef6e4, #d4e9c4 60%, #b9dba6) !important; color: #17301a; }
+:root.glass[data-skin=forest] .hero-card .pbar > span, :root.glass[data-skin=forest] .hl-cur { background: #1f4a22; stroke: #1f4a22; }
+:root.glass[data-skin=forest] .pbar > span { background: linear-gradient(90deg, #3f7d3a, #8bc26a); }
+:root.glass[data-skin=forest] .nav a.active svg { color: #3f7d3a; }
+
+/* ---------- Закат ---------- */
+:root.glass[data-skin=sunset] {
+  --bg: #fbefe7; --card: rgba(255,255,255,.9); --g-fill: rgba(255,255,255,.9); --g-strong: #fff; --card-hover: #fff8f3;
+  --line: #f1dfd3; --line-strong: #e8cdbc; --soft: #fcf1ea; --hover: #fbece2; --active: #fde0d2; --track: #f3e3d9;
+  --text: #2c1a1a; --text2: #3c2727; --muted: #85665f; --faint: #b49a92;
+  --accent: #e0613a; --accent-soft: #fde3d7; --brand: #ffc845; --brand-ink: #2f2600;
+}
+:root.glass[data-skin=sunset] body { background:
+  radial-gradient(520px 520px at 50% 108%, rgba(255,190,90,.75), transparent 60%),
+  linear-gradient(180deg, #ffe9d6 0%, #ffd3c2 45%, #f7b4b8 75%, #c99ac9 100%) fixed; background-attachment: fixed; }
+:root.glass[data-skin=sunset] .hero-card { background: linear-gradient(135deg, #ffe7c7, #ffc6a5 55%, #f99d9d) !important; color: #3a1c14; }
+:root.glass[data-skin=sunset] .hero-card .pbar > span, :root.glass[data-skin=sunset] .hl-cur { background: #5a2318; stroke: #5a2318; }
+:root.glass[data-skin=sunset] .pbar > span { background: linear-gradient(90deg, #ff8a4c, #f25f8a); }
+:root.glass[data-skin=sunset] .nav a.active svg { color: #e0613a; }
+
+/* ---------- Неоновый город ---------- */
+:root.glass[data-skin=neon] {
+  --bg: #0d0716; --card: rgba(22,12,36,.86); --g-fill: rgba(22,12,36,.86); --g-strong: #1d1030; --card-hover: #24143a;
+  --line: rgba(255,60,200,.18); --line-strong: rgba(0,240,255,.28); --soft: rgba(255,255,255,.04); --hover: rgba(255,60,200,.1); --active: rgba(0,240,255,.14); --track: rgba(255,255,255,.08);
+  --text: #fbefff; --text2: #e8d6f5; --muted: #a990c0; --faint: #6e5a85;
+  --accent: #00e5ff; --accent-soft: rgba(0,229,255,.14); --brand: #ffe14d; --brand-ink: #1a1400; --up: #39ffb0; --down: #ff4d9a;
+}
+:root.glass[data-skin=neon] body { background:
+  linear-gradient(transparent 0 calc(100% - 1px), rgba(255,60,200,.12) 0) 0 0 / 100% 48px,
+  linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(0,229,255,.08) 0) 0 0 / 48px 100%,
+  radial-gradient(800px 420px at 85% 0%, rgba(255,40,200,.3), transparent 60%), radial-gradient(800px 420px at 10% 100%, rgba(0,220,255,.25), transparent 60%), #0d0716; background-attachment: fixed; }
+:root.glass[data-skin=neon] :is(.sidebar, .card, .kpi, .col, .pop, .dialog, .peek, .tbl-wrap, .table-wrap) { border: 1px solid var(--line) !important; box-shadow: 0 0 20px rgba(255,60,200,.08), 0 10px 40px rgba(0,0,0,.5); }
+:root.glass[data-skin=neon] .hero-card { background: linear-gradient(135deg, rgba(255,40,200,.3), rgba(20,10,35,.92) 55%, rgba(0,220,255,.28)) !important; border-color: rgba(255,80,210,.5) !important; color: var(--text); box-shadow: 0 0 30px rgba(255,40,200,.25) !important; }
+:root.glass[data-skin=neon] .hero-card .pbar > span, :root.glass[data-skin=neon] .hl-cur { background: #00e5ff; stroke: #00e5ff; filter: drop-shadow(0 0 6px #00e5ff); }
+:root.glass[data-skin=neon] .pbar > span { background: linear-gradient(90deg, #ff3ec8, #00e5ff); box-shadow: 0 0 8px rgba(255,62,200,.6); }
+:root.glass[data-skin=neon] h1 { text-shadow: 0 0 14px rgba(255,62,200,.55); }
+:root.glass[data-skin=neon] .nav a.active { box-shadow: inset 3px 0 0 #ff3ec8; }

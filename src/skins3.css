@@ -1,0 +1,89 @@
+/* ===== Анимированные темы. Анимация отключается при prefers-reduced-motion. ===== */
+
+/* ---------- Снегопад: зимний вечер, падающий снег ---------- */
+:root.glass[data-skin=snow] {
+  --bg: #0e1a2e; --card: rgba(255,255,255,.93); --g-fill: rgba(255,255,255,.93); --g-strong: #fff; --card-hover: #f5f9ff;
+  --line: #dbe5f2; --line-strong: #c6d4e8; --soft: #f1f6fc; --hover: #eaf2fc; --active: #dcebff; --track: #e3ebf5;
+  --text: #14223a; --text2: #22324d; --muted: #61708a; --faint: #9aa6b8; --accent: #2a7de1; --accent-soft: #e0edff;
+}
+:root.glass[data-skin=snow] body { background: radial-gradient(900px 500px at 80% -10%, #3a5a8c, transparent 65%), linear-gradient(180deg, #1a2c4c, #0c1626) fixed; }
+:root.glass[data-skin=snow] h1, :root.glass[data-skin=snow] h1 + * { color: #fff; }
+:root[data-skin=snow] body::before, :root[data-skin=snow] body::after { content: ''; position: fixed; inset: -200px 0 0 0; pointer-events: none; z-index: 40;
+  background-image: radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(2px 2px at 90px 140px, #fff 50%, transparent 51%), radial-gradient(4px 4px at 160px 60px, rgba(255,255,255,.9) 50%, transparent 51%), radial-gradient(2px 2px at 230px 190px, #fff 50%, transparent 51%), radial-gradient(3px 3px at 300px 100px, rgba(255,255,255,.8) 50%, transparent 51%);
+  background-size: 340px 240px; animation: snow 9s linear infinite; opacity: .85; }
+:root[data-skin=snow] body::after { background-size: 220px 200px; animation-duration: 14s; opacity: .55; filter: blur(1px); }
+@keyframes snow { from { transform: translate3d(0,0,0); } to { transform: translate3d(60px,240px,0); } }
+:root.glass[data-skin=snow] .hero-card { background: linear-gradient(135deg, #f3f8ff, #d6e7ff 60%, #bcd6fb) !important; }
+:root.glass[data-skin=snow] .card, :root.glass[data-skin=snow] .kpi { box-shadow: 0 -3px 0 #fff, 0 12px 30px rgba(0,0,0,.25) !important; }
+
+/* ---------- Живой космос: дрейф звёзд в три слоя и падающие метеоры ---------- */
+:root.glass[data-skin=cosmos] {
+  --bg: #070514; --card: rgba(18,14,40,.78); --g-fill: rgba(18,14,40,.78); --g-strong: #18123a; --card-hover: #1f1848;
+  --line: rgba(170,150,255,.16); --line-strong: rgba(170,150,255,.28); --soft: rgba(255,255,255,.04); --hover: rgba(150,120,255,.12); --active: rgba(150,120,255,.2); --track: rgba(255,255,255,.08);
+  --text: #f1eeff; --text2: #ddd6ff; --muted: #a79fd0; --faint: #6c6496; --accent: #9ad0ff; --accent-soft: rgba(120,180,255,.18); --up: #56e6b0; --down: #ff6b8a;
+}
+:root.glass[data-skin=cosmos] body { background: radial-gradient(700px 500px at 85% 15%, rgba(120,60,255,.35), transparent 60%), radial-gradient(600px 400px at 10% 90%, rgba(0,160,255,.22), transparent 60%), #070514; background-attachment: fixed; }
+:root[data-skin=cosmos] body::before { content: ''; position: fixed; inset: 0 0 0 -600px; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(1px 1px at 40px 60px, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 200px 180px, #fff 50%, transparent 51%), radial-gradient(1px 1px at 320px 40px, #cfe 50%, transparent 51%), radial-gradient(2px 2px at 120px 280px, #fff 50%, transparent 51%), radial-gradient(1px 1px at 260px 320px, #fff 50%, transparent 51%);
+  background-size: 360px 360px; animation: drift 60s linear infinite; }
+:root[data-skin=cosmos] body::after { content: ''; position: fixed; top: 8%; left: 70%; width: 160px; height: 2px; pointer-events: none; z-index: 0; border-radius: 2px;
+  background: linear-gradient(90deg, #fff, rgba(255,255,255,0)); filter: drop-shadow(0 0 6px #9ad0ff); transform: rotate(-25deg); opacity: 0; animation: meteor 6s ease-in infinite 1s; }
+@keyframes drift { to { transform: translateX(360px); } }
+@keyframes meteor { 0% { opacity: 0; transform: rotate(-25deg) translateX(0); } 4% { opacity: 1; } 14% { opacity: 0; transform: rotate(-25deg) translateX(-600px); } 100% { opacity: 0; transform: rotate(-25deg) translateX(-600px); } }
+:root.glass[data-skin=cosmos] :is(.sidebar, .card, .kpi, .col, .pop, .dialog, .peek) { border: 1px solid var(--line) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+:root.glass[data-skin=cosmos] .hero-card { background: linear-gradient(120deg, rgba(120,80,255,.45), rgba(0,160,255,.3), rgba(255,90,200,.3), rgba(120,80,255,.45)) !important; background-size: 300% 300% !important; animation: flow 12s ease infinite; color: #fff; border-color: rgba(190,160,255,.4) !important; }
+@keyframes flow { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+:root.glass[data-skin=cosmos] .hl-cur { stroke: #fff; filter: drop-shadow(0 0 5px #9ad0ff); }
+
+/* ---------- Аквариум: волны колышутся, пузырьки поднимаются ---------- */
+:root.glass[data-skin=aquarium] {
+  --bg: #04334a; --card: rgba(255,255,255,.9); --g-fill: rgba(255,255,255,.9); --g-strong: #fff; --card-hover: #f2fbfd;
+  --line: #cfe8ef; --line-strong: #b8dde7; --soft: #eef8fa; --hover: #e4f4f8; --active: #d3f0f6; --track: #d9ecf0;
+  --text: #0b2a35; --text2: #17404d; --muted: #4f7682; --faint: #88a8b1; --accent: #008fb3; --accent-soft: #d3f2fa;
+}
+:root.glass[data-skin=aquarium] body { background: linear-gradient(180deg, #0a7aa0 0%, #05587a 45%, #033148 100%) fixed; }
+:root.glass[data-skin=aquarium] h1, :root.glass[data-skin=aquarium] h1 + * { color: #fff; }
+:root[data-skin=aquarium] body::before { content: ''; position: fixed; left: 0; right: 0; bottom: -40px; height: 1200px; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,.0) 55%, rgba(255,255,255,.55) 60%, rgba(255,255,255,0) 66%), radial-gradient(circle at 50% 50%, rgba(255,255,255,0) 55%, rgba(255,255,255,.4) 60%, rgba(255,255,255,0) 66%), radial-gradient(circle at 50% 50%, rgba(255,255,255,0) 55%, rgba(255,255,255,.5) 60%, rgba(255,255,255,0) 66%);
+  background-size: 18px 18px, 10px 10px, 26px 26px; background-position: 8% 100%, 37% 100%, 81% 100%; background-repeat: repeat-y; mask-image: linear-gradient(transparent, #000 40%);
+  animation: bubbles 7s linear infinite; }
+@keyframes bubbles { from { background-position: 8% 0, 37% 0, 81% 0; } to { background-position: 9% -1200px, 36% -1500px, 82% -1000px; } }
+:root[data-skin=aquarium] body::after { content: ''; position: fixed; top: 0; left: -1440px; width: 4320px; height: 140px; pointer-events: none; z-index: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 140' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.12' d='M0 60c180 40 360 40 540 0s360-40 540 0 360 40 360 0V0H0z'/%3E%3Cpath fill='%23ffffff' fill-opacity='.08' d='M0 90c240-50 480-50 720 0s480 50 720 0V0H0z'/%3E%3C/svg%3E") repeat-x 0 0 / 1440px 140px;
+  animation: waves 10s linear infinite; }
+@keyframes waves { to { transform: translateX(1440px); } }
+:root.glass[data-skin=aquarium] .hero-card { background: linear-gradient(135deg, #e6fbff, #b8eef8 60%, #8fdcec) !important; }
+:root.glass[data-skin=aquarium] .hl-cur { stroke: #035a7a; }
+
+/* ---------- Живое сияние: переливающийся фон ---------- */
+:root.glass[data-skin=aurora-live] {
+  --bg: #061418; --card: rgba(10,28,34,.8); --g-fill: rgba(10,28,34,.8); --g-strong: #0f262d; --card-hover: #123039;
+  --line: rgba(120,255,210,.14); --line-strong: rgba(120,255,210,.26); --soft: rgba(255,255,255,.04); --hover: rgba(80,240,190,.1); --active: rgba(80,240,190,.16); --track: rgba(255,255,255,.08);
+  --text: #eafff8; --text2: #cdeee5; --muted: #8fb8ad; --faint: #5a8077; --accent: #4ff0bd; --accent-soft: rgba(80,240,190,.16); --up: #4ff0bd; --down: #ff6b8a;
+}
+:root.glass[data-skin=aurora-live] body { background: #050d12; }
+:root[data-skin=aurora-live] body::before { content: ''; position: fixed; inset: -20% -20% 40% -20%; pointer-events: none; z-index: 0; filter: blur(50px);
+  background: radial-gradient(40% 50% at 30% 40%, rgba(60,255,180,.55), transparent 70%), radial-gradient(35% 45% at 70% 30%, rgba(120,90,255,.5), transparent 70%), radial-gradient(30% 40% at 50% 60%, rgba(40,200,255,.35), transparent 70%);
+  animation: sway 14s ease-in-out infinite alternate; }
+@keyframes sway { 0% { transform: translateX(-6%) skewX(-6deg) scaleY(1); } 50% { transform: translateX(4%) skewX(5deg) scaleY(1.15); } 100% { transform: translateX(8%) skewX(-3deg) scaleY(.9); } }
+:root.glass[data-skin=aurora-live] :is(.sidebar, .card, .kpi, .col, .pop, .dialog, .peek) { border: 1px solid var(--line) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+:root.glass[data-skin=aurora-live] .hero-card { background: rgba(10,30,40,.6) !important; border: 1px solid transparent !important; position: relative; }
+:root.glass[data-skin=aurora-live] .hero-card::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--ang, 0deg), #4ff0bd, #8a7bff, #40c8ff, #4ff0bd); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 6s linear infinite; }
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes spin { to { --ang: 360deg; } }
+:root.glass[data-skin=aurora-live] .hl-cur { stroke: #4ff0bd; filter: drop-shadow(0 0 6px rgba(80,240,190,.8)); }
+
+/* общие анимации для всех живых тем: карточки мягко появляются, линия графика рисуется */
+:root:is([data-skin=snow],[data-skin=cosmos],[data-skin=aquarium],[data-skin=aurora-live]) :is(.card, .kpi, .hero-card, .tcard) { animation-name: rise; animation-duration: .6s; animation-timing-function: cubic-bezier(.2,.8,.2,1); animation-fill-mode: both; }
+:root:is([data-skin=snow],[data-skin=cosmos],[data-skin=aquarium],[data-skin=aurora-live]) .hero-card { animation: rise .6s cubic-bezier(.2,.8,.2,1) both, flow 12s ease infinite; }
+:root:is([data-skin=snow],[data-skin=aquarium],[data-skin=aurora-live]) .hero-card { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+:root[data-skin] .kpi:nth-child(2) { animation-delay: .06s; } :root[data-skin] .kpi:nth-child(3) { animation-delay: .12s; } :root[data-skin] .kpi:nth-child(4) { animation-delay: .18s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+:root:is([data-skin=snow],[data-skin=cosmos],[data-skin=aquarium],[data-skin=aurora-live]) .hl-cur { stroke-dasharray: 2000; animation: draw 1.6s ease-out both .3s; }
+@keyframes draw { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
+:root:is([data-skin=snow],[data-skin=cosmos],[data-skin=aquarium],[data-skin=aurora-live]) :is(.tcard, .kpi):hover { transform: translateY(-3px); transition: transform .2s; }
+
+@media (prefers-reduced-motion: reduce) { :root[data-skin] *, :root[data-skin] body::before, :root[data-skin] body::after { animation: none !important; } }
+:root.glass:is([data-skin=snow],[data-skin=aquarium],[data-skin=samarkand]) .header :is(button, .icon-btn, .who, span, svg) { color: #fff; }
+:root[data-skin=snow] body::before { background-image: radial-gradient(5px 5px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(3px 3px at 90px 140px, #fff 50%, transparent 51%), radial-gradient(6px 6px at 160px 60px, rgba(255,255,255,.95) 50%, transparent 51%), radial-gradient(4px 4px at 230px 190px, #fff 50%, transparent 51%), radial-gradient(5px 5px at 300px 100px, rgba(255,255,255,.9) 50%, transparent 51%); opacity: 1; }

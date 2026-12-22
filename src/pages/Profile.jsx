@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ROLE_LABEL } from '../constants.js'
 import { ThemeSwitch, Avatar } from '../components/ui.jsx'
-import { Camera, Trash2 } from 'lucide-react'
+import { Camera, Trash2, Sparkles } from 'lucide-react'
+import { SKINS, canUseSkins, getSkin, setSkin } from '../skins.js'
 
 export default function Profile() {
   const { me, reloadRefs } = useApp()
@@ -74,6 +75,7 @@ export default function Profile() {
       <div className="card stack">
         <h3 style={{ margin: 0 }}>Оформление</h3>
         <ThemeSwitch />
+        <SkinPicker email={me.email} />
       </div>
       <div className="card stack">
         <h3>Уведомления в Telegram</h3>
@@ -99,6 +101,33 @@ export default function Profile() {
         <button>Сменить</button>
         {msg && <div className={msg.startsWith('Ошибка') ? 'error' : 'ok'}>{msg}</div>}
       </form>
+    </div>
+  )
+}
+
+// Темы оформления: пока видны только владельцу
+function SkinPicker({ email }) {
+  const [ok, setOk] = useState(false)
+  const [cur, setCur] = useState(getSkin()?.id || null)
+  useEffect(() => { canUseSkins(email).then(setOk) }, [email])
+  useEffect(() => {
+    const on = () => setCur(getSkin()?.id || null)
+    window.addEventListener('themechange', on)
+    return () => window.removeEventListener('themechange', on)
+  }, [])
+  if (!ok) return null
+  const pick = (id) => setSkin(cur === id ? null : id)
+  return (
+    <div className="skin-pick">
+      <div className="skin-head"><b>Темы</b><span className="faint small">видны только вам · повторный клик выключает тему</span></div>
+      <div className="skin-grid">
+        {SKINS.map((s) => (
+          <button type="button" key={s.id} className={`skin-tile${cur === s.id ? ' on' : ''}`} onClick={() => pick(s.id)} title={s.label}>
+            <span className="skin-sw" style={{ background: `linear-gradient(135deg, ${s.sw[0]} 0 45%, ${s.sw[1]} 45% 72%, ${s.sw[2]} 72%)` }} />
+            <span className="skin-name">{s.label}{s.anim && <Sparkles size={12} />}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

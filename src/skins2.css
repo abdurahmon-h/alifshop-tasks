@@ -1,0 +1,133 @@
+/* ===== Креативные темы: меняют шрифты, рамки и фактуру, а не только цвета ===== */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Caveat:wght@600;700&family=Press+Start+2P&family=Space+Grotesk:wght@500;700&display=swap');
+
+:root[data-skin] :is(.card, .kpi, .col, .tcard, .sidebar, .hero-card, .btn, .seg, .pill, input, .search) { transition: none; }
+
+/* ---------- Терминал: зелёный люминофор, моноширинный шрифт, строки развёртки ---------- */
+:root.glass[data-skin=terminal] {
+  --bg: #030a04; --card: #04120700; --g-fill: #061208; --g-strong: #061208; --card-hover: #0a1f0d;
+  --line: rgba(57,255,120,.28); --line-strong: rgba(57,255,120,.5); --soft: rgba(57,255,120,.04); --hover: rgba(57,255,120,.08); --active: rgba(57,255,120,.16); --track: rgba(57,255,120,.12);
+  --text: #7dff9e; --text2: #5fe684; --muted: #3fb862; --faint: #2a7d43;
+  --accent: #39ff78; --accent-soft: rgba(57,255,120,.14); --brand: #39ff78; --brand-ink: #021405; --up: #39ff78; --down: #ffb000;
+  --r-s: 0px; --r-l: 0px;
+}
+:root.glass[data-skin=terminal] body { background: #030a04; font-family: 'JetBrains Mono', ui-monospace, monospace !important; text-shadow: 0 0 4px rgba(57,255,120,.45); }
+:root.glass[data-skin=terminal] * { font-family: 'JetBrains Mono', ui-monospace, monospace !important; border-radius: 0 !important; }
+:root[data-skin=terminal] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.55)); }
+:root.glass[data-skin=terminal] :is(.sidebar, .card, .kpi, .col, .tcard, .pop, .dialog, .peek, .hero-card) { background: #051208 !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+:root.glass[data-skin=terminal] h1::before { content: '> '; color: var(--accent); }
+:root.glass[data-skin=terminal] h1::after { content: '_'; animation: blink 1s steps(1) infinite; margin-left: 4px; }
+@keyframes blink { 50% { opacity: 0; } }
+:root.glass[data-skin=terminal] .btn.primary { background: transparent !important; color: var(--accent) !important; border: 1px solid var(--accent) !important; box-shadow: 0 0 10px rgba(57,255,120,.35) !important; }
+:root.glass[data-skin=terminal] .btn.primary::before { content: '['; } :root.glass[data-skin=terminal] .btn.primary::after { content: ']'; }
+:root.glass[data-skin=terminal] .nav a.active { background: var(--accent) !important; color: #021405 !important; text-shadow: none; }
+:root.glass[data-skin=terminal] .nav a.active svg { color: #021405 !important; }
+:root.glass[data-skin=terminal] .hl-cur { stroke: #39ff78; } :root.glass[data-skin=terminal] .pbar > span { background: repeating-linear-gradient(90deg, #39ff78 0 8px, transparent 8px 10px); }
+:root.glass[data-skin=terminal] :is(.pill, .av, .dot) { filter: hue-rotate(0) saturate(.2) brightness(1.1) sepia(1) hue-rotate(70deg) saturate(3); }
+
+/* ---------- Блокнот: бумага в клетку, рукописные заголовки, карточки-стикеры ---------- */
+:root.glass[data-skin=notebook] {
+  --bg: #fbf8f1; --card: #fffef9; --g-fill: #fffef9; --g-strong: #fffef9; --card-hover: #fffbe8;
+  --line: #d9d3c3; --line-strong: #b9b09a; --soft: #f6f1e4; --hover: #f7f0dc; --active: #fff1b8; --track: #ece5d3;
+  --text: #24304a; --text2: #34405a; --muted: #6c7489; --faint: #9aa0ae; --accent: #2f5bd3; --accent-soft: #e3eaff;
+}
+:root.glass[data-skin=notebook] body { background-color: #fbf8f1; background-image: linear-gradient(rgba(70,110,200,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(70,110,200,.13) 1px, transparent 1px); background-size: 24px 24px; }
+:root.glass[data-skin=notebook] :is(h1, h2, h3, .card-head, .hc-label, .col-head, .nav-sec, .who-n) { font-family: 'Caveat', cursive !important; letter-spacing: .2px; }
+:root.glass[data-skin=notebook] h1 { font-size: 44px !important; color: #1d3fa8; }
+:root.glass[data-skin=notebook] :is(.card-head, .hc-label) { font-size: 24px !important; }
+:root.glass[data-skin=notebook] :is(.card, .kpi, .sidebar, .pop, .dialog, .peek) { border: 1.5px solid #3a4560 !important; border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px !important; box-shadow: 3px 4px 0 rgba(36,48,74,.18) !important; }
+:root.glass[data-skin=notebook] .hero-card { background: #fff3a8 !important; border: none !important; border-radius: 2px !important; transform: rotate(-.6deg); box-shadow: 0 14px 22px -10px rgba(0,0,0,.25), 0 2px 0 rgba(0,0,0,.05) !important; }
+:root.glass[data-skin=notebook] .hero-card::before { content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 26px; margin-left: -60px; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.06); transform: rotate(-2deg); }
+:root.glass[data-skin=notebook] .hero-card { position: relative; }
+:root.glass[data-skin=notebook] .tcard { border-radius: 2px !important; border: none !important; box-shadow: 0 8px 14px -8px rgba(0,0,0,.3) !important; }
+:root.glass[data-skin=notebook] .tcard:nth-child(3n+1) { background: #fff6b0 !important; transform: rotate(-.8deg); }
+:root.glass[data-skin=notebook] .tcard:nth-child(3n+2) { background: #ffd9e4 !important; transform: rotate(.6deg); }
+:root.glass[data-skin=notebook] .tcard:nth-child(3n) { background: #d6f0ff !important; transform: rotate(-.3deg); }
+:root.glass[data-skin=notebook] .nav a.active { background: linear-gradient(transparent 55%, #fff07a 55% 90%, transparent 90%) !important; }
+:root.glass[data-skin=notebook] .btn.primary { border: 1.5px solid #24304a !important; box-shadow: 2px 2px 0 #24304a !important; }
+:root.glass[data-skin=notebook] .hl-cur { stroke: #1d3fa8; stroke-width: 3; stroke-dasharray: 2 0; }
+:root.glass[data-skin=notebook] .pbar > span { background: repeating-linear-gradient(-45deg, #2f5bd3 0 6px, #5b80ea 6px 12px); }
+
+/* ---------- Чертёж: синька, белые линии, технический шрифт ---------- */
+:root.glass[data-skin=blueprint] {
+  --bg: #0f3a78; --card: rgba(16,62,128,.6); --g-fill: rgba(16,62,128,.6); --g-strong: #134586; --card-hover: rgba(255,255,255,.06);
+  --line: rgba(255,255,255,.45); --line-strong: rgba(255,255,255,.7); --soft: rgba(255,255,255,.05); --hover: rgba(255,255,255,.08); --active: rgba(255,255,255,.16); --track: rgba(255,255,255,.18);
+  --text: #f4f8ff; --text2: #dce8ff; --muted: #a9c3ec; --faint: #7f9ccc; --accent: #ffffff; --accent-soft: rgba(255,255,255,.14);
+  --brand: #ffffff; --brand-ink: #0f3a78; --up: #9cf7c8; --down: #ffb3a8; --r-s: 0px; --r-l: 0px;
+}
+:root.glass[data-skin=blueprint] body { background-color: #0f3a78; background-image:
+  linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px),
+  linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; }
+:root.glass[data-skin=blueprint] * { font-family: 'JetBrains Mono', ui-monospace, monospace !important; border-radius: 0 !important; }
+:root.glass[data-skin=blueprint] h1 { text-transform: uppercase; letter-spacing: 3px; font-weight: 600 !important; }
+:root.glass[data-skin=blueprint] :is(.sidebar, .card, .kpi, .col, .tcard, .pop, .dialog, .peek, .hero-card) { background: rgba(15,58,120,.55) !important; border: 1px dashed var(--line) !important; box-shadow: none !important; position: relative; }
+:root.glass[data-skin=blueprint] :is(.card, .kpi, .hero-card)::after { content: ''; position: absolute; top: -5px; left: -5px; right: -5px; bottom: -5px; pointer-events: none;
+  background: linear-gradient(#fff,#fff) 0 0/10px 1px no-repeat, linear-gradient(#fff,#fff) 0 0/1px 10px no-repeat, linear-gradient(#fff,#fff) 100% 100%/10px 1px no-repeat, linear-gradient(#fff,#fff) 100% 100%/1px 10px no-repeat; }
+:root.glass[data-skin=blueprint] .btn.primary { background: #fff !important; color: #0f3a78 !important; }
+:root.glass[data-skin=blueprint] .hl-cur { stroke: #fff; } :root.glass[data-skin=blueprint] .pbar > span { background: #fff; }
+:root.glass[data-skin=blueprint] .nav a.active { outline: 1px solid #fff; background: rgba(255,255,255,.1) !important; }
+
+/* ---------- Брутализм: толстые чёрные рамки, жёсткие тени, яркие плашки ---------- */
+:root.glass[data-skin=brutal] {
+  --bg: #fdf3dd; --card: #ffffff; --g-fill: #fff; --g-strong: #fff; --card-hover: #fffdf5;
+  --line: #111; --line-strong: #111; --soft: #fff7e0; --hover: #ffe99a; --active: #ffd23f; --track: #eee;
+  --text: #111; --text2: #111; --muted: #444; --faint: #777; --accent: #111; --accent-soft: #ffe99a; --r-s: 4px; --r-l: 8px;
+}
+:root.glass[data-skin=brutal] body { background: #fdf3dd; font-family: 'Space Grotesk', Inter, sans-serif !important; }
+:root.glass[data-skin=brutal] :is(h1, h2, .card-head, .kpi b, .hc-big) { font-family: 'Space Grotesk', sans-serif !important; font-weight: 700 !important; }
+:root.glass[data-skin=brutal] :is(.sidebar, .card, .kpi, .col, .tcard, .pop, .dialog, .peek, .hero-card, .seg, .search, input) { border: 2.5px solid #111 !important; box-shadow: 5px 5px 0 #111 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.glass[data-skin=brutal] .hero-card { background: #ff90e8 !important; color: #111; }
+:root.glass[data-skin=brutal] .dash-grid > :nth-child(2) .kpi:nth-child(1), :root.glass[data-skin=brutal] .minis > :nth-child(1) { background: #90f0ff !important; }
+:root.glass[data-skin=brutal] .minis > :nth-child(2) { background: #b8ff90 !important; }
+:root.glass[data-skin=brutal] .minis > :nth-child(3) { background: #ffe14d !important; }
+:root.glass[data-skin=brutal] .minis > :nth-child(4) { background: #ffb38a !important; }
+:root.glass[data-skin=brutal] .btn { border: 2px solid #111 !important; box-shadow: 3px 3px 0 #111 !important; font-weight: 700; }
+:root.glass[data-skin=brutal] .btn:active { transform: translate(3px,3px); box-shadow: none !important; }
+:root.glass[data-skin=brutal] .nav a.active { background: #ffe14d !important; border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+:root.glass[data-skin=brutal] .hl-cur { stroke: #111; stroke-width: 3.5; } :root.glass[data-skin=brutal] .pbar { border: 2px solid #111; } :root.glass[data-skin=brutal] .pbar > span { background: #111; }
+:root.glass[data-skin=brutal] .tcard:hover { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 #111 !important; }
+
+/* ---------- Аркада: пиксельный шрифт в заголовках, пиксельные рамки ---------- */
+:root.glass[data-skin=arcade] {
+  --bg: #1a1033; --card: #24174a; --g-fill: #24174a; --g-strong: #2b1c58; --card-hover: #2e1f5e;
+  --line: #4a3a8c; --line-strong: #6a58c0; --soft: #20153f; --hover: #33236a; --active: #3d2a80; --track: #120a26;
+  --text: #fff; --text2: #e8e0ff; --muted: #b0a4e0; --faint: #7a6ab8; --accent: #ffde00; --accent-soft: rgba(255,222,0,.15);
+  --brand: #ffde00; --brand-ink: #1a1033; --up: #00ff9c; --down: #ff3b6b; --r-s: 0px; --r-l: 0px;
+}
+:root.glass[data-skin=arcade] body { background: #1a1033; background-image: radial-gradient(#3a2a70 1.5px, transparent 1.5px); background-size: 16px 16px; }
+:root.glass[data-skin=arcade] :is(h1, .card-head, .hc-label, .nav-sec, .btn.primary) { font-family: 'Press Start 2P', monospace !important; font-size: 13px !important; line-height: 1.6 !important; letter-spacing: 0; }
+:root.glass[data-skin=arcade] h1 { font-size: 20px !important; color: #ffde00; text-shadow: 3px 3px 0 #ff3b6b; }
+:root.glass[data-skin=arcade] .hc-big, :root.glass[data-skin=arcade] .kpi b { font-family: 'Press Start 2P', monospace !important; }
+:root.glass[data-skin=arcade] * { border-radius: 0 !important; }
+:root.glass[data-skin=arcade] :is(.sidebar, .card, .kpi, .col, .tcard, .pop, .dialog, .peek, .hero-card) { border: none !important;
+  box-shadow: 0 -4px 0 0 #6a58c0, 0 4px 0 0 #0d0720, -4px 0 0 0 #6a58c0, 4px 0 0 0 #0d0720, 0 0 0 4px #24174a !important; }
+:root.glass[data-skin=arcade] .hero-card { background: #3b1f7a !important; color: #fff; box-shadow: 0 -4px 0 0 #ff3b6b, 0 4px 0 0 #8a1238, -4px 0 0 0 #ff3b6b, 4px 0 0 0 #8a1238 !important; }
+:root.glass[data-skin=arcade] .btn.primary { box-shadow: 0 4px 0 #b39b00 !important; }
+:root.glass[data-skin=arcade] .nav a.active { background: #ffde00 !important; color: #1a1033 !important; }
+:root.glass[data-skin=arcade] .nav a.active svg { color: #1a1033 !important; }
+:root.glass[data-skin=arcade] .nav a.active::before { content: '▶'; position: absolute; left: -2px; color: #ff3b6b; font-size: 10px; }
+:root.glass[data-skin=arcade] .nav a { position: relative; }
+:root.glass[data-skin=arcade] .hl-cur { stroke: #ffde00; stroke-width: 4; shape-rendering: crispEdges; }
+:root.glass[data-skin=arcade] .pbar > span { background: repeating-linear-gradient(90deg, #00ff9c 0 10px, #0a1f18 10px 12px); }
+
+/* ---------- Самарканд: лазурит, золото, геометрический орнамент ---------- */
+:root.glass[data-skin=samarkand] {
+  --bg: #0c2a4a; --card: rgba(255,251,240,.96); --g-fill: rgba(255,251,240,.96); --g-strong: #fffbf0; --card-hover: #fff6e0;
+  --line: #e6d6ae; --line-strong: #d4bd84; --soft: #faf2dc; --hover: #f6ebcc; --active: #f0dfae; --track: #ece0c0;
+  --text: #13253d; --text2: #1e3352; --muted: #5d6c80; --faint: #95a0ad; --accent: #1a5fa8; --accent-soft: #dceaf8; --brand: #e8b43a; --brand-ink: #2b1e00;
+}
+:root.glass[data-skin=samarkand] body { background-color: #0c2a4a; background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23e8b43a' stroke-opacity='.35' stroke-width='1.2'%3E%3Cpath d='M40 4l10 26 26 10-26 10-10 26-10-26L4 40l26-10z'/%3E%3Cpath d='M40 18l6 16 16 6-16 6-6 16-6-16-16-6 16-6z'/%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='80' cy='0' r='10'/%3E%3Ccircle cx='0' cy='80' r='10'/%3E%3Ccircle cx='80' cy='80' r='10'/%3E%3C/g%3E%3C/svg%3E"),
+  radial-gradient(900px 500px at 50% 0%, #1d5fa0, transparent 70%); background-size: 80px 80px, auto; }
+:root.glass[data-skin=samarkand] :is(h1) { color: #f7e2a6; text-shadow: 0 2px 10px rgba(0,0,0,.35); font-family: Georgia, 'Times New Roman', serif !important; letter-spacing: .5px; }
+:root.glass[data-skin=samarkand] .page-per, :root.glass[data-skin=samarkand] h1 + * { color: #c9d8ec; }
+:root.glass[data-skin=samarkand] :is(.card, .kpi, .sidebar, .col, .pop, .dialog, .peek) { border: 1px solid #d4bd84 !important; box-shadow: 0 0 0 4px rgba(232,180,58,.18), 0 18px 40px rgba(0,0,0,.35) !important; }
+:root.glass[data-skin=samarkand] .hero-card { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M20 2l5 13 13 5-13 5-5 13-5-13L2 20l13-5z' fill='%23ffffff' fill-opacity='.08'/%3E%3C/svg%3E"),
+  linear-gradient(135deg, #1a5fa8, #0f3f7a 60%, #0b2d5a) !important; color: #fff8e6; border: 2px solid #e8b43a !important; }
+:root.glass[data-skin=samarkand] .hero-card :is(.hc-label, .hc-legend, .hc-t, .hc-of) { color: #f7e2a6 !important; }
+:root.glass[data-skin=samarkand] .hl-cur { stroke: #e8b43a; stroke-width: 3; } :root.glass[data-skin=samarkand] .pbar > span { background: linear-gradient(90deg, #e8b43a, #f7d27a); }
+:root.glass[data-skin=samarkand] .card-head, :root.glass[data-skin=samarkand] .card h3 { font-family: Georgia, serif !important; }
+:root.glass[data-skin=samarkand] .nav a.active { background: #1a5fa8 !important; color: #fff !important; } :root.glass[data-skin=samarkand] .nav a.active svg { color: #e8b43a !important; }

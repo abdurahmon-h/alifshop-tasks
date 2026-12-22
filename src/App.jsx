@@ -3,6 +3,7 @@ import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, User
 import { supabase, configured } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
+import { canUseSkins, getSkin, setSkin } from './skins.js'
 import Login from './pages/Login.jsx'
 import NewRequest from './pages/NewRequest.jsx'
 import MyRequests from './pages/MyRequests.jsx'
@@ -60,6 +61,8 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
+  // темы-скины пока только у владельца: у остальных сбрасываем сохранённую тему
+  useEffect(() => { if (me && getSkin()) canUseSkins(me.email).then((ok) => !ok && setSkin(null)) }, [me])
   const toggleSidebar = useCallback(() => setCollapsed((c) => (localStorage.setItem('sidebar', c ? 'open' : 'collapsed'), !c)), [])
   useEffect(() => {
     // «[» — скрыть или показать боковую панель, как в Linear

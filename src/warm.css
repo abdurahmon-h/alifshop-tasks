@@ -276,3 +276,14 @@
 .dash-grid.top { align-items: stretch; }
 .rank-wrap { margin-bottom: 16px; } .rank-wrap > .card { margin: 0; }
 .rank-wrap .podium { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+/* выбор темы-скина в профиле */
+.skin-pick { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.skin-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.skin-tile { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.skin-tile:hover { border-color: var(--line-strong); }
+.skin-tile.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.skin-sw { display: block; height: 54px; border-radius: 6px; }
+.skin-name { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; padding: 0 2px 2px; }
+.skin-name svg { color: var(--muted); }
