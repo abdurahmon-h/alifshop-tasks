@@ -236,3 +236,4 @@
 .glass .role-sel.r-executor { background-color: color-mix(in srgb, var(--t-blue) 11%, transparent); color: var(--t-blue); }
 .glass .role-sel.r-requester { background-color: color-mix(in srgb, var(--t-violet) 11%, transparent); color: var(--t-violet); }
 .glass[data-theme=dark] .role-sel.r-manager { color: var(--brand); }
+.pop.floating { z-index: 1000; }

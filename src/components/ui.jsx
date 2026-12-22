@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X, Search, Check, Sun, Moon, Monitor } from 'lucide-react'
 import { getThemePref, setThemePref, resolvedTheme } from '../theme.js'
 import { useApp } from '../store.js'
@@ -17,15 +18,36 @@ export function Avatar({ id, name, lg, xl }) {
   )
 }
 
-// Всплывающее меню: закрывается по клику вне и по Esc
+// Всплывающее меню: рисуется поверх страницы (не обрезается таблицами), закрывается по клику вне и по Esc
 export function Popover({ trigger, children, right, open: ctrlOpen, onOpenChange, disabled }) {
   const [own, setOwn] = useState(false)
   const open = ctrlOpen ?? own
   const setOpen = (v) => (onOpenChange ? onOpenChange(v) : setOwn(v))
   const ref = useRef(null)
+  const popRef = useRef(null)
+  const [pos, setPos] = useState(null)
+  useLayoutEffect(() => {
+    if (!open) return setPos(null)
+    const place = () => {
+      const r = ref.current?.getBoundingClientRect()
+      if (!r) return
+      const pw = popRef.current?.offsetWidth || 240, ph = popRef.current?.offsetHeight || 200
+      const vw = window.innerWidth, vh = window.innerHeight
+      let left = right ? r.right - pw : r.left
+      left = Math.max(8, Math.min(left, vw - pw - 8))
+      let top = r.bottom + 4
+      if (top + ph > vh - 8 && r.top - ph - 4 > 8) top = r.top - ph - 4
+      setPos({ left, top })
+    }
+    place()
+    const id = requestAnimationFrame(place)
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => { cancelAnimationFrame(id); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
+  }, [open, right])
   useEffect(() => {
     if (!open) return
-    const off = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
+    const off = (e) => ref.current && !ref.current.contains(e.target) && !popRef.current?.contains(e.target) && setOpen(false)
     const esc = (e) => e.key === 'Escape' && (e.stopPropagation(), setOpen(false))
     document.addEventListener('mousedown', off)
     document.addEventListener('keydown', esc, true)
@@ -37,7 +59,12 @@ export function Popover({ trigger, children, right, open: ctrlOpen, onOpenChange
   return (
     <span className="pop-wrap" ref={ref}>
       <span onClick={() => !disabled && setOpen(!open)} style={{ display: 'contents' }}>{trigger}</span>
-      {open && <div className={`pop${right ? ' right' : ''}`}>{typeof children === 'function' ? children(() => setOpen(false)) : children}</div>}
+      {open && createPortal(
+        <div ref={popRef} className="pop floating" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()} style={{ position: 'fixed', left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}>
+          {typeof children === 'function' ? children(() => setOpen(false)) : children}
+        </div>,
+        document.body,
+      )}
     </span>
   )
 }
