@@ -135,7 +135,8 @@ export default function Home() {
       for (const a of t.task_assignees || []) {
         if (c >= from && c < to) {
           const r = row(a.user_id); r.closed++; r.products += productsOf(t, data.products, cur.productTypeIds)
-          if (t.assigned_at || t.created_at) r.hours.push((c - new Date(t.assigned_at || t.created_at)) / 36e5)
+          const hrs = (c - new Date(t.assigned_at || t.created_at)) / 36e5
+          if (hrs >= 0 && hrs <= 90 * 24) r.hours.push(hrs)
         }
         if (c >= wk) row(a.user_id).week++
         else if (c >= lastWk) row(a.user_id).lastWeek++

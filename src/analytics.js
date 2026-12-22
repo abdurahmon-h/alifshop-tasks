@@ -72,7 +72,7 @@ export function summarize({ tasks, products }, types, from, to) {
   const newPartners = [...first.values()].filter((x) => x.d >= from && x.d < to)
   const onboarded = done.filter((t) => partnerTypeIds.has(t.type_id)).length
   const served = new Set(done.map((t) => normPartner(t.partner)).filter(Boolean)).size
-  const durations = done.filter((t) => t.closed_at && (t.assigned_at || t.created_at) && !t.legacy).map((t) => (new Date(t.closed_at) - new Date(t.assigned_at || t.created_at)) / 36e5)
+  const durations = done.filter((t) => t.closed_at && (t.assigned_at || t.created_at) && !t.legacy).map((t) => (new Date(t.closed_at) - new Date(t.assigned_at || t.created_at)) / 36e5).filter((h) => h >= 0 && h <= 90 * 24) // задачи из старой таблицы с датой создания годичной давности искажают среднее
   const withDue = done.filter((t) => t.due_date && t.closed_at)
   const onTime = withDue.filter((t) => new Date(t.closed_at) <= new Date(t.due_date + 'T23:59:59'))
   return {
