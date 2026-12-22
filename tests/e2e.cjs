@@ -63,7 +63,7 @@ async function pickPerson(p, scope, name) {
     await r.goto(BASE + '#new'); await wait(r)
     await r.click('.chip-btn:has-text("Контент")')
     await r.click('.type-opt:has-text("Добавление товаров")')
-    await r.fill('input[list=partners]', 'JYSK')
+    await r.fill('input[placeholder="Например, JYSK"]', 'JYSK'); await r.keyboard.press('Escape')
     await r.locator('label.field:has-text("Категория товара") input').fill('Мебель')
     await r.locator('label.field:has-text("Количество моделей") input').fill('3')
     await r.click('.btn.ghost:has-text("Товар")')
