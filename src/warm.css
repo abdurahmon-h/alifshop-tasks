@@ -222,3 +222,7 @@
 .dash-grid > .card, .minis > .card, .stack-col > .card { margin: 0; }
 .dash-grid:first-of-type { align-items: stretch; }
 .minis { align-content: stretch; }
+/* верхняя панель липкая: фон нужен, чтобы содержимое не просвечивало при прокрутке */
+.glass .header { background: rgba(247,243,234,.88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 0; margin: 0; padding-top: 10px; padding-bottom: 10px; z-index: 30; }
+.glass[data-theme=dark] .header { background: rgba(18,17,16,.88); }
+@media (max-width: 820px) { .glass .topbar { background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); } .glass[data-theme=dark] .topbar { background: rgba(27,26,24,.92); } }
