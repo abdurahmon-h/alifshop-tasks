@@ -222,7 +222,7 @@ export default function Home() {
 
           <div className="dash-grid">
             <section className="card">
-              <div className="card-head"><h3>Кто сколько сделал</h3><a onClick={() => go('motivation')}>Рейтинг →</a></div>
+              <div className="card-head"><h3>Кто сколько сделал</h3><a onClick={() => go('motivation')}>KPI и награды →</a></div>
               {v.rows.length ? (
                 <table className="tbl lb">
                   <thead><tr><th>Сотрудник</th><th className="r">Закрыто</th><th className="r hide-mobile">Товаров</th><th className="r hide-mobile">Ср. время</th><th style={{ width: '24%' }}>План месяца</th><th className="r hide-mobile">Неделя</th></tr></thead>

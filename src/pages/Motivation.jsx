@@ -73,7 +73,7 @@ export default function Motivation() {
   return (
     <div className="page mot">
       <div className="page-head">
-        <h1>Рейтинг и награды <span className="page-per">{MONTHS[month.getMonth()]} {month.getFullYear()}</span></h1>
+        <h1>KPI и награды <span className="page-per">{MONTHS[month.getMonth()]} {month.getFullYear()}</span></h1>
         <div className="row" style={{ gap: 6 }}>
           <button className="btn icon sm" title="Прошлый месяц" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft size={16} /></button>
           <button className={`btn sm${isCurrent ? ' on' : ''}`} onClick={() => setMonth(monthStart())}>Этот месяц</button>
