@@ -110,3 +110,20 @@
 :root[data-skin=saga] .hl-cur { stroke-dasharray: 2000; animation: draw 1.6s ease-out both .3s; }
 :root[data-skin=saga] :is(.tcard, .kpi):hover { transform: translateY(-3px); transition: transform .2s; box-shadow: 0 0 0 1px rgba(255,80,80,.5), 0 0 24px rgba(255,60,60,.25) !important; }
 @media (prefers-reduced-motion: reduce) { :root[data-skin=saga] body::before, :root[data-skin=saga] body::after { animation: none !important; } }
+
+/* Звёздная сага: заметное движение звёзд — три слоя с параллаксом, мерцающие яркие звёзды и метеоры */
+:root[data-skin=saga] body::before { inset: 0; transform: none; opacity: 1;
+  background-image: radial-gradient(2px 2px at 165px 77px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 202px 24px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 37px 274px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 48px 187px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 298px 29px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 259px 109px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 19px 44px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2px 2px at 222px 214px, rgba(255,255,255,.55) 50%, transparent 51%), radial-gradient(2.5px 2.5px at 35px 123px, rgba(255,255,255,.85) 50%, transparent 51%), radial-gradient(2.5px 2.5px at 46px 282px, rgba(255,255,255,.85) 50%, transparent 51%), radial-gradient(2.5px 2.5px at 217px 30px, rgba(255,255,255,.85) 50%, transparent 51%), radial-gradient(2.5px 2.5px at 423px 289px, rgba(255,255,255,.85) 50%, transparent 51%), radial-gradient(2.5px 2.5px at 63px 114px, rgba(255,255,255,.85) 50%, transparent 51%), radial-gradient(2.5px 2.5px at 322px 321px, rgba(255,255,255,.85) 50%, transparent 51%), radial-gradient(3.5px 3.5px at 596px 63px, #fff 50%, transparent 51%), radial-gradient(3.5px 3.5px at 590px 599px, #fff 50%, transparent 51%), radial-gradient(3.5px 3.5px at 406px 50px, #fff 50%, transparent 51%), radial-gradient(3.5px 3.5px at 226px 47px, #fff 50%, transparent 51%);
+  background-size: 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 300px 300px, 450px 450px, 450px 450px, 450px 450px, 450px 450px, 450px 450px, 450px 450px, 600px 600px, 600px 600px, 600px 600px, 600px 600px;
+  animation: saga-par 30s linear infinite; }
+@keyframes saga-par { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: -300px 0, -300px 0, -300px 0, -300px 0, -300px 0, -300px 0, -300px 0, -300px 0, -900px 0, -900px 0, -900px 0, -900px 0, -900px 0, -900px 0, -1800px 0, -1800px 0, -1800px 0, -1800px 0; } }
+:root[data-skin=saga] .layout::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background-image:
+    radial-gradient(3px 3px at 12% 20%, #fff 40%, transparent 60%), radial-gradient(3px 3px at 64% 12%, #ffd6d6 40%, transparent 60%),
+    radial-gradient(3px 3px at 86% 46%, #d6e8ff 40%, transparent 60%), radial-gradient(3px 3px at 38% 70%, #fff 40%, transparent 60%), radial-gradient(3px 3px at 74% 88%, #fff 40%, transparent 60%);
+  filter: drop-shadow(0 0 4px #fff); animation: saga-tw 2.2s ease-in-out infinite alternate; }
+@keyframes saga-tw { from { opacity: .15; } to { opacity: 1; } }
+:root[data-skin=saga] .layout::after { content: ''; position: fixed; top: 14%; left: 82%; width: 180px; height: 2px; pointer-events: none; z-index: -1; border-radius: 2px;
+  background: linear-gradient(90deg, #fff, rgba(255,255,255,0)); filter: drop-shadow(0 0 6px #cfe0ff); transform: rotate(-28deg); opacity: 0; animation: saga-met 5s ease-in infinite 1.5s; }
+@keyframes saga-met { 0% { opacity: 0; transform: rotate(-28deg) translateX(0); } 3% { opacity: 1; } 16% { opacity: 0; transform: rotate(-28deg) translateX(-700px); } 100% { opacity: 0; transform: rotate(-28deg) translateX(-700px); } }
+@media (prefers-reduced-motion: reduce) { :root[data-skin=saga] .layout::before, :root[data-skin=saga] .layout::after { animation: none !important; } }
