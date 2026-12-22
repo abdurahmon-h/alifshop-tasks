@@ -22,7 +22,6 @@ import ClockWarning from './components/ClockWarning.jsx'
 import Bell from './components/Bell.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover, TypeMark } from './components/ui.jsx'
-import shops from './shops.json'
 
 const STAFF = ['manager', 'executor']
 const PAGES = [
@@ -285,11 +284,6 @@ export default function App() {
         </nav>
       </div>
 
-      <datalist id="partners">
-        {shops.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
       {openTaskId && (
         <TaskPanel
           id={openTaskId}

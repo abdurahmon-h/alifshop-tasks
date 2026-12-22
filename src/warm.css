@@ -126,7 +126,7 @@
 .glass[data-theme=dark] .hc-t, .glass[data-theme=dark] .hc-split b small { color: #c8b37a; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .hl-wrap { position: relative; margin-top: 10px; }
-.hl { width: 100%; height: 150px; display: block; overflow: visible; }
+.hl-svg { width: 100%; height: 150px; display: block; overflow: visible; }
 .hl-cur { fill: none; stroke: #2f2600; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .hl-prev { fill: none; stroke: rgba(80,60,0,.4); stroke-width: 2; stroke-dasharray: 5 5; }
 .hl-x { stroke: rgba(80,60,0,.25); stroke-width: 1; }
@@ -209,7 +209,7 @@
   .hc-split.three { grid-template-columns: 1fr 1fr 1fr; }
   .hc-split.three > div:nth-child(3) { border-left: 1px solid rgba(120,90,0,.14); padding-left: 14px; }
   .mini b { font-size: 24px; }
-  .hl { height: 110px; }
+  .hl-svg { height: 110px; }
   .podium { gap: 8px; }
   .goals-grid { grid-template-columns: 1fr 1fr; } .goals-grid > b { grid-column: span 2; }
   .gp-head, .gp-row { grid-template-columns: 1fr 70px 70px; }
@@ -254,3 +254,4 @@
 .notif-at { font-size: 11.5px; color: var(--faint); }
 .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: none; margin-top: 6px; }
 .notif-empty { padding: 18px 14px 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+.pop.combo .pop-item { font-size: 13.5px; padding: 7px 10px; } .pop.combo { padding: 4px; }

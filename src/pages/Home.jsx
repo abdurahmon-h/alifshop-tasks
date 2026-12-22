@@ -66,7 +66,7 @@ function Line({ cur, prev, labels, h = 150 }) {
   return (
     <div className="hl-wrap" onMouseLeave={() => setHover(null)}
       onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1))))) }}>
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="hl" aria-label="Закрыто задач по дням">
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="hl-svg" aria-label="Закрыто задач по дням">
         <path d={path(prev)} className="hl-prev" vectorEffect="non-scaling-stroke" />
         <path d={path(cur)} className="hl-cur" vectorEffect="non-scaling-stroke" />
         {hover != null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} className="hl-x" vectorEffect="non-scaling-stroke" />}

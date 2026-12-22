@@ -6,7 +6,8 @@ import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIc
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
-import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark } from './ui.jsx'
+import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark, PartnerInput } from './ui.jsx'
+import shops from '../shops.json'
 import { CONTENT_GROUPS } from '../pages/NewRequest.jsx'
 
 const HISTORY = {
@@ -390,7 +391,7 @@ export default function TaskPanel({ id, onClose }) {
           <input type="date" value={form.due_date || ''} disabled={!canEdit} onChange={(e) => save({ due_date: e.target.value || null })} />
         </Prop>
         <Prop icon={Store} name="Партнёр" editable={canEdit}>
-          <input value={form.partner || ''} disabled={!canEdit} onChange={setField('partner')} onBlur={blurSave('partner', (v) => v?.trim() || null)} list="partners" placeholder="Пусто" />
+          <PartnerInput shops={shops} value={form.partner || ''} disabled={!canEdit} onChange={setField('partner')} onBlur={blurSave('partner', (v) => v?.trim() || null)} placeholder="Пусто" />
         </Prop>
         {(isCase || task.order_no) && (
           <Prop icon={Receipt} name="Номер заказа" editable={canEdit}>

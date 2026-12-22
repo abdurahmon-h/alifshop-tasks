@@ -220,3 +220,65 @@ export function PersonLink({ id, children, className = '' }) {
 export function TypeMark({ t }) {
   return <span className={`tdot c-${typeColor(t)}`} title={t?.name || ''} />
 }
+
+// Поле партнёра с подсказками из списка магазинов: своё оформление вместо системного списка браузера
+export function PartnerInput({ shops, ...props }) {
+  const ref = useRef(null)
+  const listRef = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [hl, setHl] = useState(0)
+  const [pos, setPos] = useState(null)
+  const q = String(props.value || '').trim().toLowerCase()
+  const items = (q ? shops.filter((s) => s.toLowerCase().includes(q) && s.toLowerCase() !== q) : shops).slice(0, 60)
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = () => {
+      const r = ref.current?.getBoundingClientRect()
+      if (!r) return
+      const below = window.innerHeight - r.bottom - 12
+      const up = below < 200 && r.top > below
+      setPos({ left: r.left, width: r.width, top: up ? undefined : r.bottom + 4, bottom: up ? window.innerHeight - r.top + 4 : undefined, maxHeight: Math.min(300, up ? r.top - 12 : below) })
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
+  }, [open])
+  useEffect(() => setHl(0), [q])
+  const choose = (s) => {
+    const input = ref.current
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, s)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    setOpen(false)
+    setTimeout(() => input.blur(), 0)
+  }
+  const onKeyDown = (e) => {
+    if (open && items.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setHl((h) => Math.min(items.length - 1, h + 1)); return }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setHl((h) => Math.max(0, h - 1)); return }
+      if (e.key === 'Enter') { e.preventDefault(); choose(items[hl]); return }
+    }
+    if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); return }
+    props.onKeyDown?.(e)
+  }
+  useEffect(() => { listRef.current?.children[hl]?.scrollIntoView({ block: 'nearest' }) }, [hl])
+  return (
+    <>
+      <input {...props} ref={ref} autoComplete="off" onKeyDown={onKeyDown}
+        onFocus={(e) => (setOpen(true), props.onFocus?.(e))}
+        onChange={(e) => (setOpen(true), props.onChange?.(e))}
+        onBlur={(e) => { if (listRef.current?.contains(e.relatedTarget)) return; setOpen(false); props.onBlur?.(e) }} />
+      {open && !props.disabled && items.length > 0 && pos && createPortal(
+        <div ref={listRef} className="pop floating combo" style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, maxWidth: 'none', maxHeight: pos.maxHeight }}
+          onMouseDown={(e) => e.preventDefault()}>
+          {items.map((s, i) => (
+            <button type="button" key={s} tabIndex={-1} className={`pop-item${i === hl ? ' hl' : ''}`} onMouseEnter={() => setHl(i)} onClick={() => choose(s)}>
+              <span className="grow">{s}</span>
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
