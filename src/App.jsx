@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText } from 'lucide-react'
 import { supabase, configured } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -16,6 +16,7 @@ import Home from './pages/Home.jsx'
 import Cases from './pages/Cases.jsx'
 import Bin from './pages/Bin.jsx'
 import Person from './pages/Person.jsx'
+import WeeklyReport from './pages/WeeklyReport.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
@@ -26,6 +27,7 @@ const PAGES = [
   { id: 'home', label: 'Главная', icon: HomeIcon, roles: STAFF, sec: 'Работа' },
   { id: 'tasks', label: 'Доска задач', icon: LayoutGrid, roles: STAFF, sec: 'Работа' },
   { id: 'board', label: 'Мои задачи', icon: SquareCheckBig, roles: STAFF, sec: 'Работа' },
+  { id: 'report', label: 'Недельный отчёт', icon: FileText, roles: STAFF, sec: 'Работа' },
   { id: 'queue', label: 'Очередь', icon: Inbox, roles: STAFF, sec: 'Работа' },
   { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
@@ -248,6 +250,7 @@ export default function App() {
           {current.id === 'cases' && <Cases />}
           {current.id === 'bin' && <Bin />}
           {current.id === 'person' && <Person id={route[1]} />}
+          {current.id === 'report' && <WeeklyReport route={route} />}
           {current.id === 'reports' && <Reports />}
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}

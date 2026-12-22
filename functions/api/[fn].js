@@ -5,8 +5,9 @@ import adminUsers from '../../netlify/functions/admin-users.mjs'
 import notify from '../../netlify/functions/notify.mjs'
 import telegram from '../../netlify/functions/telegram.mjs'
 import telegramSetup from '../../netlify/functions/telegram-setup.mjs'
+import weeklyReport from '../../netlify/functions/weekly-report.mjs'
 
-const HANDLERS = { 'admin-users': adminUsers, notify, telegram, 'telegram-setup': telegramSetup }
+const HANDLERS = { 'admin-users': adminUsers, notify, telegram, 'telegram-setup': telegramSetup, 'weekly-report': weeklyReport }
 
 export async function onRequest({ request, params, env }) {
   // на всякий случай переносим переменные окружения в process.env

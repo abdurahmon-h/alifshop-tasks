@@ -8,7 +8,7 @@ export default safe(async (req) => {
   const r = await tg('setWebhook', {
     url: `${site}/api/telegram`,
     secret_token: webhookSecret(),
-    allowed_updates: ['message'],
+    allowed_updates: ['message', 'callback_query'],
   })
   return r.ok ? json({ ok: true }) : json({ error: r.description || 'Telegram отказал' }, 400)
 })

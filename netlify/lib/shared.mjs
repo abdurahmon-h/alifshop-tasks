@@ -42,7 +42,7 @@ export async function currentProfile(req) {
 export async function tg(method, payload) {
   const token = process.env.TELEGRAM_BOT_TOKEN
   if (!token) return { ok: false, description: 'TELEGRAM_BOT_TOKEN не задан' }
-  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+  const res = await fetch(`${process.env.TELEGRAM_API_BASE || 'https://api.telegram.org'}/bot${token}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

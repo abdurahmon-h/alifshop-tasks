@@ -1,9 +1,28 @@
 import { admin, json, tg, webhookSecret, safe } from '../lib/shared.mjs'
+import { submitReport } from './weekly-report.mjs'
 
 // Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
 export default safe(async (req) => {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== webhookSecret() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'forbidden' }, 403)
   const update = await req.json().catch(() => ({}))
+  // Кнопка «Отправить руководителю» под пятничным отчётом
+  const cb = update.callback_query
+  if (cb?.data?.startsWith('wr:')) {
+    const week = cb.data.slice(3)
+    const { data: me } = await admin.from('profiles').select('*').eq('telegram_chat_id', cb.message?.chat?.id ?? cb.from.id).eq('active', true).maybeSingle()
+    if (!me) {
+      await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Этот чат не привязан к сотруднику', show_alert: true })
+      return json({ ok: true })
+    }
+    const r = await submitReport(me, week, new URL(req.url).origin)
+    await tg('answerCallbackQuery', { callback_query_id: cb.id, text: r.sent ? 'Отчёт отправлен руководителю' : 'Отчёт сохранён. У руководителя не подключён Telegram, он увидит его на сайте.', show_alert: !r.sent })
+    if (cb.message) await tg('editMessageReplyMarkup', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [[{ text: '✅ Отправлено руководителю', callback_data: 'noop' }]] } })
+    return json({ ok: true })
+  }
+  if (cb) {
+    await tg('answerCallbackQuery', { callback_query_id: cb.id })
+    return json({ ok: true })
+  }
   const msg = update.message
   if (!msg?.text) return json({ ok: true })
   const chatId = msg.chat.id

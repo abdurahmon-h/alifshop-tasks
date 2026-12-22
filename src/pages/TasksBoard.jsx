@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, LayoutGrid, Table2, Users, PieChart, SlidersHorizontal } from 'lucide-react'
+import { Plus, LayoutGrid, Table2, Users, PieChart, SlidersHorizontal, FileText } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUSES, STATUS_VIEW, PRIORITIES, PRIORITY_LABEL, PRIORITY_ORDER, PRIORITY_COLOR, fmtShort, typeIcon, typeColor, statusKey, isOverdue, TYPE_GROUPS } from '../constants.js'
@@ -7,6 +7,7 @@ import { changeStatus } from '../statusChange.js'
 import TaskCard, { commentCount, checklistDone } from '../components/TaskCard.jsx'
 import ReasonDialog from '../components/ReasonDialog.jsx'
 import { Avatar, SearchBox, Empty, PersonLink } from '../components/ui.jsx'
+import { weekBounds, weekKey } from '../lib/weekly.js'
 
 const GROUPS = [
   { id: 'status', label: 'Статус' },
@@ -20,7 +21,7 @@ const LAYOUT_ICON = { board: LayoutGrid, table: Table2, people: Users, charts: P
 // Доска задач с видами, как в Notion. mine — «Мои задачи»
 export default function TasksBoard({ mine }) {
   const app = useApp()
-  const { me, version, teams, members, profiles, types, refresh, toast, newTask } = app
+  const { me, version, teams, members, profiles, types, refresh, toast, newTask, go } = app
   const isManager = me.role === 'manager'
   const key = mine ? 'mine' : 'all'
 
@@ -155,7 +156,10 @@ export default function TasksBoard({ mine }) {
     <div className="page">
       <div className="page-head">
         <h1>{mine ? '✅ Мои задачи' : '📋 Доска задач'}</h1>
-        <button className="btn primary hide-mobile" onClick={() => newTask(mine ? { assignees: [me.id] } : {})}><Plus size={16} /> Новая задача</button>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn hide-mobile" onClick={() => go(mine ? 'report' : 'report/' + weekKey(weekBounds().from) + '/team')}><FileText size={16} /> Отчёт за неделю</button>
+          <button className="btn primary hide-mobile" onClick={() => newTask(mine ? { assignees: [me.id] } : {})}><Plus size={16} /> Новая задача</button>
+        </div>
       </div>
       <p className="page-sub">{mine ? 'Всё, что назначено вам. Перетащите карточку, чтобы сменить статус.' : 'Все задачи команды Alif Shop. Перетаскивайте карточки между колонками.'}</p>
 
