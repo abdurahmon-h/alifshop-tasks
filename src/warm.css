@@ -274,3 +274,5 @@
 .kudo-empty svg { color: var(--t-pink); flex: none; }
 .glass .badge-card.badge-card, .glass[data-theme=dark] .badge-card.badge-card { color: var(--text); }
 .dash-grid.top { align-items: stretch; }
+.rank-wrap { margin-bottom: 16px; } .rank-wrap > .card { margin: 0; }
+.rank-wrap .podium { max-width: 760px; margin-left: auto; margin-right: auto; }

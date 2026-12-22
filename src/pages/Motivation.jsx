@@ -146,20 +146,33 @@ export default function Motivation() {
               ) })}</div>
               {v.prevLeader && <p className="muted small" style={{ margin: '12px 0 0' }}>Сотрудник прошлого месяца: <PersonLink id={v.prevLeader.id} />, {num(v.prevLeader.points)} очков.</p>}
             </section>
-            <section className="card kudos-card">
-              <div className="card-head"><h3>Спасибо</h3><button className="btn sm primary" onClick={() => setAskKudos(true)}><Heart size={14} /> Сказать спасибо</button></div>
-              {kudos.map((k) => (
-                <div key={k.id} className="kudo">
-                  <Avatar id={k.from_id} />
-                  <div><b>{profiles.find((p) => p.id === k.from_id)?.full_name.split(' ')[0]}</b> → <b>{profiles.find((p) => p.id === k.to_id)?.full_name.split(' ')[0]}</b>: {k.text}
-                    <div className="faint small">{new Date(k.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</div></div>
-                </div>
-              ))}
-              {!kudos.length && <div className="kudo-empty"><Heart size={22} /><span>Поблагодарите коллегу за помощь: это видит вся команда, а коллега получит уведомление.</span></div>}
-            </section>
+            <div className="stack-col">
+              <section className="card kudos-card">
+                <div className="card-head"><h3>Спасибо</h3><button className="btn sm primary" onClick={() => setAskKudos(true)}><Heart size={14} /> Сказать спасибо</button></div>
+                {kudos.map((k) => (
+                  <div key={k.id} className="kudo">
+                    <Avatar id={k.from_id} />
+                    <div><b>{profiles.find((p) => p.id === k.from_id)?.full_name.split(' ')[0]}</b> → <b>{profiles.find((p) => p.id === k.to_id)?.full_name.split(' ')[0]}</b>: {k.text}
+                      <div className="faint small">{new Date(k.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</div></div>
+                  </div>
+                ))}
+                {!kudos.length && <div className="kudo-empty"><Heart size={22} /><span>Поблагодарите коллегу за помощь: это видит вся команда, а коллега получит уведомление.</span></div>}
+              </section>
+                <section className="card">
+                  <div className="card-head"><h3>Цель недели</h3><span className="muted small">до пятницы</span></div>
+                  <div style={{ fontWeight: 600 }}>Очередь к нулю</div>
+                  <div className="muted small" style={{ margin: '2px 0 12px' }}>Разобрать все заявки из очереди: назначить ответственных и взять в работу.</div>
+                  <div className="kv"><span className="muted">Разобрано за неделю</span><b>{v.taken} из {v.taken + v.queue}</b></div>
+                  <div className="pbar thick"><span style={{ width: `${pct(v.taken, v.taken + v.queue)}%` }} /></div>
+                </section>
+                <section className="card">
+                  <div className="card-head"><h3>Как считаются очки</h3></div>
+                  <div className="rules">{RULES.map((r) => <div key={r.id}><span>{r.label}</span><b className={r.pts < 0 ? 'error-text' : 'ok-text'}>{r.pts > 0 ? '+' : '−'}{Math.abs(r.pts)}</b></div>)}</div>
+                </section>
+            </div>
           </div>
 
-          <div className="dash-grid">
+          <div className="rank-wrap">
             <section className="card">
               <div className="card-head"><h3>Рейтинг за {MONTHS[month.getMonth()]}</h3><span className="muted small">по очкам</span></div>
               {v.rows.length >= 3 && v.rows[0].points > 0 && (
@@ -192,19 +205,6 @@ export default function Motivation() {
                 })}</tbody>
               </table>
             </section>
-            <div className="stack-col">
-              <section className="card">
-                <div className="card-head"><h3>Цель недели</h3><span className="muted small">до пятницы</span></div>
-                <div style={{ fontWeight: 600 }}>Очередь к нулю</div>
-                <div className="muted small" style={{ margin: '2px 0 12px' }}>Разобрать все заявки из очереди: назначить ответственных и взять в работу.</div>
-                <div className="kv"><span className="muted">Разобрано за неделю</span><b>{v.taken} из {v.taken + v.queue}</b></div>
-                <div className="pbar thick"><span style={{ width: `${pct(v.taken, v.taken + v.queue)}%` }} /></div>
-              </section>
-              <section className="card">
-                <div className="card-head"><h3>Как считаются очки</h3></div>
-                <div className="rules">{RULES.map((r) => <div key={r.id}><span>{r.label}</span><b className={r.pts < 0 ? 'error-text' : 'ok-text'}>{r.pts > 0 ? '+' : '−'}{Math.abs(r.pts)}</b></div>)}</div>
-              </section>
-            </div>
           </div>
 
         </>
