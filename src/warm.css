@@ -255,3 +255,22 @@
 .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: none; margin-top: 6px; }
 .notif-empty { padding: 18px 14px 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
 .pop.combo .pop-item { font-size: 13.5px; padding: 7px 10px; } .pop.combo { padding: 4px; }
+/* награды и спасибо — заметнее */
+.badges { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.badge-card { align-items: flex-start; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); --bc: var(--faint); }
+.badge-card.c-yellow { --bc: #e0a100; } .badge-card.c-blue { --bc: var(--t-blue); } .badge-card.c-green { --bc: var(--t-green); } .badge-card.c-orange { --bc: var(--t-orange); }
+.badge-card.c-purple { --bc: var(--t-violet); } .badge-card.c-red { --bc: var(--t-red); } .badge-card.c-pink { --bc: var(--t-pink); }
+.glass .badge-card { background: color-mix(in srgb, var(--bc) 5%, var(--card)); color: var(--text); }
+.badge-card .bi { width: 42px; height: 42px; border-radius: 12px; background: color-mix(in srgb, var(--bc) 14%, transparent); color: var(--bc); }
+.badge-card.got { border-color: color-mix(in srgb, var(--bc) 45%, transparent); background: color-mix(in srgb, var(--bc) 12%, var(--card)); }
+.badge-card.got .bi { background: var(--bc); color: #fff; }
+.badge-card .bt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.badge-card .bt > span:not(.bdone):not(.bprog) { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.badge-card .pbar { margin-top: 6px; height: 5px; } .badge-card .pbar > span { background: var(--bc); }
+.bprog { font-size: 11.5px; color: var(--faint); }
+.bdone { font-size: 12px; font-weight: 600; color: var(--bc); margin-top: 4px; }
+.glass .kudos-card { background: linear-gradient(160deg, color-mix(in srgb, var(--t-pink) 9%, var(--card)), var(--card) 60%); }
+.kudo-empty { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--t-pink) 40%, transparent); color: var(--muted); font-size: 13px; }
+.kudo-empty svg { color: var(--t-pink); flex: none; }
+.glass .badge-card.badge-card, .glass[data-theme=dark] .badge-card.badge-card { color: var(--text); }
+.dash-grid.top { align-items: stretch; }

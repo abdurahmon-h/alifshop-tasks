@@ -69,7 +69,7 @@ export default function Motivation() {
   return (
     <div className="page mot">
       <div className="page-head">
-        <h1>Мотивация <span className="page-per">{MONTHS[month.getMonth()]} {month.getFullYear()}</span></h1>
+        <h1>Рейтинг и награды <span className="page-per">{MONTHS[month.getMonth()]} {month.getFullYear()}</span></h1>
         <div className="row" style={{ gap: 6 }}>
           <button className="btn icon sm" title="Прошлый месяц" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft size={16} /></button>
           <button className={`btn sm${isCurrent ? ' on' : ''}`} onClick={() => setMonth(monthStart())}>Этот месяц</button>
@@ -79,7 +79,7 @@ export default function Motivation() {
       </div>
       {!v ? <div className="card muted">Считаю очки…</div> : (
         <>
-          <div className="dash-grid">
+          <div className="dash-grid top">
             <section className="card hero-card">
               <div className="hc-label">План команды на {MONTHS[month.getMonth()]}</div>
               <div className="hc-row">
@@ -126,6 +126,36 @@ export default function Motivation() {
                   </div>
                 </>
               ) : <p className="muted">Рейтинг считается для исполнителей и руководителей.</p>}
+            </section>
+          </div>
+
+          <div className="dash-grid">
+            <section className="card awards">
+              <div className="card-head"><h3>Мои награды</h3><span className="muted small">получено {v.mine.got.size} из {BADGES.length}</span></div>
+              <div className="badges">{BADGES.map((b) => { const I = ICONS[b.icon]; const has = v.mine.got.has(b.id); const pr = v.mine.progress[b.id]; return (
+                <div key={b.id} className={`badge-card c-${b.color}${has ? ' got' : ''}`} title={b.hint}>
+                  <span className="bi"><I size={20} /></span>
+                  <div className="bt">
+                    <b>{b.title}</b>
+                    <span>{b.hint}</span>
+                    {has ? <span className="bdone">Получено</span> : pr ? (
+                      <><div className="pbar"><span style={{ width: `${Math.round((pr[0] / pr[1]) * 100)}%` }} /></div><span className="bprog">{num(pr[0])} из {num(pr[1])} {pr[2]}</span></>
+                    ) : <span className="bprog">по итогам периода</span>}
+                  </div>
+                </div>
+              ) })}</div>
+              {v.prevLeader && <p className="muted small" style={{ margin: '12px 0 0' }}>Сотрудник прошлого месяца: <PersonLink id={v.prevLeader.id} />, {num(v.prevLeader.points)} очков.</p>}
+            </section>
+            <section className="card kudos-card">
+              <div className="card-head"><h3>Спасибо</h3><button className="btn sm primary" onClick={() => setAskKudos(true)}><Heart size={14} /> Сказать спасибо</button></div>
+              {kudos.map((k) => (
+                <div key={k.id} className="kudo">
+                  <Avatar id={k.from_id} />
+                  <div><b>{profiles.find((p) => p.id === k.from_id)?.full_name.split(' ')[0]}</b> → <b>{profiles.find((p) => p.id === k.to_id)?.full_name.split(' ')[0]}</b>: {k.text}
+                    <div className="faint small">{new Date(k.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</div></div>
+                </div>
+              ))}
+              {!kudos.length && <div className="kudo-empty"><Heart size={22} /><span>Поблагодарите коллегу за помощь: это видит вся команда, а коллега получит уведомление.</span></div>}
             </section>
           </div>
 
@@ -177,29 +207,6 @@ export default function Motivation() {
             </div>
           </div>
 
-          <div className="dash-grid">
-            <section className="card">
-              <div className="card-head"><h3>Мои награды</h3><span className="muted small">получено {v.mine.got.size} из {BADGES.length}</span></div>
-              <div className="badges">{BADGES.map((b) => { const I = ICONS[b.icon]; const has = v.mine.got.has(b.id); return (
-                <div key={b.id} className={`badge-card${has ? '' : ' lock'}`} title={b.hint}>
-                  <span className={`bi c-${b.color}`}><I size={19} /></span>
-                  <div><b>{b.title}</b><span>{b.hint}</span></div>
-                </div>
-              ) })}</div>
-              {v.prevLeader && <p className="muted small" style={{ margin: '12px 0 0' }}>Сотрудник прошлого месяца: <PersonLink id={v.prevLeader.id} />, {num(v.prevLeader.points)} очков.</p>}
-            </section>
-            <section className="card">
-              <div className="card-head"><h3>Спасибо</h3><button className="btn sm" onClick={() => setAskKudos(true)}><Heart size={14} /> Сказать спасибо</button></div>
-              {kudos.map((k) => (
-                <div key={k.id} className="kudo">
-                  <Avatar id={k.from_id} />
-                  <div><b>{profiles.find((p) => p.id === k.from_id)?.full_name.split(' ')[0]}</b> → <b>{profiles.find((p) => p.id === k.to_id)?.full_name.split(' ')[0]}</b>: {k.text}
-                    <div className="faint small">{new Date(k.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</div></div>
-                </div>
-              ))}
-              {!kudos.length && <p className="muted small">Пока никто не благодарил. Будьте первым.</p>}
-            </section>
-          </div>
         </>
       )}
       {editGoals && <GoalsDialog month={month} goals={goals} staff={staff} onClose={() => setEditGoals(false)} onSaved={() => (setEditGoals(false), refresh(), toast('План сохранён'))} />}

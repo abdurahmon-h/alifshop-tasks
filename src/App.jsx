@@ -35,7 +35,7 @@ const PAGES = [
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'person', label: 'Сотрудник', icon: UserRound, roles: STAFF, navFor: [], sec: 'Управление' },
-  { id: 'motivation', label: 'Мотивация', icon: Trophy, roles: STAFF, sec: 'Управление' },
+  { id: 'motivation', label: 'Рейтинг и награды', icon: Trophy, roles: STAFF, sec: 'Управление' },
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },

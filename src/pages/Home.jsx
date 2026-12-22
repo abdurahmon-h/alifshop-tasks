@@ -162,7 +162,7 @@ export default function Home() {
       </div>
       {!v ? <div className="card muted">Загружаю…</div> : (
         <>
-          <div className="dash-grid">
+          <div className="dash-grid top">
             <section className="card hero-card">
               <div className="hc-label">Задач закрыто командой</div>
               <div className="hc-row">
@@ -222,7 +222,7 @@ export default function Home() {
 
           <div className="dash-grid">
             <section className="card">
-              <div className="card-head"><h3>Кто сколько сделал</h3><a onClick={() => go('motivation')}>Мотивация →</a></div>
+              <div className="card-head"><h3>Кто сколько сделал</h3><a onClick={() => go('motivation')}>Рейтинг →</a></div>
               {v.rows.length ? (
                 <table className="tbl lb">
                   <thead><tr><th>Сотрудник</th><th className="r">Закрыто</th><th className="r hide-mobile">Товаров</th><th className="r hide-mobile">Ср. время</th><th style={{ width: '24%' }}>План месяца</th><th className="r hide-mobile">Неделя</th></tr></thead>

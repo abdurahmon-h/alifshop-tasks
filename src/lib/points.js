@@ -133,5 +133,17 @@ export function badgesFor(userId, data, types, now = new Date()) {
   // дней без просрочек: от последней просроченной задачи
   const lastLate = done.filter(late).map((t) => new Date(t.closed_at)).sort((a, b) => b - a)[0]
   const cleanDays = openLate ? 0 : Math.floor((now - (lastLate || (done.length ? new Date(Math.min(...done.map((t) => new Date(t.closed_at)))) : now))) / DAY)
-  return { got, streak, cleanDays }
+  const totalProducts = done.reduce((s2, t) => s2 + productsOf(t, data.products, productTypeIds), 0)
+  const rescued = done.filter((t) => isCaseType(typeOf.get(t.type_id)) && new Date(t.closed_at) - new Date(t.created_at) <= DAY).length
+  const maxDay = Math.max(0, ...perDay.values())
+  // прогресс к каждой награде: [сейчас, цель, подпись]
+  const progress = {
+    k1000: [Math.min(totalProducts, 1000), 1000, 'товаров'],
+    punctual: [Math.min(cleanDays, 30), 30, 'дней'],
+    speed: [Math.min(maxDay, 10), 10, 'задач за день'],
+    partner: [done.some((t) => isPartnerType(typeOf.get(t.type_id))) ? 1 : 0, 1, 'партнёр'],
+    streak: [Math.min(streak, 20), 20, 'дней'],
+    rescue: [Math.min(rescued, 5), 5, 'жалоб'],
+  }
+  return { got, streak, cleanDays, progress }
 }
