@@ -287,3 +287,10 @@
 .skin-sw { display: block; height: 54px; border-radius: 6px; }
 .skin-name { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; padding: 0 2px 2px; }
 .skin-name svg { color: var(--muted); }
+.skin-quest { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px dashed var(--line-strong); }
+.skin-quest > svg { margin-top: 2px; color: var(--accent); flex: none; }
+.skin-tile.locked { cursor: not-allowed; }
+.skin-tile.locked .skin-sw { filter: grayscale(.85) brightness(.75); position: relative; }
+.skin-tile.locked .skin-name { color: var(--muted); }
+.skin-lock { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.skin-lock svg { background: rgba(0,0,0,.45); padding: 7px; border-radius: 50%; box-sizing: content-box; }

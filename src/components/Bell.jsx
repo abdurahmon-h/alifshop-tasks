@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck } from 'lucide-react'
+import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ago } from '../constants.js'
@@ -13,6 +13,8 @@ const KIND = {
   due: { icon: CalendarClock, cls: 't-orange', text: () => 'Завтра срок' },
   overdue: { icon: AlertTriangle, cls: 't-red', text: () => 'Срок прошёл' },
   kudos: { icon: Heart, cls: 't-red', text: (who) => `${who} говорит спасибо` },
+  reward: { icon: Palette, cls: 't-violet', text: () => 'Награда открыта' },
+  quest: { icon: Target, cls: 't-orange', text: () => 'Новое задание' },
 }
 
 // Колокольчик: последние 40 уведомлений, обновляется раз в минуту и при возврате на вкладку
@@ -46,6 +48,7 @@ export default function Bell() {
     }
     if (n.task_id) openTask(n.task_id)
     else if (n.kind === 'kudos') go('motivation')
+    else if (n.kind === 'reward' || n.kind === 'quest') go('profile')
   }
   return (
     <Popover right open={open} onOpenChange={(v) => (setOpen(v), v && load())} trigger={

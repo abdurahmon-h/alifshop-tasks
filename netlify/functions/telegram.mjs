@@ -29,7 +29,7 @@ export default safe(async (req) => {
   const [cmd, code] = msg.text.trim().split(/\s+/)
 
   if (cmd === '/start' && code) {
-    const { data: profile } = await admin.from('profiles').select('id,full_name').eq('tg_link_code', code).maybeSingle()
+    const { data: profile } = await admin.from('profiles').select('id,full_name,skins').eq('tg_link_code', code).maybeSingle()
     if (!profile) {
       await tg('sendMessage', { chat_id: chatId, text: 'Ссылка устарела. Откройте «Профиль» на сайте и нажмите «Подключить Telegram» ещё раз.' })
       return json({ ok: true })
@@ -37,7 +37,7 @@ export default safe(async (req) => {
     // Один чат — один сотрудник; код после привязки меняем
     await admin.from('profiles').update({ telegram_chat_id: null }).eq('telegram_chat_id', chatId)
     await admin.from('profiles').update({ telegram_chat_id: chatId, tg_link_code: crypto.randomUUID().replace(/-/g, '').slice(0, 16) }).eq('id', profile.id)
-    await tg('sendMessage', { chat_id: chatId, text: `Готово, ${profile.full_name}! Сюда будут приходить уведомления о задачах.` })
+    await tg('sendMessage', { chat_id: chatId, text: `Готово, ${profile.full_name}! Сюда будут приходить уведомления о задачах.${(profile.skins || []).includes('space') ? '' : '\n\nЗадание выполнено: открыты 4 темы оформления — «Космос», «Океан», «Горы» и «Северное сияние». Выберите тему в «Профиле» на сайте.'}` })
   } else if (cmd === '/stop') {
     await admin.from('profiles').update({ telegram_chat_id: null }).eq('telegram_chat_id', chatId)
     await tg('sendMessage', { chat_id: chatId, text: 'Уведомления отключены.' })

@@ -3,8 +3,8 @@ import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ROLE_LABEL } from '../constants.js'
 import { ThemeSwitch, Avatar } from '../components/ui.jsx'
-import { Camera, Trash2, Sparkles } from 'lucide-react'
-import { SKINS, canUseSkins, getSkin, setSkin } from '../skins.js'
+import { Camera, Trash2, Sparkles, Lock } from 'lucide-react'
+import { SKINS, REWARD_SKINS, QUEST, canUseSkins, getSkin, setSkin } from '../skins.js'
 
 export default function Profile() {
   const { me, reloadRefs } = useApp()
@@ -75,7 +75,7 @@ export default function Profile() {
       <div className="card stack">
         <h3 style={{ margin: 0 }}>Оформление</h3>
         <ThemeSwitch />
-        <SkinPicker email={me.email} />
+        <SkinPicker me={me} />
       </div>
       <div className="card stack">
         <h3>Уведомления в Telegram</h3>
@@ -105,28 +105,39 @@ export default function Profile() {
   )
 }
 
-// Темы оформления: пока видны только владельцу
-function SkinPicker({ email }) {
-  const [ok, setOk] = useState(false)
+// Темы оформления: владельцу видны все, остальным — темы-награды (закрытые, пока не выполнено задание)
+function SkinPicker({ me }) {
+  const [owner, setOwner] = useState(false)
   const [cur, setCur] = useState(getSkin()?.id || null)
-  useEffect(() => { canUseSkins(email).then(setOk) }, [email])
+  useEffect(() => { canUseSkins(me.email).then(setOwner) }, [me.email])
   useEffect(() => {
     const on = () => setCur(getSkin()?.id || null)
     window.addEventListener('themechange', on)
     return () => window.removeEventListener('themechange', on)
   }, [])
-  if (!ok) return null
-  const pick = (id) => setSkin(cur === id ? null : id)
+  const open = owner ? SKINS.map((s) => s.id) : me.skins || []
+  const list = owner ? SKINS : SKINS.filter((s) => REWARD_SKINS.includes(s.id))
+  const locked = list.some((s) => !open.includes(s.id))
+  const pick = (id) => open.includes(id) && setSkin(cur === id ? null : id)
   return (
     <div className="skin-pick">
-      <div className="skin-head"><b>Темы</b><span className="faint small">видны только вам · повторный клик выключает тему</span></div>
+      <div className="skin-head"><b>Темы</b><span className="faint small">{owner ? 'все темы открыты вам · повторный клик выключает тему' : 'повторный клик выключает тему'}</span></div>
+      {locked && (
+        <div className="skin-quest">
+          <Lock size={16} />
+          <div><b>Задание: {QUEST.task}</b><div className="small muted">{QUEST.hint}</div></div>
+        </div>
+      )}
       <div className="skin-grid">
-        {SKINS.map((s) => (
-          <button type="button" key={s.id} className={`skin-tile${cur === s.id ? ' on' : ''}`} onClick={() => pick(s.id)} title={s.label}>
-            <span className="skin-sw" style={{ background: `linear-gradient(135deg, ${s.sw[0]} 0 45%, ${s.sw[1]} 45% 72%, ${s.sw[2]} 72%)` }} />
-            <span className="skin-name">{s.label}{s.anim && <Sparkles size={12} />}</span>
-          </button>
-        ))}
+        {list.map((s) => {
+          const lk = !open.includes(s.id)
+          return (
+            <button type="button" key={s.id} className={`skin-tile${cur === s.id ? ' on' : ''}${lk ? ' locked' : ''}`} onClick={() => pick(s.id)} title={lk ? `Закрыто. Задание: ${QUEST.task}` : s.label} aria-disabled={lk}>
+              <span className="skin-sw" style={{ background: `linear-gradient(135deg, ${s.sw[0]} 0 45%, ${s.sw[1]} 45% 72%, ${s.sw[2]} 72%)` }}>{lk && <span className="skin-lock"><Lock size={18} /></span>}</span>
+              <span className="skin-name">{s.label}{s.anim && <Sparkles size={12} />}</span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

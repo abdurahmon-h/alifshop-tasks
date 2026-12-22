@@ -148,3 +148,4 @@
 :root.glass[data-skin=neon] .pbar > span { background: linear-gradient(90deg, #ff3ec8, #00e5ff); box-shadow: 0 0 8px rgba(255,62,200,.6); }
 :root.glass[data-skin=neon] h1 { text-shadow: 0 0 14px rgba(255,62,200,.55); }
 :root.glass[data-skin=neon] .nav a.active { box-shadow: inset 3px 0 0 #ff3ec8; }
+:root.glass[data-skin] :is(.pop, .dialog, .peek) { background: var(--g-strong) !important; }

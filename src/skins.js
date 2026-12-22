@@ -32,6 +32,17 @@ export async function canUseSkins(email) {
   return OWNERS.includes(hex)
 }
 
+// Темы-награды: открываются за задания (сейчас — подключить Telegram-бота)
+export const REWARD_SKINS = ['space', 'ocean', 'mountains', 'aurora']
+export const QUEST = { id: 'telegram', title: 'Подключите Telegram-бота', task: 'подключить Telegram-бота', hint: 'Откроются 4 темы. Кнопка — в блоке «Уведомления в Telegram» ниже.' }
+
+// Какие темы доступны сотруднику: владельцу — все, остальным — открытые наградой
+export async function allowedSkins(me) {
+  if (!me) return []
+  if (await canUseSkins(me.email)) return SKINS.map((s) => s.id)
+  return me.skins || []
+}
+
 export const getSkin = () => SKINS.find((s) => s.id === localStorage.getItem('skin')) || null
 
 export function setSkin(id) {
