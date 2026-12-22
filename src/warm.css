@@ -226,3 +226,13 @@
 .glass .header { background: rgba(247,243,234,.88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 0; margin: 0; padding-top: 10px; padding-bottom: 10px; z-index: 30; }
 .glass[data-theme=dark] .header { background: rgba(18,17,16,.88); }
 @media (max-width: 820px) { .glass .topbar { background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); } .glass[data-theme=dark] .topbar { background: rgba(27,26,24,.92); } }
+/* выпадающие списки: своя стрелка, одинаковые в Chrome, Safari и Windows */
+.glass select { -webkit-appearance: none; appearance: none; padding-right: 28px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237c7466' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center; background-size: 12px; cursor: pointer; }
+.glass select:disabled { cursor: default; opacity: 1; background-image: none; padding-right: 10px !important; }
+.glass .role-sel { height: 28px; font-size: 13px; font-weight: 500; padding: 0 26px 0 10px; border: 0 !important; border-radius: var(--r-s); width: auto; min-width: 0; }
+.glass .role-sel.r-manager { background-color: var(--accent-soft); color: #a86f00; }
+.glass .role-sel.r-executor { background-color: color-mix(in srgb, var(--t-blue) 11%, transparent); color: var(--t-blue); }
+.glass .role-sel.r-requester { background-color: color-mix(in srgb, var(--t-violet) 11%, transparent); color: var(--t-violet); }
+.glass[data-theme=dark] .role-sel.r-manager { color: var(--brand); }

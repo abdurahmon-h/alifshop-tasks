@@ -159,7 +159,7 @@ export default function People() {
                       </div>
                     </td>
                     <td>
-                      <select value={val(p, 'role')} disabled={p.id === me.id} onChange={(e) => setVal(p, 'role', e.target.value)}>
+                      <select className={`role-sel r-${val(p, 'role')}`} title={p.id === me.id ? 'Свою роль поменять нельзя' : undefined} value={val(p, 'role')} disabled={p.id === me.id} onChange={(e) => setVal(p, 'role', e.target.value)}>
                         {ROLES.map((r) => (
                           <option key={r.id} value={r.id}>{r.label.replace(' (ставит задачи)', '')}</option>
                         ))}
