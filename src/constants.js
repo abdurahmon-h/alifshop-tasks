@@ -52,7 +52,7 @@ export const CASE_GROUP = 'Жалобы'
 export const isCaseType = (t) => t?.grp === CASE_GROUP
 export const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
-const AV = ['#e07a5f', '#3d85c6', '#6aa84f', '#8e7cc3', '#c27ba0', '#e69138', '#45818e', '#a64d79', '#674ea7', '#38761d']
+const AV = ['#4c6ef5', '#e64980', '#12b886', '#fd7e14', '#7950f2', '#15aabf']
 export const avatarColor = (id = '') => {
   let h = 0
   for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0

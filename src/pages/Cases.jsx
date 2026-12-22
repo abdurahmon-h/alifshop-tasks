@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, CircleCheck, Timer, Inbox, FolderOpen, Clock } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUS_VIEW, statusKey, typeIcon, isOverdue, fmtShort, fmtDateTime, ago, isCaseType } from '../constants.js'
 import { Kpi, BarList } from '../components/charts.jsx'
-import { Avatar, Empty, SearchBox } from '../components/ui.jsx'
+import { Avatar, Empty, SearchBox, TypeMark } from '../components/ui.jsx'
 
 const DAY = 86400000
 const isOpen = (t) => t.status !== 'done' && t.status !== 'not_done'
@@ -45,7 +45,7 @@ export default function Cases() {
     const hours = month.map((t) => (new Date(t.closed_at) - new Date(t.created_at)) / 3600000).filter((h) => h >= 0)
     const avg = hours.length ? hours.reduce((a, b) => a + b, 0) / hours.length : null
     const week = tasks.filter((t) => now - new Date(t.created_at) < 7 * DAY).length
-    const byType = caseTypes.map((ct) => ({ label: `${typeIcon(ct)} ${ct.name}`, value: open.filter((t) => t.type_id === ct.id).length })).filter((x) => x.value)
+    const byType = caseTypes.map((ct) => ({ label: `${ct.name}`, value: open.filter((t) => t.type_id === ct.id).length })).filter((x) => x.value)
     const partners = new Map()
     tasks.filter((t) => t.partner && now - new Date(t.created_at) < 90 * DAY).forEach((t) => partners.set(t.partner, (partners.get(t.partner) || 0) + 1))
     const byPartner = [...partners].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6)
@@ -76,23 +76,23 @@ export default function Cases() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>🚨 Проблемные кейсы и жалобы</h1>
+        <h1>Проблемные кейсы и жалобы</h1>
         <button className="btn primary hide-mobile" onClick={create} disabled={!caseTypes.length}><Plus size={16} /> Новый кейс</button>
       </div>
       <p className="page-sub">Все жалобы клиентов и партнёров, проблемы с заказами и возвраты в одном месте. Видно, кто ведёт кейс и сколько он открыт.</p>
 
       <div className="kpis">
-        <Kpi icon="📂" label="Открыто" value={stats.open} sub={`новых за неделю: ${stats.week}`} onClick={() => setFilter('open')} />
-        <Kpi icon="📥" label="Без ответственного" value={stats.queue} sub="ждут назначения" onClick={() => setFilter('queue')} />
-        <Kpi icon="🔥" label="Просрочено" value={stats.overdue} sub="срок уже прошёл" onClick={() => setFilter('overdue')} />
-        <Kpi icon="✅" color="var(--s3)" label="Решено за 30 дней" value={stats.closed30} sub="закрытых кейсов" onClick={() => setFilter('closed')} />
-        <Kpi icon="⏱️" label="Среднее время решения" value={avgText} sub="за 30 дней" />
+        <Kpi icon={<span className="ib t-blue"><FolderOpen size={14} /></span>} label="Открыто" value={stats.open} sub={`новых за неделю: ${stats.week}`} onClick={() => setFilter('open')} />
+        <Kpi icon={<span className="ib t-acc"><Inbox size={14} /></span>} label="Без ответственного" value={stats.queue} sub="ждут назначения" onClick={() => setFilter('queue')} />
+        <Kpi icon={<span className="ib t-red"><Clock size={14} /></span>} label="Просрочено" value={stats.overdue} sub="срок уже прошёл" onClick={() => setFilter('overdue')} />
+        <Kpi icon={<span className="ib t-green"><CircleCheck size={14} /></span>} label="Решено за 30 дней" value={stats.closed30} sub="закрытых кейсов" onClick={() => setFilter('closed')} />
+        <Kpi icon={<span className="ib t-violet"><Timer size={14} /></span>} label="Среднее время решения" value={avgText} sub="за 30 дней" />
       </div>
 
       <div className="panel-grid">
         <div className="card span-6">
           <div className="card-head"><h3>Открытые по типам</h3></div>
-          <BarList data={stats.byType} color="var(--s1)" empty="Открытых кейсов нет 🎉" />
+          <BarList data={stats.byType} color="var(--s1)" empty="Открытых кейсов нет" />
         </div>
         <div className="card span-6">
           <div className="card-head"><h3>Чаще всего жалуются на</h3><span className="count">за 90 дней</span></div>
@@ -131,10 +131,10 @@ export default function Cases() {
               return (
                 <tr key={t.id} onClick={() => openTask(t.id)}>
                   <td className="title-cell">
-                    {typeIcon(typeOf(t.type_id))} {t.title}
+                    <TypeMark t={typeOf(t.type_id)} /> {t.title}
                     <div className="small muted" style={{ fontWeight: 400 }}>
                       №{t.id} · {typeOf(t.type_id)?.name}
-                      {t.partner ? ` · 🏬 ${t.partner}` : ''}
+                      {t.partner ? ` · ${t.partner}` : ''}
                       {t.order_no ? ` · заказ ${t.order_no}` : ''}
                     </div>
                   </td>
@@ -166,7 +166,7 @@ export default function Cases() {
           </tbody>
         </table>
         {!list.length && !loading && (
-          <Empty icon="🛟" title={tasks.length ? 'По этому фильтру кейсов нет' : 'Кейсов и жалоб пока нет'}>
+          <Empty  title={tasks.length ? 'По этому фильтру кейсов нет' : 'Кейсов и жалоб пока нет'}>
             <button className="btn primary" style={{ marginTop: 10 }} onClick={create}><Plus size={16} /> Создать кейс</button>
           </Empty>
         )}

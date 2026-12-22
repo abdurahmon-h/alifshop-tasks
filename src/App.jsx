@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy } from 'lucide-react'
 import { supabase, configured } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -17,9 +17,10 @@ import Cases from './pages/Cases.jsx'
 import Bin from './pages/Bin.jsx'
 import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
+import Motivation from './pages/Motivation.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
-import { Avatar, Dialog, ThemeToggle, Popover } from './components/ui.jsx'
+import { Avatar, Dialog, ThemeToggle, Popover, TypeMark } from './components/ui.jsx'
 import shops from './shops.json'
 
 const STAFF = ['manager', 'executor']
@@ -34,6 +35,7 @@ const PAGES = [
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'person', label: 'Сотрудник', icon: UserRound, roles: STAFF, navFor: [], sec: 'Управление' },
+  { id: 'motivation', label: 'Мотивация', icon: Trophy, roles: STAFF, sec: 'Управление' },
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
@@ -251,6 +253,7 @@ export default function App() {
           {current.id === 'bin' && <Bin />}
           {current.id === 'person' && <Person id={route[1]} />}
           {current.id === 'report' && <WeeklyReport route={route} />}
+            {current.id === 'motivation' && <Motivation />}
           {current.id === 'reports' && <Reports />}
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}
@@ -366,7 +369,7 @@ function SearchResults({ res, onPick }) {
   if (!res.length) return <div className="faint small" style={{ padding: 8 }}>Ничего не найдено</div>
   return res.map((t) => (
     <button key={t.id} className="pop-item" onClick={() => (onPick(), openTask(t.id))}>
-      <span>{typeIcon(typeOf(t.type_id))}</span>
+      <TypeMark t={typeOf(t.type_id)} />
       <span className="grow">{t.title}{t.partner ? <span className="faint"> · {t.partner}</span> : ''}</span>
       <span className="faint small">№{t.id}</span>
     </button>

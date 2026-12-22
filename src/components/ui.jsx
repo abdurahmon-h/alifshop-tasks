@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { X, Search, Check, Sun, Moon, Monitor } from 'lucide-react'
 import { getThemePref, setThemePref, resolvedTheme } from '../theme.js'
 import { useApp } from '../store.js'
-import { initials, avatarColor } from '../constants.js'
+import { initials, avatarColor, typeColor } from '../constants.js'
 
 export function Avatar({ id, name, lg, xl }) {
   const { nameOf, profiles } = useApp()
@@ -135,10 +135,9 @@ export function SearchBox({ value, onChange, placeholder = 'Поиск' }) {
   )
 }
 
-export function Empty({ icon = '🗒️', title, children }) {
+export function Empty({ title, children }) {
   return (
     <div className="empty">
-      <div className="big">{icon}</div>
       <div style={{ fontWeight: 600, color: 'var(--text)' }}>{title}</div>
       {children && <div className="small" style={{ marginTop: 4 }}>{children}</div>}
     </div>
@@ -188,4 +187,9 @@ export function PersonLink({ id, children, className = '' }) {
       {children || nameOf(id)}
     </a>
   )
+}
+
+// Цветная метка типа задачи вместо эмодзи
+export function TypeMark({ t }) {
+  return <span className={`tdot c-${typeColor(t)}`} title={t?.name || ''} />
 }

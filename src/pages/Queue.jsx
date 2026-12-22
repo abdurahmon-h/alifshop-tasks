@@ -3,7 +3,7 @@ import { Plus, Clock, Undo2, UserPlus } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { PRIORITIES, PRIORITY_COLOR, fmtShort, typeIcon, typeColor, ago, fmtDateTime } from '../constants.js'
-import { PeoplePicker, OptionPicker, SearchBox, Empty, Dialog, Avatar } from '../components/ui.jsx'
+import { PeoplePicker, OptionPicker, SearchBox, Empty, Dialog, Avatar, TypeMark } from '../components/ui.jsx'
 
 // Общая очередь: заявки без ответственного. Руководитель назначает людей.
 export default function Queue() {
@@ -61,7 +61,7 @@ export default function Queue() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>📥 Общая очередь</h1>
+        <h1>Общая очередь</h1>
         <button className="btn primary hide-mobile" onClick={() => newTask({})}><Plus size={16} /> Новая задача</button>
       </div>
       <p className="page-sub">{isManager ? 'Новые заявки от команды. Назначьте ответственных — задача уйдёт им на доску.' : 'Заявки, которые ждут назначения руководителем.'}</p>
@@ -76,7 +76,7 @@ export default function Queue() {
           <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="">все</option>
             {types.map((t) => (
-              <option key={t.id} value={t.id}>{typeIcon(t)} {t.name}</option>
+              <option key={t.id} value={t.id}>{t.name}</option>
             ))}
           </select>
         </span>
@@ -101,10 +101,10 @@ export default function Queue() {
                 <tr key={t.id} onClick={(e) => !e.target.closest('.no-open') && openTask(t.id)}>
                   <td className="muted m-hide">{tab === 'postponed' ? '—' : i + 1}</td>
                   <td className="title-cell">
-                    {typeIcon(ty)} {t.title}
+                    <TypeMark t={ty} /> {t.title}
                     <div className="small muted" style={{ fontWeight: 400 }}>
-                      №{t.id}{t.partner ? ` · 🏬 ${t.partner}` : ''}{t.category ? ` · ${t.category}` : ''}
-                      {t.due_date && ` · 📅 до ${fmtShort(t.due_date)}`}
+                      №{t.id}{t.partner ? ` · ${t.partner}` : ''}{t.category ? ` · ${t.category}` : ''}
+                      {t.due_date && ` · до ${fmtShort(t.due_date)}`}
                       {t.postponed_until && ` · вернуться ${fmtShort(t.postponed_until)}`}
                     </div>
                   </td>
@@ -132,7 +132,7 @@ export default function Queue() {
           </tbody>
         </table>
         {!list.length && !loading && (
-          <Empty icon={tab === 'postponed' ? '🗂️' : '🎉'} title={tab === 'postponed' ? 'Отложенных нет' : 'Очередь пуста'}>
+          <Empty title={tab === 'postponed' ? 'Отложенных нет' : 'Очередь пуста'}>
             {tab === 'postponed' ? '' : 'Все заявки разобраны.'}
           </Empty>
         )}

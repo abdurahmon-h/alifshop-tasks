@@ -6,7 +6,7 @@ import { STATUSES, STATUS_VIEW, PRIORITIES, PRIORITY_LABEL, PRIORITY_ORDER, PRIO
 import { changeStatus } from '../statusChange.js'
 import TaskCard, { commentCount, checklistDone } from '../components/TaskCard.jsx'
 import ReasonDialog from '../components/ReasonDialog.jsx'
-import { Avatar, SearchBox, Empty, PersonLink } from '../components/ui.jsx'
+import { Avatar, SearchBox, Empty, PersonLink, TypeMark } from '../components/ui.jsx'
 import { weekBounds, weekKey } from '../lib/weekly.js'
 
 const GROUPS = [
@@ -105,7 +105,7 @@ export default function TasksBoard({ mine }) {
       return types
         .filter((t) => used.has(t.id))
         .sort((a, b) => TYPE_GROUPS.indexOf(a.grp) - TYPE_GROUPS.indexOf(b.grp) || a.sort - b.sort)
-        .map((ty) => ({ id: ty.id, head: <span className={`pill c-${typeColor(ty)}`}>{typeIcon(ty)} {ty.name}</span>, match: (t) => t.type_id === ty.id, defaults: { type_id: ty.id } }))
+        .map((ty) => ({ id: ty.id, head: <span className={`pill c-${typeColor(ty)}`}><TypeMark t={ty} /> {ty.name}</span>, match: (t) => t.type_id === ty.id, defaults: { type_id: ty.id } }))
     }
     if (group === 'priority')
       return PRIORITIES.map((p) => ({ id: p.id, head: <span className={`pill c-${PRIORITY_COLOR[p.id]}`}>{p.label}</span>, match: (t) => t.priority === p.id }))
@@ -155,7 +155,7 @@ export default function TasksBoard({ mine }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>{mine ? '✅ Мои задачи' : '📋 Доска задач'}</h1>
+        <h1>{mine ? 'Мои задачи' : 'Доска задач'}</h1>
         <div className="row" style={{ gap: 8 }}>
           <button className="btn hide-mobile" onClick={() => go(mine ? 'report' : 'report/' + weekKey(weekBounds().from) + '/team')}><FileText size={16} /> Отчёт за неделю</button>
           <button className="btn primary hide-mobile" onClick={() => newTask(mine ? { assignees: [me.id] } : {})}><Plus size={16} /> Новая задача</button>
@@ -210,7 +210,7 @@ export default function TasksBoard({ mine }) {
             <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
               <option value="">все</option>
               {types.map((t) => (
-                <option key={t.id} value={t.id}>{typeIcon(t)} {t.name}</option>
+                <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
           </span>
@@ -252,7 +252,7 @@ export default function TasksBoard({ mine }) {
       {view.layout === 'board' && (
         <div className="board">
           {!columns.length && (
-            <Empty icon="👥" title={group === 'assignee' ? 'В этой команде пока нет людей' : 'Задач нет'}>
+            <Empty title={group === 'assignee' ? 'В этой команде пока нет людей' : 'Задач нет'}>
               {group === 'assignee' && isManager ? 'Добавьте людей в разделе «Команда и настройки».' : 'Создайте задачу кнопкой «Новая задача».'}
             </Empty>
           )}
@@ -347,9 +347,9 @@ function TaskTable({ tasks, loading }) {
             return (
               <tr key={t.id} onClick={() => openTask(t.id)}>
                 <td className="title-cell">
-                  {typeIcon(ty)} {t.title}
-                  {commentCount(t) > 0 && <span className="count"> · 💬 {commentCount(t)}</span>}
-                  {ct > 0 && <span className="count"> · ☑ {cd}/{ct}</span>}
+                  <TypeMark t={ty} /> {t.title}
+                  {commentCount(t) > 0 && <span className="count"> · {commentCount(t)}</span>}
+                  {ct > 0 && <span className="count"> · {cd}/{ct}</span>}
                 </td>
                 <td><span className={`pill st-${sk}`}><span className="dot" />{STATUS_VIEW[sk]}</span></td>
                 <td>
@@ -360,7 +360,7 @@ function TaskTable({ tasks, loading }) {
                 </td>
                 <td>{ty && <span className={`pill c-${typeColor(ty)}`}>{ty.name}</span>}</td>
                 <td className={t.priority === 'medium' ? 'm-hide' : ''}><span className={`pill c-${PRIORITY_COLOR[t.priority]}`}>{PRIORITY_LABEL[t.priority]}</span></td>
-                <td className={`nowrap${t.due_date ? '' : ' m-hide'}`}><span className={isOverdue(t) ? 'error-text' : ''}>{t.due_date ? `📅 ${fmtShort(t.due_date)}` : ''}</span></td>
+                <td className={`nowrap${t.due_date ? '' : ' m-hide'}`}><span className={isOverdue(t) ? 'error-text' : ''}>{t.due_date ? `${fmtShort(t.due_date)}` : ''}</span></td>
                 <td className={t.partner ? '' : 'm-hide'}>{t.partner}</td>
                 <td className="nowrap muted m-hide">{fmtShort(t.created_at)}</td>
                 <td className="muted m-hide">{t.id}</td>
@@ -376,7 +376,7 @@ function TaskTable({ tasks, loading }) {
 
 function PeopleOverview({ tasks, staff, closedDays }) {
   const { openTask, typeOf } = useApp()
-  if (!staff.length) return <Empty icon="👥" title="Пока нет сотрудников" />
+  if (!staff.length) return <Empty title="Пока нет сотрудников" />
   return (
     <div className="people-grid">
       {staff.map((p) => {
@@ -401,7 +401,7 @@ function PeopleOverview({ tasks, staff, closedDays }) {
               <ul>
                 {[...work, ...fresh].slice(0, 8).map((t) => (
                   <li key={t.id} onClick={() => openTask(t.id)}>
-                    <span>{typeIcon(typeOf(t.type_id))}</span>
+                    <TypeMark t={typeOf(t.type_id)} />
                     <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
                     <span className={`dot st-${t.status}`} style={{ marginTop: 7 }} />
                   </li>
@@ -443,7 +443,7 @@ function Charts() {
       const err = [...tr, ...sr].find((r) => r.error)
       if (err) return setError(err.error.message)
       setError('')
-      setByType(types.map((t, i) => ({ label: `${typeIcon(t)} ${t.name}`, value: tr[i].count || 0, cls: `c-${typeColor(t)}` })).filter((x) => x.value).sort((a, b) => b.value - a.value))
+      setByType(types.map((t, i) => ({ label: `${t.name}`, value: tr[i].count || 0, cls: `c-${typeColor(t)}` })).filter((x) => x.value).sort((a, b) => b.value - a.value))
       setByStatus(groups.map((g, i) => ({ label: g[0], value: sr[i].count || 0, cls: g[1] })))
     })
   }, [days, types, version])

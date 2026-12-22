@@ -3,7 +3,7 @@ import { Archive, ArchiveRestore, Trash2 } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUS_VIEW, statusKey, typeIcon, ago, fmtDateTime } from '../constants.js'
-import { Empty, SearchBox, Dialog } from '../components/ui.jsx'
+import { Empty, SearchBox, Dialog, TypeMark } from '../components/ui.jsx'
 
 const TABS = [
   { id: 'archive', label: 'Архив', icon: Archive },
@@ -54,7 +54,7 @@ export default function Bin() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>🗂️ Архив и корзина</h1>
+        <h1>Архив и корзина</h1>
       </div>
       <p className="page-sub">
         {tab === 'archive'
@@ -89,8 +89,8 @@ export default function Bin() {
               return (
                 <tr key={t.id} onClick={() => openTask(t.id)}>
                   <td className="title-cell">
-                    {typeIcon(typeOf(t.type_id))} {t.title}
-                    <div className="small muted" style={{ fontWeight: 400 }}>№{t.id} · {typeOf(t.type_id)?.name}{t.partner ? ` · 🏬 ${t.partner}` : ''}</div>
+                    <TypeMark t={typeOf(t.type_id)} /> {t.title}
+                    <div className="small muted" style={{ fontWeight: 400 }}>№{t.id} · {typeOf(t.type_id)?.name}{t.partner ? ` · ${t.partner}` : ''}</div>
                   </td>
                   <td><span className={`pill st-${sk}`}><span className="dot" />{STATUS_VIEW[sk]}</span></td>
                   <td className="nowrap muted small" title={fmtDateTime(t.binned_at)}>
@@ -110,7 +110,7 @@ export default function Bin() {
           </tbody>
         </table>
         {!list.length && !loading && (
-          <Empty icon={tab === 'archive' ? '🗂️' : '🗑️'} title={tab === 'archive' ? 'Архив пуст' : 'Корзина пуста'}>
+          <Empty title={tab === 'archive' ? 'Архив пуст' : 'Корзина пуста'}>
             Убрать задачу можно в её меню «…» → «В архив» или «В корзину».
           </Empty>
         )}

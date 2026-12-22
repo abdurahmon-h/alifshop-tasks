@@ -105,7 +105,7 @@ export default function People() {
 
   return (
     <div className="page">
-      <div className="page-head"><h1>⚙️ Команда и настройки</h1></div>
+      <div className="page-head"><h1>Команда и настройки</h1></div>
       <p className="page-sub">Сотрудники, команды, типы задач и Telegram-бот.</p>
       <div className="views">
         <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>Люди <span className="count">{staffList.length}</span></button>

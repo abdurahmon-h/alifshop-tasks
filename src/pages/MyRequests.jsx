@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUS_VIEW, statusKey, typeIcon, ago, fmtDateTime } from '../constants.js'
-import { Avatar, Empty, SearchBox } from '../components/ui.jsx'
+import { Avatar, Empty, SearchBox, TypeMark } from '../components/ui.jsx'
 
 export default function MyRequests() {
   const { me, version, nameOf, openTask, typeOf, go, newTask } = useApp()
@@ -29,7 +29,7 @@ export default function MyRequests() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>📤 Мои заявки</h1>
+        <h1>Мои заявки</h1>
         <button className="btn primary hide-mobile" onClick={create}><Plus size={16} /> {me.role === 'requester' ? 'Новая заявка' : 'Новая задача'}</button>
       </div>
       <p className="page-sub">Задачи, которые вы поставили. Здесь видно, кто их взял и чем всё закончилось.</p>
@@ -50,8 +50,8 @@ export default function MyRequests() {
               return (
                 <tr key={t.id} onClick={() => openTask(t.id)}>
                   <td className="title-cell">
-                    {typeIcon(typeOf(t.type_id))} {t.title}
-                    <div className="small muted" style={{ fontWeight: 400 }}>№{t.id} · {typeOf(t.type_id)?.name}{t.partner ? ` · 🏬 ${t.partner}` : ''}</div>
+                    <TypeMark t={typeOf(t.type_id)} /> {t.title}
+                    <div className="small muted" style={{ fontWeight: 400 }}>№{t.id} · {typeOf(t.type_id)?.name}{t.partner ? ` · ${t.partner}` : ''}</div>
                   </td>
                   <td>
                     <span className={`pill st-${sk}`}><span className="dot" />{STATUS_VIEW[sk]}</span>
@@ -75,7 +75,7 @@ export default function MyRequests() {
           </tbody>
         </table>
         {!list.length && !loading && (
-          <Empty icon="📭" title="Заявок пока нет">
+          <Empty title="Заявок пока нет">
             <button className="btn primary" style={{ marginTop: 10 }} onClick={create}><Plus size={16} /> Создать первую</button>
           </Empty>
         )}

@@ -6,7 +6,7 @@ import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIc
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
-import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog } from './ui.jsx'
+import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark } from './ui.jsx'
 import { CONTENT_GROUPS } from '../pages/NewRequest.jsx'
 
 const HISTORY = {
@@ -100,7 +100,7 @@ export default function TaskPanel({ id, onClose }) {
   if (notFound)
     return (
       <Shell onClose={onClose}>
-        <div className="empty"><div className="big">🔒</div>Задача не найдена или у вас нет доступа.</div>
+        <div className="empty">Задача не найдена или у вас нет доступа.</div>
       </Shell>
     )
   if (!task) return <Shell onClose={onClose}><div className="empty">Загрузка…</div></Shell>
@@ -300,7 +300,7 @@ export default function TaskPanel({ id, onClose }) {
   return (
     <Shell
       onClose={onClose}
-      crumb={<><span>{typeIcon(type)}</span> {type?.name || 'Задача'} · №{task.id}{task.legacy ? ' · из старой таблицы' : ''}</>}
+      crumb={<><TypeMark t={type} /> {type?.name || 'Задача'} · №{task.id}{task.legacy ? ' · из старой таблицы' : ''}</>}
       saved={saved}
       actions={
         <>
@@ -338,7 +338,7 @@ export default function TaskPanel({ id, onClose }) {
           {task.bin === 'trash' && canPurge && <button className="btn sm danger-text" onClick={() => setAskDelete(true)}>Удалить навсегда</button>}
         </div>
       )}
-      <div className="page-icon">{typeIcon(type)}</div>
+      <div className="page-icon"><TypeMark t={type} /></div>
       <textarea
         ref={titleRef}
         rows={1}
@@ -373,7 +373,7 @@ export default function TaskPanel({ id, onClose }) {
         <Prop icon={Tag} name="Тип" editable={canEdit}>
           <OptionPicker
             value={Number(form.type_id) || null}
-            options={types.filter((t) => t.active !== false || t.id === Number(form.type_id)).map((t) => ({ id: t.id, label: `${typeIcon(t)} ${t.name}`, cls: `c-${typeColor(t)}` }))}
+            options={types.filter((t) => t.active !== false || t.id === Number(form.type_id)).map((t) => ({ id: t.id, label: `${t.name}`, cls: `c-${typeColor(t)}` }))}
             disabled={!canEdit}
             onChange={(v) => save({ type_id: v })}
           />

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MessageSquare, CalendarDays, ListChecks } from 'lucide-react'
 import { useApp } from '../store.js'
 import { PRIORITY_LABEL, PRIORITY_COLOR, STATUS_VIEW, statusKey, fmtShort, typeIcon, typeColor, isOverdue } from '../constants.js'
-import { Avatar } from './ui.jsx'
+import { Avatar, TypeMark } from './ui.jsx'
 
 export const commentCount = (t) => t.task_comments?.[0]?.count || 0
 export const checklistDone = (t) => [(t.task_checklist || []).filter((c) => c.done).length, (t.task_checklist || []).length]
@@ -29,7 +29,7 @@ export default function TaskCard({ task, dragData, draggable, hide = [] }) {
       onClick={() => openTask(task.id)}
     >
       <div className="tcard-title">
-        <span className="ico">{typeIcon(type)}</span>
+        <TypeMark t={type} />
         <span>{task.title}</span>
       </div>
       <div className="tcard-props">
@@ -40,8 +40,8 @@ export default function TaskCard({ task, dragData, draggable, hide = [] }) {
           <span key={l} className="pill c-blue">{l}</span>
         ))}
       </div>
-      {task.partner && <div className="small muted">🏬 {task.partner}</div>}
-      {task.status === 'not_done' && task.reason && <div className="small error-text">⛔ {task.reason}</div>}
+      {task.partner && <div className="small muted">{task.partner}</div>}
+      {task.status === 'not_done' && task.reason && <div className="small error-text">{task.reason}</div>}
       {ct > 0 && (
         <div className="progress" title={`Чек-лист: ${cd} из ${ct}`}><div style={{ width: `${(cd / ct) * 100}%` }} /></div>
       )}

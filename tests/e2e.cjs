@@ -49,7 +49,7 @@ async function pickPerson(p, scope, name) {
 }
 
 ;(async () => {
-  sql("truncate public.tasks restart identity cascade; delete from auth.users where email='new@test.local'; delete from public.task_types where name='Тестовый тип'")
+  sql("truncate public.tasks restart identity cascade; delete from public.goals; delete from public.kudos; delete from auth.users where email='new@test.local'; delete from public.task_types where name='Тестовый тип'")
   const ids = Object.fromEntries(sql("select email||'='||id from profiles").split('\n').map((l) => l.split('=')))
   const browser = await chromium.launch()
 
@@ -178,8 +178,17 @@ async function pickPerson(p, scope, name) {
   })
   await step('Руководитель: главная и аналитика считают задачи и товары', async () => {
     await m.goto(BASE + '#home'); await wait(m, 1500); await shot(m, 'm-home')
-    expect(await m.locator('.hero').count(), 'нет приветствия на главной')
-    expect((await m.locator('.kpi').count()) >= 4, 'нет KPI на главной')
+    expect(await m.locator('.hero-card .hc-big').count(), 'нет главной цифры на главной')
+    expect((await m.locator('.mini').count()) >= 4, 'нет KPI на главной')
+    for (const per of ['Неделя', 'Квартал', 'Год', 'Месяц']) { await m.click(`.seg button:has-text("${per}")`); await wait(m, 300) }
+    await m.goto(BASE + '#motivation'); await wait(m, 1500); await shot(m, 'm-motivation')
+    expect(await m.locator('.rank tbody tr').count(), 'нет рейтинга в мотивации')
+    await m.click('button:has-text("План")'); await wait(m, 300)
+    await m.locator('.goals-grid input').first().fill('50'); await m.click('.dialog button:has-text("Сохранить")'); await wait(m, 900)
+    expect(sql("select target from goals where user_id is null and metric='tasks'") === '50', 'план не сохранён')
+    await m.click('button:has-text("Сказать спасибо")'); await wait(m, 300)
+    await m.fill('.dialog textarea', 'за тест'); await m.click('.dialog button:has-text("Отправить")'); await wait(m, 900)
+    expect(sql("select count(*) from kudos where text='за тест'") === '1', 'спасибо не сохранено')
     await m.goto(BASE + '#reports'); await wait(m, 1500)
     await m.click('button:has-text("Всё время")'); await wait(m, 800); await shot(m, 'm-analytics')
     const txt = await m.locator('.kpis').innerText()

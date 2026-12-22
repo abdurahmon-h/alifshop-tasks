@@ -3,7 +3,7 @@ import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
 import { PRIORITIES, TYPE_GROUPS, typeIcon, isCaseType } from '../constants.js'
 import ProductsEditor from '../components/ProductsEditor.jsx'
-import { PeoplePicker } from '../components/ui.jsx'
+import { PeoplePicker, TypeMark } from '../components/ui.jsx'
 
 const empty = { title: '', order_no: '', contact: '', partner: '', category: '', description: '', models_count: '', new_category: false, priority: 'medium', due_date: '' }
 export const CONTENT_GROUPS = ['Контент', 'Категории']
@@ -89,7 +89,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
     return (
       <div className="page narrow">
         <div className="card stack" style={{ alignItems: 'flex-start', marginTop: 20 }}>
-          <div style={{ fontSize: 34 }}>✅</div>
+          
           <h2>{done.msg}</h2>
           <p className="muted" style={{ margin: 0 }}>Руководитель назначит ответственного. Статус видно в «Моих заявках».</p>
           <div className="row">
@@ -113,7 +113,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
         <div className="type-grid">
           {(groups.find((x) => x.g === curGroup)?.list || []).map((t) => (
             <button type="button" key={t.id} className={`type-opt${Number(form.type_id) === t.id ? ' on' : ''}`} onClick={() => setForm({ ...form, type_id: t.id })}>
-              <span>{typeIcon(t)}</span> {t.name}
+              <TypeMark t={t} /> {t.name}
             </button>
           ))}
         </div>
@@ -191,9 +191,9 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
         <div className="stack" style={{ gap: 8 }}>
           <div className="small muted" style={{ fontWeight: 500 }}>Куда поставить</div>
           <div className="row wrap">
-            <button type="button" className={`chip-btn${target === 'queue' ? ' on' : ''}`} onClick={() => setTarget('queue')}>📥 В общую очередь</button>
+            <button type="button" className={`chip-btn${target === 'queue' ? ' on' : ''}`} onClick={() => setTarget('queue')}>В общую очередь</button>
             <button type="button" className={`chip-btn${target === 'assign' ? ' on' : ''}`} onClick={() => setTarget('assign')}>
-              {isManager ? '👤 Сразу назначить' : '👤 Себе на доску'}
+              {isManager ? 'Сразу назначить' : 'Себе на доску'}
             </button>
           </div>
           {target === 'assign' && isManager && (

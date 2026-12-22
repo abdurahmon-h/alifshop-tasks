@@ -53,7 +53,7 @@ export default function Profile() {
 
   return (
     <div className="page narrow">
-      <div className="page-head"><h1>👤 Профиль</h1></div>
+      <div className="page-head"><h1>Профиль</h1></div>
       <div className="card profile-card">
         <label className="avatar-edit" title="Загрузить фото">
           <Avatar id={me.id} xl />

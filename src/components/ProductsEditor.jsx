@@ -159,7 +159,7 @@ export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
   return (
     <div className="pdb" ref={wrap}>
       <div className="peek-sec-head">
-        🛍️ Список товаров
+        Список товаров
         <span className="count">{done} из {filled.length} добавлено</span>
         {filled.length > 0 && <span className="pdb-bar"><i style={{ width: `${pct}%` }} /></span>}
       </div>

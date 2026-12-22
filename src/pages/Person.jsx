@@ -37,7 +37,7 @@ export default function Person({ id }) {
     })()
   }, [id, version])
 
-  if (!p) return <div className="page"><Empty icon="🤷" title="Сотрудник не найден" /></div>
+  if (!p) return <div className="page"><Empty title="Сотрудник не найден" /></div>
 
   const since = Date.now() - 30 * DAY
   const recent = (t) => !t.closed_at || new Date(t.closed_at).getTime() >= since

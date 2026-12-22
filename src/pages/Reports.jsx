@@ -1,3 +1,4 @@
+import { Store, CircleCheck, Timer, Handshake, Package, Target } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../store.js'
 import { typeIcon, typeColor } from '../constants.js'
@@ -69,7 +70,7 @@ export default function Reports() {
     }
     const byType = [...count(cur.closed, (t) => t.type_id)].map(([id, v]) => {
       const ty = types.find((x) => x.id === id)
-      return { label: `${typeIcon(ty)} ${ty?.name || 'Без типа'}`, value: v, cls: `c-${typeColor(ty)}` }
+      return { label: `${ty?.name || 'Без типа'}`, value: v, cls: `c-${typeColor(ty)}` }
     }).sort((a, b) => b.value - a.value)
     const byTeam = teams.map((tm) => {
       const ids = new Set(members.filter((m) => m.team_id === tm.id).map((m) => m.user_id))
@@ -90,7 +91,7 @@ export default function Reports() {
   }, [data, days, teamId, types, teams, members, profiles, nameOf])
 
   if (error) return <div className="page"><div className="error">{error}</div></div>
-  if (!view) return <div className="page"><div className="page-head"><h1>📈 Аналитика</h1></div><div className="empty">Считаем…</div></div>
+  if (!view) return <div className="page"><div className="page-head"><h1>Аналитика</h1></div><div className="empty">Считаем…</div></div>
   const { cur, prev, series } = view
   const sp = (k) => series.slice(-8).map((w) => w[k])
   const pl = days ? 'к прошлому периоду' : 'за всё время'
@@ -98,7 +99,7 @@ export default function Reports() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>📈 Аналитика</h1>
+        <h1>Аналитика</h1>
         {teams.length > 0 && (
           <span className="chip-btn">
             Команда:
@@ -117,12 +118,12 @@ export default function Reports() {
       <p className="page-sub">Учитываются и новые задачи, и 2,7 тыс. строк из старой Google-таблицы. Товары считаются по отметкам «добавлен», а если их нет — по количеству моделей.</p>
 
       <div className="kpis">
-        <Kpi icon="✅" color="var(--s3)" label="Обработано задач" value={cur.closed.length} deltaPct={prev ? delta(cur.closed.length, prev.closed.length) : null} sub={pl} spark={sp('closed')} />
-        <Kpi icon="🛍️" color="var(--s4)" label="Товаров добавлено" value={cur.productsAdded.toLocaleString('ru-RU')} deltaPct={prev ? delta(cur.productsAdded, prev.productsAdded) : null} sub={pl} spark={sp('products')} />
-        <Kpi icon="🤝" color="var(--s2)" label="Новых партнёров" value={cur.newPartners.length} deltaPct={prev ? delta(cur.newPartners.length, prev.newPartners.length) : null} sub={cur.onboarded ? `подключений: ${cur.onboarded}` : 'первая задача в периоде'} />
-        <Kpi icon="🏬" color="var(--s1)" label="Партнёров обслужено" value={cur.served} deltaPct={prev ? delta(cur.served, prev.served) : null} sub="с закрытыми задачами" />
-        <Kpi icon="⏱️" label="Среднее время" value={fmtHours(cur.avgHours)} sub="от назначения до закрытия" />
-        <Kpi icon="🎯" label="Успешно закрыто" value={cur.donePct == null ? '—' : `${cur.donePct}%`} sub={cur.onTimePct == null ? `в очереди сейчас: ${view.queueNow}` : `в срок: ${cur.onTimePct}%`} />
+        <Kpi icon={<span className="ib t-green"><CircleCheck size={14} /></span>} label="Обработано задач" value={cur.closed.length} deltaPct={prev ? delta(cur.closed.length, prev.closed.length) : null} sub={pl} spark={sp('closed')} />
+        <Kpi icon={<span className="ib t-blue"><Package size={14} /></span>} label="Товаров добавлено" value={cur.productsAdded.toLocaleString('ru-RU')} deltaPct={prev ? delta(cur.productsAdded, prev.productsAdded) : null} sub={pl} spark={sp('products')} />
+        <Kpi icon={<span className="ib t-green"><Handshake size={14} /></span>} label="Новых партнёров" value={cur.newPartners.length} deltaPct={prev ? delta(cur.newPartners.length, prev.newPartners.length) : null} sub={cur.onboarded ? `подключений: ${cur.onboarded}` : 'первая задача в периоде'} />
+        <Kpi icon={<span className="ib t-orange"><Store size={14} /></span>} label="Партнёров обслужено" value={cur.served} deltaPct={prev ? delta(cur.served, prev.served) : null} sub="с закрытыми задачами" />
+        <Kpi icon={<span className="ib t-violet"><Timer size={14} /></span>} label="Среднее время" value={fmtHours(cur.avgHours)} sub="от назначения до закрытия" />
+        <Kpi icon={<span className="ib t-violet"><Target size={14} /></span>} label="Успешно закрыто" value={cur.donePct == null ? '—' : `${cur.donePct}%`} sub={cur.onTimePct == null ? `в очереди сейчас: ${view.queueNow}` : `в срок: ${cur.onTimePct}%`} />
       </div>
 
       <div className="panel-grid">
@@ -131,10 +132,10 @@ export default function Reports() {
           <WeekBars data={series} series={[{ key: 'created', label: 'Поступило', color: 'var(--s1)' }, { key: 'closed', label: 'Обработано', color: 'var(--s2)' }]} />
         </div>
         <div className="card span-4">
-          <div className="card-head"><h3>🏆 Рейтинг команды</h3><span className="count">закрыто · товаров</span></div>
+          <div className="card-head"><h3>Рейтинг команды</h3><span className="count">закрыто · товаров</span></div>
           {view.leaders.slice(0, 8).map((l, i) => (
             <div key={l.key} className="leader">
-              <span className="medal">{['🥇', '🥈', '🥉'][i] || <span className="faint small">{i + 1}</span>}</span>
+              <span className="medal"><span className="faint small">{i + 1}</span></span>
               <Avatar id={l.id || l.name} name={l.name} />
               <span className="nm">{l.name}</span>
               <span className="vals"><span><b>{l.closed}</b></span><span>{l.products}</span></span>
@@ -143,15 +144,15 @@ export default function Reports() {
           {!view.leaders.length && <div className="faint small">Нет закрытых задач за период</div>}
         </div>
         <div className="card span-8">
-          <div className="card-head"><h3>🛍️ Добавлено товаров по неделям</h3><span className="count">всего {cur.productsAdded.toLocaleString('ru-RU')}</span></div>
+          <div className="card-head"><h3>Добавлено товаров по неделям</h3><span className="count">всего {cur.productsAdded.toLocaleString('ru-RU')}</span></div>
           <WeekBars data={series} series={[{ key: 'products', label: 'Товаров', color: 'var(--s4)' }]} height={150} />
         </div>
         <div className="card span-4">
-          <div className="card-head"><h3>🤝 Новые партнёры</h3><span className="count">{cur.newPartners.length}</span></div>
+          <div className="card-head"><h3>Новые партнёры</h3><span className="count">{cur.newPartners.length}</span></div>
           <div style={{ maxHeight: 210, overflowY: 'auto' }}>
             {cur.newPartners.sort((a, b) => b.d - a.d).slice(0, 40).map((p) => (
               <div key={p.name + p.d} className="mini-task" style={{ cursor: 'default' }}>
-                <span>🏬</span><span className="grow">{p.name}</span><span className="faint small">{p.d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>
+                <span className="dot" style={{ background: 'var(--t-green)' }} /><span className="grow">{p.name}</span><span className="faint small">{p.d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>
               </div>
             ))}
             {!cur.newPartners.length && <div className="faint small">Новых партнёров за период нет</div>}
@@ -193,7 +194,7 @@ export default function Reports() {
         )}
         <div className={`card ${view.byTeam.length ? 'span-6' : 'span-12'}`}>
           <div className="card-head"><h3>Причины «Не завершена»</h3></div>
-          <BarList data={view.reasons} color="var(--s2)" empty="Все задачи за период завершены 🎉" />
+          <BarList data={view.reasons} color="var(--s2)" empty="Все задачи за период завершены" />
         </div>
       </div>
     </div>
