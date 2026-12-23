@@ -69,7 +69,8 @@ export default function App() {
   const [tour, setTour] = useState(false)
   useEffect(() => {
     if (me?.id && me.active && !localStorage.getItem(TOUR_KEY(me.id)) && !navigator.webdriver) {
-      const t = setTimeout(() => setTour(true), 900)
+      // отмечаем сразу при показе: тур не должен возвращаться при каждом обновлении страницы
+      const t = setTimeout(() => (localStorage.setItem(TOUR_KEY(me.id), '1'), setTour(true)), 900)
       return () => clearTimeout(t)
     }
   }, [me?.id, me?.active])

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, CircleCheck, Timer, Inbox, FolderOpen, Clock } from 'lucide-react'
+import { Plus, CircleCheck, Timer, Inbox, FolderOpen, Clock, FileSpreadsheet } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUS_VIEW, statusKey, typeIcon, isOverdue, fmtShort, fmtDateTime, ago, isCaseType } from '../constants.js'
@@ -18,7 +18,7 @@ const FILTERS = [
 
 // Проблемные кейсы и жалобы: мониторинг для ОРП и руководителя
 export default function Cases() {
-  const { types, version, nameOf, openTask, typeOf, newTask } = useApp()
+  const { types, version, nameOf, openTask, typeOf, newTask, toast } = useApp()
   const caseTypes = useMemo(() => types.filter(isCaseType), [types])
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
@@ -71,13 +71,35 @@ export default function Cases() {
     return true
   })
   const create = () => newTask({ type_id: caseTypes[0]?.id })
+  // Выгрузка в Excel: ровно то, что сейчас видно в списке (с фильтрами и поиском)
+  const exportXlsx = async () => {
+    const { default: writeXlsxFile } = await import('write-excel-file/browser')
+    const B = (value) => ({ value, fontWeight: 'bold' })
+    const d = (v) => (v ? { type: Date, value: new Date(v), format: 'dd.mm.yyyy' } : null)
+    const rows = list.map((t) => {
+      const days = Math.floor(((t.closed_at ? new Date(t.closed_at) : Date.now()) - new Date(t.created_at)) / DAY)
+      return [
+        { type: Number, value: t.id }, { value: typeOf(t.type_id)?.name || '' }, { value: t.title || '' }, { value: STATUS_VIEW[statusKey(t)] || '' },
+        { value: t.task_assignees.map((a) => nameOf(a.user_id)).join(', ') || 'не назначен' }, { value: t.partner || '' }, { value: t.order_no || '' }, { value: t.contact || '' },
+        d(t.created_at), d(t.due_date), d(t.closed_at), { type: Number, value: days }, { value: isOpen(t) && isOverdue(t) ? 'да' : '' },
+        { value: [t.reason, t.reason_comment].filter(Boolean).join(': ') }, { value: t.description || '' },
+      ]
+    })
+    const head = ['№', 'Тип', 'Кейс', 'Статус', 'Ответственный', 'Магазин / партнёр', 'Заказ', 'Контакт', 'Открыт', 'Срок', 'Закрыт', 'Дней', 'Просрочен', 'Причина', 'Описание'].map(B)
+    const label = FILTERS.find((x) => x.id === filter)?.label || ''
+    await writeXlsxFile([head, ...rows], { columns: [8, 20, 40, 14, 24, 22, 14, 18, 12, 12, 12, 7, 10, 30, 50].map((width) => ({ width })), stickyRowsCount: 1 })
+      .toFile(`Кейсы и жалобы — ${label} ${new Date().toLocaleDateString('ru-RU')}.xlsx`)
+  }
   const avgText = stats.avg == null ? '—' : stats.avg < 24 ? `${Math.round(stats.avg)} ч` : `${(stats.avg / 24).toFixed(1)} дн`
 
   return (
     <div className="page">
       <div className="page-head">
         <h1>Проблемные кейсы и жалобы</h1>
-        <button className="btn primary hide-mobile" onClick={create} disabled={!caseTypes.length}><Plus size={16} /> Новый кейс</button>
+        <div className="row">
+          <button className="btn hide-mobile" onClick={() => exportXlsx().catch((e) => toast(e.message, true))} disabled={!list.length} title="Выгрузить текущий список в Excel"><FileSpreadsheet size={16} /> Выгрузить в Excel</button>
+          <button className="btn primary hide-mobile" onClick={create} disabled={!caseTypes.length}><Plus size={16} /> Новый кейс</button>
+        </div>
       </div>
       <p className="page-sub">Все жалобы клиентов и партнёров, проблемы с заказами и возвраты в одном месте. Видно, кто ведёт кейс и сколько он открыт.</p>
 

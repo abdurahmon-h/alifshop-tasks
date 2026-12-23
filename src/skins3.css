@@ -127,3 +127,7 @@
   background: linear-gradient(90deg, #fff, rgba(255,255,255,0)); filter: drop-shadow(0 0 6px #cfe0ff); transform: rotate(-28deg); opacity: 0; animation: saga-met 5s ease-in infinite 1.5s; }
 @keyframes saga-met { 0% { opacity: 0; transform: rotate(-28deg) translateX(0); } 3% { opacity: 1; } 16% { opacity: 0; transform: rotate(-28deg) translateX(-700px); } 100% { opacity: 0; transform: rotate(-28deg) translateX(-700px); } }
 @media (prefers-reduced-motion: reduce) { :root[data-skin=saga] .layout::before, :root[data-skin=saga] .layout::after { animation: none !important; } }
+/* шапка в темах: без сплошной полосы — мягкое затухание, фон темы виден целиком */
+:root.glass[data-skin] .header { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 50%, transparent), transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+:root.glass[data-skin] .header .gsearch input { background: color-mix(in srgb, var(--card) 70%, transparent); }
