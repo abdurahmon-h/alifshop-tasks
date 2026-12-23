@@ -36,6 +36,12 @@ export default safe(async (req) => {
       await tg('sendMessage', { chat_id: chatId, text: 'Ссылка устарела. Откройте «Профиль» на сайте и нажмите «Подключить Telegram» ещё раз.' })
       return json({ ok: true })
     }
+    // Общий рабочий Telegram (например, Content AI) к сотрудникам не привязываем
+    const { data: blocked } = await admin.from('telegram_blocked').select('note').eq('chat_id', chatId).maybeSingle()
+    if (blocked) {
+      await tg('sendMessage', { chat_id: chatId, text: `${blocked.note || 'Это общий рабочий Telegram'}, к нему нельзя подключать уведомления сотрудника.\n\n${profile.full_name}, подключите свой личный Telegram: проще всего отсканировать QR-код из «Профиля» камерой телефона.` })
+      return json({ ok: true })
+    }
     // Один чат — один сотрудник. Если этот Telegram уже привязан к другому — не перехватываем молча:
     // иначе один общий Telegram «кочует» между профилями и уведомления теряются.
     const { data: holder } = await admin.from('profiles').select('id,full_name').eq('telegram_chat_id', chatId).neq('id', profile.id).eq('active', true).maybeSingle()
