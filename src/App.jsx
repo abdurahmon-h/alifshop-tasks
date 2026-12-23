@@ -50,6 +50,14 @@ const PAGES = [
 const ALIASES = { team: 'tasks' }
 
 const readHash = () => window.location.hash.replace(/^#\/?/, '').split('/')
+// открытая поверх страницы задача хранится в адресе (?task=ID), чтобы пережить обновление страницы
+const taskInUrl = () => Number(new URLSearchParams(window.location.search).get('task')) || null
+const setTaskInUrl = (id) => {
+  const u = new URL(window.location.href)
+  if (id) u.searchParams.set('task', id)
+  else u.searchParams.delete('task')
+  if (u.href !== window.location.href) window.history.replaceState(null, '', u.href)
+}
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -93,13 +101,14 @@ export default function App() {
     const onHash = () => {
       const r = readHash()
       if (r[0] === 'task' && r[1]) setOpenTaskId(Number(r[1]))
-      else setOpenTaskId(null)
+      else (setOpenTaskId(null), setTaskInUrl(null))
       setRoute(r)
       setMenuOpen(false)
     }
     window.addEventListener('hashchange', onHash)
     const r = readHash()
     if (r[0] === 'task' && r[1]) setOpenTaskId(Number(r[1]))
+    else if (taskInUrl()) setOpenTaskId(taskInUrl())
     return () => {
       data.subscription.unsubscribe()
       window.removeEventListener('hashchange', onHash)
@@ -184,7 +193,7 @@ export default function App() {
         const list = await loadRefs()
         setMe(list.find((x) => x.id === session?.user.id) || false)
       },
-      openTask: (id) => setOpenTaskId(id),
+      openTask: (id) => (setOpenTaskId(id), readHash()[0] !== 'task' && setTaskInUrl(id)),
       newTask: (defaults = {}) => setNewTask({ defaults }),
       nameOf: (id) => profiles.find((p) => p.id === id)?.full_name || '—',
       typeOf: (id) => types.find((t) => t.id === id),
@@ -320,6 +329,7 @@ export default function App() {
           id={openTaskId}
           onClose={() => {
             setOpenTaskId(null)
+            setTaskInUrl(null)
             if (route[0] === 'task') window.location.hash = isStaff ? 'tasks' : 'mine'
           }}
         />
