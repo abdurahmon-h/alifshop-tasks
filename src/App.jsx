@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy } from 'lucide-react'
 import { supabase, configured, callFn } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -22,6 +22,8 @@ import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
 import Motivation from './pages/Motivation.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
+import Help from './pages/Help.jsx'
+import { PageHint, Tour, TOUR_KEY } from './components/Help.jsx'
 import Bell from './components/Bell.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
 import { Avatar, Dialog, ThemeToggle, Popover, TypeMark } from './components/ui.jsx'
@@ -43,6 +45,7 @@ const PAGES = [
   { id: 'people', label: 'Команда и настройки', icon: Users, roles: ['manager'], sec: 'Управление' },
   { id: 'import', label: 'Импорт', icon: Upload, roles: ['manager'], sec: 'Управление' },
   { id: 'profile', label: 'Профиль', icon: UserRound, roles: ['requester', 'manager', 'executor'], navFor: ['requester'], sec: 'Управление' },
+  { id: 'help', label: 'Как пользоваться', icon: LifeBuoy, roles: ['requester', 'manager', 'executor'], sec: 'Помощь' },
 ]
 const ALIASES = { team: 'tasks' }
 
@@ -62,6 +65,14 @@ export default function App() {
   const [queueCount, setQueueCount] = useState(0)
   const [toastMsg, setToastMsg] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  // тур по сайту при первом входе (на этом устройстве)
+  const [tour, setTour] = useState(false)
+  useEffect(() => {
+    if (me?.id && me.active && !localStorage.getItem(TOUR_KEY(me.id)) && !navigator.webdriver) {
+      const t = setTimeout(() => setTour(true), 900)
+      return () => clearTimeout(t)
+    }
+  }, [me?.id, me?.active])
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
   // тема-скин только если она открыта сотруднику: иначе сбрасываем сохранённую
   useEffect(() => { const s = getSkin(); if (me && s) allowedSkins(me).then((ok) => !ok.includes(s.id) && setSkin(null)) }, [me])
@@ -264,6 +275,7 @@ export default function App() {
             <ThemeToggle />
             <MeMenu me={me} compact />
           </div>
+          {current.id !== 'help' && <PageHint page={current.id} role={me.role} />}
           {current.id === 'home' && <Home />}
           {current.id === 'tasks' && <TasksBoard key="all" />}
           {current.id === 'board' && <TasksBoard key="mine" mine />}
@@ -279,6 +291,7 @@ export default function App() {
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}
           {current.id === 'profile' && <Profile />}
+          {current.id === 'help' && <Help onTour={() => setTour(true)} />}
         </main>
 
         <nav className="bottom-nav">
@@ -317,6 +330,7 @@ export default function App() {
           <NewRequest embedded defaults={newTask.defaults} onDone={() => setNewTask(null)} />
         </Dialog>
       )}
+      {tour && <Tour role={me.role} onDone={() => (localStorage.setItem(TOUR_KEY(me.id), '1'), setTour(false))} />}
       {toastMsg && <div className={`toast${toastMsg.err ? ' err' : ''}`}>{toastMsg.text}</div>}
     </AppCtx.Provider>
   )
