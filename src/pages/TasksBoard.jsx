@@ -6,7 +6,7 @@ import { STATUSES, STATUS_VIEW, PRIORITIES, PRIORITY_LABEL, PRIORITY_ORDER, PRIO
 import { changeStatus } from '../statusChange.js'
 import TaskCard, { commentCount, checklistDone } from '../components/TaskCard.jsx'
 import ReasonDialog from '../components/ReasonDialog.jsx'
-import { Avatar, SearchBox, Empty, PersonLink, TypeMark } from '../components/ui.jsx'
+import { Avatar, SearchBox, Empty, PersonLink, TypeMark, Select, typeOptions } from '../components/ui.jsx'
 import { weekBounds, weekKey } from '../lib/weekly.js'
 
 const GROUPS = [
@@ -178,72 +178,30 @@ export default function TasksBoard({ mine }) {
         <div className="toolbar">
           <SearchBox value={search} onChange={setSearch} placeholder="Поиск по задачам" />
           {view.layout === 'board' && (
-            <span className="chip-btn">
-              <Icon size={14} /> Группа:
-              <select value={group} onChange={(e) => setGroupOverride({ ...groupOverride, [view.id]: e.target.value })}>
-                {GROUPS.filter((g) => !mine || g.id !== 'assignee').map((g) => (
-                  <option key={g.id} value={g.id}>{g.label}</option>
-                ))}
-              </select>
-            </span>
+            <Select label={<><Icon size={14} /> Группа:</>} value={group} onChange={(v) => setGroupOverride({ ...groupOverride, [view.id]: v })}
+              options={GROUPS.filter((g) => !mine || g.id !== 'assignee').map((g) => ({ value: g.id, label: g.label }))} />
           )}
           <button className={`chip-btn${activeFilters ? ' on' : ''}`} onClick={() => setShowFilters(!showFilters)}>
             <SlidersHorizontal size={14} /> Фильтры{activeFilters ? ` · ${activeFilters}` : ''}
           </button>
-          <span className="chip-btn">
-            <select value={closedDays} onChange={(e) => (setClosedDays(Number(e.target.value)), localStorage.setItem(`closed-${key}`, e.target.value))}>
-              <option value={0}>Только открытые</option>
-              <option value={7}>+ закрытые за 7 дней</option>
-              <option value={14}>+ закрытые за 14 дней</option>
-              <option value={30}>+ закрытые за 30 дней</option>
-              <option value={90}>+ закрытые за 90 дней</option>
-            </select>
-          </span>
+          <Select value={closedDays} onChange={(v) => (setClosedDays(Number(v)), localStorage.setItem(`closed-${key}`, String(v)))}
+            options={[{ value: 0, label: 'Только открытые' }, ...[7, 14, 30, 90].map((d) => ({ value: d, label: `+ закрытые за ${d} дней` }))]} />
           <span className="grow" />
           <span className="count">{visible.length} задач</span>
         </div>
       )}
       {showFilters && view.layout !== 'charts' && (
         <div className="toolbar" style={{ paddingTop: 0 }}>
-          <span className="chip-btn">
-            Тип:
-            <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
-              <option value="">все</option>
-              {types.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </span>
+          <Select label="Тип:" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={typeOptions(types)} />
           {!mine && (
-            <span className="chip-btn">
-              Человек:
-              <select value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })}>
-                <option value="">все</option>
-                {staff.map((p) => (
-                  <option key={p.id} value={p.id}>{p.full_name}</option>
-                ))}
-              </select>
-            </span>
+            <Select label="Человек:" value={f.person} onChange={(v) => setF({ ...f, person: v })}
+              options={[{ value: '', label: 'все' }, ...staff.map((p) => ({ value: p.id, label: p.full_name, mark: <Avatar id={p.id} name={p.full_name} /> }))]} />
           )}
-          <span className="chip-btn">
-            Приоритет:
-            <select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>
-              <option value="">любой</option>
-              {PRIORITIES.map((p) => (
-                <option key={p.id} value={p.id}>{p.label}</option>
-              ))}
-            </select>
-          </span>
+          <Select label="Приоритет:" value={f.priority} onChange={(v) => setF({ ...f, priority: v })}
+            options={[{ value: '', label: 'любой' }, ...PRIORITIES.map((p) => ({ value: p.id, label: p.label }))]} />
           {!view.team && teams.length > 0 && (
-            <span className="chip-btn">
-              Команда:
-              <select value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })}>
-                <option value="">все</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </span>
+            <Select label="Команда:" value={f.team} onChange={(v) => setF({ ...f, team: v })}
+              options={[{ value: '', label: 'все' }, ...teams.map((t) => ({ value: t.id, label: t.name }))]} />
           )}
           {activeFilters > 0 && <button className="btn ghost sm" onClick={() => setF({ type: '', person: '', priority: '', team: '' })}>Сбросить</button>}
         </div>
@@ -452,15 +410,8 @@ function Charts() {
     <div>
       <div className="toolbar">
         <span className="muted">Задачи, созданные за</span>
-        <span className="chip-btn">
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            <option value={7}>7 дней</option>
-            <option value={30}>30 дней</option>
-            <option value={90}>90 дней</option>
-            <option value={365}>год</option>
-            <option value={0}>всё время</option>
-          </select>
-        </span>
+        <Select value={days} onChange={(v) => setDays(Number(v))}
+          options={[{ value: 7, label: '7 дней' }, { value: 30, label: '30 дней' }, { value: 90, label: '90 дней' }, { value: 365, label: 'год' }, { value: 0, label: 'всё время' }]} />
       </div>
       {error && <div className="error">{error}</div>}
       <div className="charts">

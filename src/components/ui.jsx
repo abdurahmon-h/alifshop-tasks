@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Search, Check, Sun, Moon, Monitor } from 'lucide-react'
+import { X, Search, Check, Sun, Moon, Monitor, ChevronDown } from 'lucide-react'
 import { getThemePref, setThemePref, resolvedTheme } from '../theme.js'
 import { useApp } from '../store.js'
 import { initials, avatarColor, typeColor } from '../constants.js'
@@ -290,3 +290,55 @@ export function PartnerInput({ shops, ...props }) {
     </>
   )
 }
+
+// Выпадающий список в стиле сайта вместо системного <select>.
+// options: [{ value, label, group?, mark? }]. Поиск появляется, когда вариантов больше 8.
+export function Select({ value, onChange, options, label, className = '', title }) {
+  const [q, setQ] = useState('')
+  const cur = options.find((o) => String(o.value) === String(value)) || options[0]
+  const ql = q.trim().toLowerCase()
+  const list = ql ? options.filter((o) => String(o.label).toLowerCase().includes(ql)) : options
+  const groups = []
+  for (const o of list) {
+    const g = o.group || ''
+    if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, items: [] })
+    groups[groups.length - 1].items.push(o)
+  }
+  return (
+    <Popover trigger={
+      <button type="button" className={`chip-btn sel-btn ${className}`} title={title}>
+        {label && <span className="sel-lbl">{label}</span>}
+        {cur?.mark}<span className="sel-val">{cur?.label}</span>
+        <ChevronDown size={14} className="sel-chev" />
+      </button>
+    }>
+      {(close) => (
+        <div className="sel-pop">
+          {options.length > 8 && (
+            <input autoFocus className="sel-search" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) { close(); setQ(''); onChange(list[0].value) } }} />
+          )}
+          {groups.map(({ g, items }) => (
+            <div key={g || '_'}>
+              {g && <div className="sel-grp">{g}</div>}
+              {items.map((o) => (
+                <button type="button" key={String(o.value)} className={`pop-item${String(o.value) === String(value) ? ' on' : ''}`}
+                  onClick={() => { close(); setQ(''); if (String(o.value) !== String(value)) onChange(o.value) }}>
+                  {o.mark}<span className="grow">{o.label}</span>
+                  {String(o.value) === String(value) && <Check size={15} />}
+                </button>
+              ))}
+            </div>
+          ))}
+          {!list.length && <div className="sel-empty">Ничего не найдено</div>}
+        </div>
+      )}
+    </Popover>
+  )
+}
+
+// Варианты для фильтра по типу задач: сгруппированы, с цветной меткой
+export const typeOptions = (types, allLabel = 'все') => [
+  { value: '', label: allLabel },
+  ...types.map((t) => ({ value: t.id, label: t.name, group: t.grp || 'Общее', mark: <TypeMark t={t} /> })),
+]

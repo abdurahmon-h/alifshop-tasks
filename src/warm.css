@@ -345,3 +345,14 @@
 .help-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .help-card ol { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 13.5px; line-height: 1.5; }
 .help-grid { align-items: start; }
+/* выпадающий список в стиле сайта */
+.sel-btn { font: inherit; font-size: 13px; }
+.sel-btn .sel-lbl { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.sel-btn .sel-val { color: var(--text); font-weight: 550; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.sel-btn .sel-chev { color: var(--muted); margin-left: -2px; }
+.sel-btn .avatar, .sel-pop .avatar { width: 18px; height: 18px; font-size: 9px; }
+.sel-pop { min-width: 240px; }
+.sel-search { width: 100%; margin-bottom: 4px; }
+.sel-grp { font-size: 11px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 8px 3px; }
+.sel-pop .pop-item.on { font-weight: 600; }
+.sel-empty { padding: 8px; color: var(--muted); font-size: 13px; }

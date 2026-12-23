@@ -4,7 +4,7 @@ import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUS_VIEW, statusKey, typeIcon, isOverdue, fmtShort, fmtDateTime, ago, isCaseType } from '../constants.js'
 import { Kpi, BarList } from '../components/charts.jsx'
-import { Avatar, Empty, SearchBox, TypeMark } from '../components/ui.jsx'
+import { Avatar, Empty, SearchBox, TypeMark, Select } from '../components/ui.jsx'
 
 const DAY = 86400000
 const isOpen = (t) => t.status !== 'done' && t.status !== 'not_done'
@@ -106,10 +106,7 @@ export default function Cases() {
             <button key={f.id} className={`chip-btn${filter === f.id ? ' on' : ''}`} onClick={() => setFilter(f.id)}>{f.label}</button>
           ))}
         </div>
-        <select value={typeId} onChange={(e) => setTypeId(e.target.value)} style={{ width: 'auto' }}>
-          <option value="">Все типы</option>
-          {caseTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
+        <Select value={typeId} onChange={setTypeId} options={[{ value: '', label: 'Все типы' }, ...caseTypes.map((t) => ({ value: t.id, label: t.name, mark: <TypeMark t={t} /> }))]} />
         <SearchBox value={search} onChange={setSearch} placeholder="Магазин, заказ, клиент, №" />
       </div>
 

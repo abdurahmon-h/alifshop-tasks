@@ -4,7 +4,7 @@ import { useApp } from '../store.js'
 import { typeIcon, typeColor } from '../constants.js'
 import { fetchAnalytics, summarize, weekly, productsOf, fmtHours, delta, normPartner, DAY } from '../analytics.js'
 import { Kpi, WeekBars, BarList } from '../components/charts.jsx'
-import { Avatar } from '../components/ui.jsx'
+import { Avatar, Select } from '../components/ui.jsx'
 
 const PERIODS = [
   { id: 7, label: 'Неделя' },
@@ -101,13 +101,7 @@ export default function Reports() {
       <div className="page-head">
         <h1>Аналитика</h1>
         {teams.length > 0 && (
-          <span className="chip-btn">
-            Команда:
-            <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-              <option value="">все</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </span>
+          <Select label="Команда:" value={teamId} onChange={setTeamId} options={[{ value: '', label: 'все' }, ...teams.map((t) => ({ value: t.id, label: t.name }))]} />
         )}
         <div className="theme-switch">
           {PERIODS.map((p) => (

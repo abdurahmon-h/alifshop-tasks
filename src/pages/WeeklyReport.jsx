@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Send, Copy, FileSpreadsheet, Printer, CheckC
 import { supabase, callFn } from '../supabase.js'
 import { useApp } from '../store.js'
 import { typeColor } from '../constants.js'
-import { Avatar, Empty } from '../components/ui.jsx'
+import { Avatar, Empty, Select } from '../components/ui.jsx'
 import { weekBounds, weekKey, weekFromKey, shiftWeek, weekLabel, dayShort, dateShort, buildReport, reportText, goodsWord } from '../lib/weekly.js'
 import { loadWeek, loadProducts } from '../lib/weeklyData.js'
 
@@ -120,11 +120,7 @@ export default function WeeklyReport({ route }) {
             <button className={`btn sm${week === thisWeek ? ' on' : ''}`} onClick={() => nav(thisWeek)}>Эта неделя</button>
             <button className="btn icon sm" title="Следующая неделя" disabled={week >= thisWeek} onClick={() => nav(weekKey(shiftWeek(from, 1).from))}><ChevronRight size={16} /></button>
           </div>
-          <select className="sel" value={who} onChange={(e) => nav(week, e.target.value)}>
-            <option value={me.id}>Мой отчёт</option>
-            <option value="team">Вся команда</option>
-            {staff.filter((p) => p.id !== me.id).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-          </select>
+          <Select value={who} onChange={(v) => nav(week, v)} options={[{ value: me.id, label: 'Мой отчёт' }, { value: 'team', label: 'Вся команда' }, ...staff.filter((p) => p.id !== me.id).map((p) => ({ value: p.id, label: p.full_name, mark: <Avatar id={p.id} name={p.full_name} /> }))]} />
         </div>
       </div>
 

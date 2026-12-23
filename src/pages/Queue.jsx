@@ -3,7 +3,7 @@ import { Plus, Clock, Undo2, UserPlus } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { PRIORITIES, PRIORITY_COLOR, fmtShort, typeIcon, typeColor, ago, fmtDateTime } from '../constants.js'
-import { PeoplePicker, OptionPicker, SearchBox, Empty, Dialog, Avatar, TypeMark } from '../components/ui.jsx'
+import { PeoplePicker, OptionPicker, SearchBox, Empty, Dialog, Avatar, TypeMark, Select, typeOptions } from '../components/ui.jsx'
 
 // Общая очередь: заявки без ответственного. Руководитель назначает людей.
 export default function Queue() {
@@ -71,15 +71,7 @@ export default function Queue() {
       </div>
       <div className="toolbar">
         <SearchBox value={search} onChange={setSearch} placeholder="Поиск по очереди" />
-        <span className="chip-btn">
-          Тип:
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-            <option value="">все</option>
-            {types.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
-        </span>
+        <Select label="Тип:" value={typeFilter} onChange={setTypeFilter} options={typeOptions(types)} />
       </div>
       <div className="table-wrap">
         <table className="tbl cards">

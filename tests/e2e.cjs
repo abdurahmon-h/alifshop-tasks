@@ -157,7 +157,7 @@ async function pickPerson(p, scope, name) {
     expect(sql("select count(*) from tasks where status='in_progress'") === '1', 'статус не изменился')
   })
   await step('Руководитель: группировка по приоритету', async () => {
-    await m.locator('.chip-btn select').first().selectOption('priority'); await wait(m, 500)
+    await m.locator('.sel-btn', { hasText: 'Группа:' }).click(); await m.locator('.sel-pop .pop-item', { hasText: 'Приоритет' }).click(); await wait(m, 500)
     expect((await m.locator('.col-head:has-text("Высокий")').count()) === 1, 'нет колонки «Высокий»')
   })
   await step('Руководитель: добавить сотрудника, тип задачи, команду', async () => {
