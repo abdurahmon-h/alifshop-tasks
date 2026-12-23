@@ -26,7 +26,9 @@ export default safe(async (req) => {
   const msg = update.message
   if (!msg?.text) return json({ ok: true })
   const chatId = msg.chat.id
-  const [cmd, code] = msg.text.trim().split(/\s+/)
+  let [cmd, code] = msg.text.trim().split(/\s+/)
+  // код из «Профиля», присланный просто сообщением — как /start <код>
+  if (/^[0-9a-f]{16}$/i.test(cmd) && !code) { code = cmd.toLowerCase(); cmd = '/start' }
 
   if (cmd === '/start' && code) {
     const { data: profile } = await admin.from('profiles').select('id,full_name,skins').eq('tg_link_code', code).maybeSingle()

@@ -356,3 +356,10 @@
 .sel-grp { font-size: 11px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 8px 3px; }
 .sel-pop .pop-item.on { font-weight: 600; }
 .sel-empty { padding: 8px; color: var(--muted); font-size: 13px; }
+/* подключение Telegram */
+.tg-ways { display: grid; grid-template-columns: 200px 1fr; gap: 18px; margin-top: 10px; }
+.tg-way { display: flex; flex-direction: column; gap: 8px; }
+.tg-h { font-weight: 650; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+.tg-qr img, .tg-qr-ph { width: 180px; height: 180px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.tg-code { font: 600 14px ui-monospace, Menlo, monospace; letter-spacing: .04em; background: var(--soft, #f4f1e8); padding: 5px 10px; border-radius: 8px; user-select: all; }
+@media (max-width: 640px) { .tg-ways { grid-template-columns: 1fr; } .tg-qr { display: none; } }

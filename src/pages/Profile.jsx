@@ -8,6 +8,45 @@ import { SKINS, REWARD_SKINS, canUseSkins, getSkin, setSkin } from '../skins.js'
 import { QUESTS, FRAMES, EFFECTS, ranksFor, framesFor, effectsFor } from '../lib/quests.js'
 import { callFn } from '../supabase.js'
 import { celebrate } from '../celebrate.js'
+import QRCode from 'qrcode'
+import { Copy, Smartphone, KeyRound, Send } from 'lucide-react'
+
+// Подключение бота тремя способами: у многих на компьютере два Telegram,
+// и ссылка открывает не тот. QR-код открывает бота в Telegram на телефоне.
+function TgConnect({ bot, code, onCheck }) {
+  const link = `https://t.me/${bot}?start=${code}`
+  const [qr, setQr] = useState('')
+  const [copied, setCopied] = useState('')
+  useEffect(() => { QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: '#1c1a14', light: '#ffffff' } }).then(setQr).catch(() => {}) }, [link])
+  const copy = (txt, what) => navigator.clipboard?.writeText(txt).then(() => (setCopied(what), setTimeout(() => setCopied(''), 1800)))
+  return (
+    <div className="tg-connect">
+      <p className="small">Подключайте <b>свой личный</b> Telegram: один Telegram — один сотрудник. Если на компьютере несколько Telegram и открывается не тот — используйте QR-код или код.</p>
+      <div className="tg-ways">
+        <div className="tg-way tg-qr">
+          <div className="tg-h"><Smartphone size={15} /> С телефона</div>
+          {qr ? <img src={qr} alt="QR-код для подключения бота" /> : <div className="tg-qr-ph" />}
+          <div className="small muted">Наведите камеру телефона и откройте ссылку в Telegram. Нажмите «Start».</div>
+        </div>
+        <div className="tg-way">
+          <div className="tg-h"><Send size={15} /> По ссылке</div>
+          <div className="row wrap">
+            <a className="btn primary" href={link} target="_blank" rel="noreferrer">Открыть бота</a>
+            <button className="btn" onClick={() => copy(link, 'link')}><Copy size={14} /> {copied === 'link' ? 'Скопировано' : 'Скопировать ссылку'}</button>
+          </div>
+          <div className="small muted">Ссылку можно вставить в нужный Telegram, например в «Избранное», и нажать на неё.</div>
+          <div className="tg-h" style={{ marginTop: 14 }}><KeyRound size={15} /> По коду</div>
+          <div className="row wrap">
+            <code className="tg-code">{code}</code>
+            <button className="btn sm" onClick={() => copy(code, 'code')}><Copy size={14} /> {copied === 'code' ? 'Скопировано' : 'Копировать'}</button>
+          </div>
+          <div className="small muted">Найдите в своём Telegram бота @{bot}, нажмите «Start» и отправьте ему этот код.</div>
+          <button className="btn" style={{ marginTop: 14, alignSelf: "flex-start" }} onClick={onCheck}>Я подключил — проверить</button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function Profile() {
   const { me, reloadRefs } = useApp()
@@ -86,15 +125,7 @@ export default function Profile() {
         {me.telegram_chat_id ? (
           <p className="ok-text">Telegram подключён. Сообщения о назначении и закрытии задач приходят в бот.</p>
         ) : bot ? (
-          <>
-            <p className="small">Откройте бота по кнопке и нажмите «Start». После этого обновите страницу.</p>
-            <div className="row">
-              <a className="btn primary" href={`https://t.me/${bot}?start=${me.tg_link_code}`} target="_blank" rel="noreferrer">
-                Подключить Telegram
-              </a>
-              <button className="btn" onClick={reloadRefs}>Проверить</button>
-            </div>
-          </>
+          <TgConnect bot={bot} code={me.tg_link_code} onCheck={reloadRefs} />
         ) : (
           <p className="muted">Бот ещё не настроен руководителем.</p>
         )}
