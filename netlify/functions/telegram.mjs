@@ -34,7 +34,14 @@ export default safe(async (req) => {
       await tg('sendMessage', { chat_id: chatId, text: 'Ссылка устарела. Откройте «Профиль» на сайте и нажмите «Подключить Telegram» ещё раз.' })
       return json({ ok: true })
     }
-    // Один чат — один сотрудник; код после привязки меняем
+    // Один чат — один сотрудник. Если этот Telegram уже привязан к другому — не перехватываем молча:
+    // иначе один общий Telegram «кочует» между профилями и уведомления теряются.
+    const { data: holder } = await admin.from('profiles').select('id,full_name').eq('telegram_chat_id', chatId).neq('id', profile.id).eq('active', true).maybeSingle()
+    if (holder) {
+      await tg('sendMessage', { chat_id: chatId, text: `Этот Telegram уже подключён к профилю ${holder.full_name}. Один Telegram — один сотрудник.\n\n${profile.full_name}, откройте ссылку из «Профиля» со своего Telegram. Если это ваш аккаунт и привязку нужно перенести — сначала отправьте здесь /stop.` })
+      return json({ ok: true })
+    }
+    // код после привязки меняем
     await admin.from('profiles').update({ telegram_chat_id: null }).eq('telegram_chat_id', chatId)
     await admin.from('profiles').update({ telegram_chat_id: chatId, tg_link_code: crypto.randomUUID().replace(/-/g, '').slice(0, 16) }).eq('id', profile.id)
     await tg('sendMessage', { chat_id: chatId, text: `Готово, ${profile.full_name}! Сюда будут приходить уведомления о задачах.${(profile.skins || []).includes('space') ? '' : '\n\nЗадание выполнено: открыты 4 темы оформления — «Космос», «Океан», «Горы» и «Северное сияние». Выберите тему в «Профиле» на сайте.'}` })
