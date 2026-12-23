@@ -259,9 +259,7 @@ export default function App() {
         <main className="content">
           <ClockWarning />
           <header className="header">
-            {collapsed && (
-              <button className="btn ghost icon sm" title="Показать панель  [" onClick={toggleSidebar}><PanelLeftOpen size={16} /></button>
-            )}
+
             {isStaff && <GlobalSearch />}
             <span className="grow" />
             <Bell />

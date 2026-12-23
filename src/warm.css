@@ -363,3 +363,17 @@
 .tg-qr img, .tg-qr-ph { width: 180px; height: 180px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
 .tg-code { font: 600 14px ui-monospace, Menlo, monospace; letter-spacing: .04em; background: var(--soft, #f4f1e8); padding: 5px 10px; border-radius: 8px; user-select: all; }
 @media (max-width: 640px) { .tg-ways { grid-template-columns: 1fr; } .tg-qr { display: none; } }
+/* свёрнутая боковая панель: узкая полоска с иконками */
+@media (min-width: 821px) {
+  .sidebar.collapsed, .glass .sidebar.collapsed { margin-left: 12px; width: 64px; overflow: visible; }
+  .sidebar.collapsed .ws { flex-direction: column; gap: 8px; padding: 14px 0 8px; }
+  .sidebar.collapsed .ws-text, .sidebar.collapsed .lbl { display: none; }
+  .sidebar.collapsed .side-toggle { margin: 0; opacity: 1; }
+  .sidebar.collapsed .side-new { margin: 4px 10px 8px; }
+  .sidebar.collapsed .side-new .btn { justify-content: center; padding: 0; }
+  .sidebar.collapsed .nav { padding-left: 8px; padding-right: 8px; }
+  .sidebar.collapsed .nav-sec { font-size: 0; height: 1px; margin: 8px 6px; padding: 0; background: var(--line); }
+  .sidebar.collapsed .nav a { justify-content: center; padding: 9px 0; position: relative; }
+  .sidebar.collapsed .nav a .badge { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+  .sidebar { transition: width .2s ease, margin-left .2s ease; }
+}
