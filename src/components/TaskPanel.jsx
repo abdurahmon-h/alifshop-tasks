@@ -5,6 +5,7 @@ import { useApp } from '../store.js'
 import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago, isCaseType } from '../constants.js'
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
+import TaskFiles from './TaskFiles.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
 import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark, PartnerInput } from './ui.jsx'
 import shops from '../shops.json'
@@ -454,8 +455,12 @@ export default function TaskPanel({ id, onClose }) {
           disabled={!canEdit}
           onChange={setField('description')}
           onBlur={blurSave('description', (v) => v?.trim() || null)}
-          placeholder={canEdit ? 'Описание, ссылки на файлы и фото…' : 'Без описания'}
+          placeholder={canEdit ? 'Описание, ссылки, детали задачи…' : 'Без описания'}
         />
+      </div>
+
+      <div className="peek-sec">
+        <TaskFiles taskId={task.id} canUpload={canEdit || canWork || isAuthorInQueue} />
       </div>
 
       <div className="peek-sec">

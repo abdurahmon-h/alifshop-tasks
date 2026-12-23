@@ -377,3 +377,22 @@
   .sidebar.collapsed .nav a .badge { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
   .sidebar { transition: width .2s ease, margin-left .2s ease; }
 }
+/* описание: отступы от края и мягкая подложка */
+.peek .desc-edit, .desc-edit { padding: 10px 12px !important; border-radius: var(--r-s, 8px); background: transparent; transition: background .15s; }
+.desc-edit:hover:not(:disabled), .desc-edit:focus { background: var(--soft, rgba(0,0,0,.03)) !important; }
+/* файлы задачи */
+.task-files.drag { outline: 2px dashed var(--brand); outline-offset: 6px; border-radius: 12px; }
+.file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.file-tile { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 6px; min-width: 0; }
+.file-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.file-main img { width: 44px; height: 44px; object-fit: cover; border-radius: 7px; flex: none; }
+.file-ic { width: 44px; height: 44px; border-radius: 7px; display: grid; place-items: center; flex: none; background: var(--soft); color: var(--muted); }
+.k-xls .file-ic { background: #e3f4ea; color: #1d7a45; } .k-doc .file-ic { background: #e5eefc; color: #2b5fc2; }
+.k-pdf .file-ic { background: #fde8e6; color: #c23b2b; } .k-txt .file-ic { background: #f1efe8; color: #6b6352; }
+[data-theme=dark] .file-ic { background: rgba(255,255,255,.07) !important; }
+.file-meta { display: flex; flex-direction: column; min-width: 0; }
+.file-name { font-size: 13.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-acts { display: flex; opacity: .55; } .file-tile:hover .file-acts { opacity: 1; }
+.file-drop { width: 100%; border: 1.5px dashed var(--line-strong, #d8d2c2); border-radius: 10px; padding: 14px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.file-drop:hover { border-color: var(--brand); color: var(--text); }
+.spin-ic { animation: spin-r 1s linear infinite; } @keyframes spin-r { to { transform: rotate(360deg); } }
