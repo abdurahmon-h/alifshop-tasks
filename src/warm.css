@@ -396,3 +396,12 @@
 .file-drop { width: 100%; border: 1.5px dashed var(--line-strong, #d8d2c2); border-radius: 10px; padding: 14px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .file-drop:hover { border-color: var(--brand); color: var(--text); }
 .spin-ic { animation: spin-r 1s linear infinite; } @keyframes spin-r { to { transform: rotate(360deg); } }
+
+/* закрепление вида доски */
+.views button .view-pin { display: inline-flex; align-items: center; margin-left: 2px; padding: 2px; border-radius: 4px; opacity: .45; transition: opacity .15s, background .15s }
+.views button:hover .view-pin, .views button.pinned .view-pin { opacity: 1 }
+.views button .view-pin:hover { background: color-mix(in srgb, var(--text) 10%, transparent) }
+.views button.pinned .view-pin { color: var(--brand) }
+/* Telegram сотрудника */
+.tg-pill { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: none }
+a.tg-pill:hover { color: var(--text); text-decoration: underline }

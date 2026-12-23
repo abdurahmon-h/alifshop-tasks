@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Mail } from 'lucide-react'
-import { supabase } from '../supabase.js'
+import { ArrowLeft, Mail, Send } from 'lucide-react'
+import { supabase, callFn } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { ROLE_LABEL, isOverdue } from '../constants.js'
 import { Avatar, Empty, RankTag } from '../components/ui.jsx'
@@ -20,6 +20,11 @@ export default function Person({ id }) {
   const p = profiles.find((x) => x.id === id)
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
+  const [tgInfo, setTgInfo] = useState(null)
+  useEffect(() => {
+    setTgInfo(null)
+    if (id) callFn('notify', { event: 'tg-info', userId: id }).then(setTgInfo).catch(() => setTgInfo({ linked: false }))
+  }, [id])
 
   useEffect(() => {
     if (!id) return
@@ -58,6 +63,9 @@ export default function Person({ id }) {
             <span className="pill c-gray">{ROLE_LABEL[p.role]}</span>
             {myTeams.map((tm) => <span key={tm.id} className="pill c-blue">{tm.name}</span>)}
             {p.email && <span className="row" style={{ gap: 4 }}><Mail size={13} /> {p.email}</span>}
+            {tgInfo && (tgInfo.username
+              ? <a className="tg-pill" href={`https://t.me/${tgInfo.username}`} target="_blank" rel="noreferrer"><Send size={13} /> @{tgInfo.username}</a>
+              : <span className="tg-pill"><Send size={13} /> {tgInfo.linked ? `Telegram подключён${tgInfo.name ? `: ${tgInfo.name}` : ''}` : 'Telegram не подключён'}</span>)}
           </div>
         </div>
       </div>

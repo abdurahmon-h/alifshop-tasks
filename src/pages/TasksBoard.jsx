@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, LayoutGrid, Table2, Users, PieChart, SlidersHorizontal, FileText } from 'lucide-react'
+import { Plus, Pin, LayoutGrid, Table2, Users, PieChart, SlidersHorizontal, FileText } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUSES, STATUS_VIEW, PRIORITIES, PRIORITY_LABEL, PRIORITY_ORDER, PRIORITY_COLOR, fmtShort, typeIcon, typeColor, statusKey, isOverdue, TYPE_GROUPS } from '../constants.js'
@@ -25,7 +25,9 @@ export default function TasksBoard({ mine }) {
   const isManager = me.role === 'manager'
   const key = mine ? 'mine' : 'all'
 
-  const views = useMemo(
+  // закреплённый вид: стоит первым и открывается по умолчанию
+  const [pinned, setPinned] = useState(() => localStorage.getItem(`pin-view-${key}`) || '')
+  const allViews = useMemo(
     () =>
       mine
         ? [
@@ -44,7 +46,11 @@ export default function TasksBoard({ mine }) {
           ],
     [mine, teams]
   )
-  const [viewId, setViewId] = useState(() => localStorage.getItem(`view-${key}`) || views[0].id)
+  const views = useMemo(() => {
+    const p = allViews.find((v) => v.id === pinned)
+    return p ? [p, ...allViews.filter((v) => v !== p)] : allViews
+  }, [allViews, pinned])
+  const [viewId, setViewId] = useState(() => localStorage.getItem(`pin-view-${key}`) || localStorage.getItem(`view-${key}`) || views[0].id)
   const view = views.find((v) => v.id === viewId) || views[0]
   const [groupOverride, setGroupOverride] = useState({})
   const group = groupOverride[view.id] || view.group
@@ -58,6 +64,13 @@ export default function TasksBoard({ mine }) {
   const [overCol, setOverCol] = useState(null)
 
   const pick = (id) => (setViewId(id), localStorage.setItem(`view-${key}`, id))
+  const togglePin = (id) => {
+    const next = pinned === id ? '' : id
+    if (next) localStorage.setItem(`pin-view-${key}`, next)
+    else localStorage.removeItem(`pin-view-${key}`)
+    setPinned(next)
+    toast(next ? 'Вид закреплён: он будет открываться первым' : 'Вид откреплён')
+  }
 
   useEffect(() => {
     if (view.layout === 'charts') return
@@ -167,8 +180,16 @@ export default function TasksBoard({ mine }) {
         {views.map((v) => {
           const I = LAYOUT_ICON[v.layout]
           return (
-            <button key={v.id} className={v.id === view.id ? 'on' : ''} onClick={() => pick(v.id)}>
+            <button key={v.id} className={`${v.id === view.id ? 'on' : ''}${v.id === pinned ? ' pinned' : ''}`} onClick={() => pick(v.id)}>
               <I size={15} /> {v.label}
+              {(v.id === view.id || v.id === pinned) && (
+                <span className="view-pin" role="button" tabIndex={0} title={v.id === pinned ? 'Открепить вид' : 'Закрепить вид: открывать первым'}
+                  aria-label={v.id === pinned ? 'Открепить вид' : 'Закрепить вид'}
+                  onClick={(e) => (e.stopPropagation(), togglePin(v.id))}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.stopPropagation(), togglePin(v.id))}>
+                  {v.id === pinned ? <Pin size={13} fill="currentColor" /> : <Pin size={13} />}
+                </span>
+              )}
             </button>
           )
         })}

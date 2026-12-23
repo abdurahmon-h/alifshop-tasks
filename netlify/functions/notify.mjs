@@ -7,7 +7,16 @@ export default safe(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const me = await currentProfile(req)
   if (!me) return json({ error: 'Нужен вход' }, 401)
-  const { event, taskId, userIds } = await req.json().catch(() => ({}))
+  const { event, taskId, userIds, userId } = await req.json().catch(() => ({}))
+
+  // Telegram сотрудника для его страницы: имя и @username берём у Telegram по привязанному чату
+  if (event === 'tg-info') {
+    const { data: p } = await admin.from('profiles').select('telegram_chat_id').eq('id', userId).maybeSingle()
+    if (!p?.telegram_chat_id) return json({ linked: false })
+    const r = await tg('getChat', { chat_id: p.telegram_chat_id })
+    const c = r.ok ? r.result : {}
+    return json({ linked: true, username: c.username || null, name: [c.first_name, c.last_name].filter(Boolean).join(' ') || null })
+  }
 
   const { data: task } = await admin.from('tasks').select('*, task_assignees(user_id)').eq('id', taskId).single()
   if (!task) return json({ error: 'Задача не найдена' }, 404)
