@@ -131,3 +131,6 @@
 :root.glass[data-skin] .header { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 50%, transparent), transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
 :root.glass[data-skin] .header .gsearch input { background: color-mix(in srgb, var(--card) 70%, transparent); }
+/* описание задачи в темах — без тёмной плашки, как на обычной странице */
+:root.glass[data-skin] :is(.desc-edit, .title-edit) { background: transparent !important; box-shadow: none !important; }
+:root.glass[data-skin] .desc-edit:focus { background: color-mix(in srgb, var(--card) 40%, transparent) !important; }
