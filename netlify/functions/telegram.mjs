@@ -42,7 +42,7 @@ export default safe(async (req) => {
     await admin.from('profiles').update({ telegram_chat_id: null }).eq('telegram_chat_id', chatId)
     await tg('sendMessage', { chat_id: chatId, text: 'Уведомления отключены.' })
   } else {
-    await tg('sendMessage', { chat_id: chatId, text: 'Это бот уведомлений таск-менеджера Alif Shop. Подключение — через «Профиль» на сайте.' })
+    await tg('sendMessage', { chat_id: chatId, text: 'Это shop.tasks. — бот уведомлений таск-менеджера Alif Shop. Подключение — через «Профиль» на сайте.' })
   }
   return json({ ok: true })
 })

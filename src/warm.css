@@ -324,3 +324,7 @@
 .chip-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); font-weight: 600; }
 .chip-opt:disabled { opacity: .5; cursor: not-allowed; }
 .skin-why { font-size: 11.5px; color: var(--faint); padding: 0 2px 2px; line-height: 1.3; }
+/* shop.tasks. brand */
+.ws-logo.ws-mark, .glass .ws-logo.ws-mark { background: none !important; box-shadow: none !important; padding: 0; object-fit: contain; }
+.ws-name { font-weight: 800; letter-spacing: -.03em; }
+.ws-dot { color: var(--brand); }

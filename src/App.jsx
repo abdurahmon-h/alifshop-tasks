@@ -214,10 +214,10 @@ export default function App() {
         {menuOpen && <div className="side-scrim" onClick={() => setMenuOpen(false)} />}
         <aside className={`sidebar${menuOpen ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
           <div className="ws">
-            <div className="ws-logo">a</div>
+            <img className="ws-logo ws-mark" src="/favicon.svg" alt="" />
             <div className="ws-text">
-              <div className="ws-name">Alif Shop</div>
-              <div className="ws-sub">Задачи команды</div>
+              <div className="ws-name">shop.tasks<span className="ws-dot">.</span></div>
+              <div className="ws-sub">Задачи Alif Shop</div>
             </div>
             <button className="btn ghost icon sm side-toggle" title={collapsed ? 'Показать панель  [' : 'Скрыть панель  ['} onClick={toggleSidebar}>
               {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}

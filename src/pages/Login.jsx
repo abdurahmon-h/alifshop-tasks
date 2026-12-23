@@ -19,9 +19,9 @@ export default function Login() {
   return (
     <div className="login-page">
       <form className="card login-card" onSubmit={submit}>
-        <div className="ws-logo">A</div>
+        <img className="ws-logo ws-mark" src="/favicon.svg" alt="" />
         <div>
-          <h1 style={{ fontSize: 24 }}>Вход в Задачи</h1>
+          <h1 style={{ fontSize: 24 }}>shop.tasks<span className="ws-dot">.</span></h1>
           <div className="muted">Таск-менеджер команды Alif Shop</div>
         </div>
         <label className="field">
