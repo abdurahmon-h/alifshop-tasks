@@ -152,9 +152,25 @@ export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
 
   const markSel = (added) => onChange(list.map((r) => (sel.has(keyOf(r)) ? { ...r, added } : r)), true)
   const delSel = () => {
+    const n = selected.length
     onChange(list.filter((r) => !sel.has(keyOf(r))), true)
     setSel(new Set())
+    toast(`Удалено строк: ${n}`)
   }
+  // Delete или Backspace при выделенных строках (когда курсор не в поле) удаляет их
+  useEffect(() => {
+    if (readOnly) return
+    const h = (e) => {
+      if (!selected.length || (e.key !== 'Delete' && e.key !== 'Backspace')) return
+      const a = document.activeElement
+      if ((a?.tagName === 'INPUT' && a.type !== 'checkbox') || a?.tagName === 'TEXTAREA' || a?.isContentEditable) return
+      if (a !== document.body && !wrap.current?.contains(a)) return
+      e.preventDefault()
+      delSel()
+    }
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  })
 
   return (
     <div className="pdb" ref={wrap}>
@@ -193,7 +209,7 @@ export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
           <b>Выбрано: {selected.length}</b>
           <button type="button" className="btn sm" onClick={() => markSel(true)}><Check size={14} /> Добавлено</button>
           <button type="button" className="btn sm" onClick={() => markSel(false)}><Circle size={11} /> Не добавлено</button>
-          <button type="button" className="btn sm danger" onClick={delSel}><Trash2 size={14} /> Удалить</button>
+          <button type="button" className="btn sm danger" onClick={delSel} title="Удалить выбранные строки (клавиша Delete)"><Trash2 size={14} /> Удалить</button>
           <span className="grow" />
           <button type="button" className="btn ghost sm" onClick={() => setSel(new Set())}>Снять выделение</button>
         </div>
@@ -223,7 +239,7 @@ export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
                 <th className="audit">Создано</th>
                 <th className="audit">Последний редактор</th>
                 <th className="audit">Изменено</th>
-                {!readOnly && <th />}
+                {!readOnly && <th className="row-x-cell" />}
               </tr>
             </thead>
             <tbody>
@@ -252,7 +268,7 @@ export default function ProductsEditor({ rows, onChange, readOnly, onBlur }) {
                     <td className="audit"><Who id={r.updated_by} /></td>
                     <td className="audit faint">{fmt(r.updated_at)}</td>
                     {!readOnly && (
-                      <td>
+                      <td className="row-x-cell">
                         <button type="button" className="btn ghost icon sm row-x" onClick={() => remove(i)} title="Удалить строку"><X size={14} /></button>
                       </td>
                     )}

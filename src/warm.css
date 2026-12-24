@@ -405,3 +405,10 @@
 /* Telegram сотрудника */
 .tg-pill { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: none }
 a.tg-pill:hover { color: var(--text); text-decoration: underline }
+
+/* таблица товаров: панель выделения не уезжает, кнопка удаления строки всегда видна справа */
+.pdb-selbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--brand) 18%, var(--card)); backdrop-filter: blur(8px) }
+.prod-table .row-x-cell { position: sticky; right: 0; z-index: 1; background: var(--card) }
+.prod-table tr.is-sel .row-x-cell { background: color-mix(in srgb, var(--brand) 14%, var(--card)) }
+.prod-table .row-x { opacity: .45 }
+.prod-table tr:hover .row-x, .prod-table .row-x:focus-visible { opacity: 1; color: var(--red) }
