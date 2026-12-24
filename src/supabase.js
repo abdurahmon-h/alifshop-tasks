@@ -8,9 +8,33 @@ export const configured = Boolean(url && key)
 // без остановки обновляла токен и упиралась в лимит 429). Срок жизни входа сервер отдаёт
 // абсолютным временем expires_at — убираем его, и библиотека считает срок по часам
 // устройства из expires_in. Тогда расхождение часов на вход не влияет.
+// Иногда отдельный запрос к базе «зависает» на 20–30 секунд, хотя такой же повтор отвечает
+// за доли секунды. Чтение (GET) поэтому ждём ограниченное время и тихо повторяем.
+const READ_TRIES = [6000, 10000, 0] // 0 — последний раз ждём сколько нужно
+async function readWithRetry(input, init) {
+  for (const ms of READ_TRIES) {
+    if (!ms) return fetch(input, init)
+    const ctl = new AbortController()
+    const outer = init?.signal
+    if (outer?.aborted) return fetch(input, init)
+    const onAbort = () => ctl.abort()
+    outer?.addEventListener('abort', onAbort)
+    const timer = setTimeout(() => ctl.abort(), ms)
+    try {
+      return await fetch(input, { ...init, signal: ctl.signal })
+    } catch (e) {
+      if (outer?.aborted) throw e // запрос отменил сам сайт — не повторяем
+    } finally {
+      clearTimeout(timer)
+      outer?.removeEventListener('abort', onAbort)
+    }
+  }
+}
+
 async function clockSafeFetch(input, init) {
-  const res = await fetch(input, init)
   const u = typeof input === 'string' ? input : input.url
+  const method = (init?.method || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase()
+  const res = (method === 'GET' || method === 'HEAD') && u.includes('/rest/v1/') ? await readWithRetry(input, init) : await fetch(input, init)
   if (!res.ok || !u.includes('/auth/v1/token')) return res
   try {
     const data = await res.clone().json()
