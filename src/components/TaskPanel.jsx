@@ -6,6 +6,7 @@ import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIc
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import TaskFiles from './TaskFiles.jsx'
+import { TaskNotes } from './Notes.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
 import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark, PartnerInput } from './ui.jsx'
 import shops from '../shops.json'
@@ -446,6 +447,8 @@ export default function TaskPanel({ id, onClose }) {
           <span className="muted">{fmtDateTime(task.created_at)}{task.closed_at ? ` · закрыта ${fmtDateTime(task.closed_at)}` : ''}</span>
         </Prop>
       </div>
+
+      <TaskNotes taskId={task.id} />
 
       <div className="peek-sec">
         <textarea

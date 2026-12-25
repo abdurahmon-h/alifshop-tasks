@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote } from 'lucide-react'
 import { supabase, configured, callFn } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -20,6 +20,7 @@ import Cases from './pages/Cases.jsx'
 import Bin from './pages/Bin.jsx'
 import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
+import Notes from './pages/Notes.jsx'
 import Motivation from './pages/Motivation.jsx'
 import ClockWarning from './components/ClockWarning.jsx'
 import Help from './pages/Help.jsx'
@@ -33,11 +34,14 @@ const PAGES = [
   { id: 'home', label: 'Главная', icon: HomeIcon, roles: STAFF, sec: 'Работа' },
   { id: 'tasks', label: 'Доска задач', icon: LayoutGrid, roles: STAFF, sec: 'Работа' },
   { id: 'board', label: 'Мои задачи', icon: SquareCheckBig, roles: STAFF, sec: 'Работа' },
+  { id: 'notes', label: 'Заметки', icon: StickyNote, roles: STAFF, sec: 'Работа' },
   { id: 'report', label: 'Недельный отчёт', icon: FileText, roles: STAFF, sec: 'Работа' },
   { id: 'queue', label: 'Очередь', icon: Inbox, roles: STAFF, sec: 'Работа' },
   { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
+  // у отдела по работе с партнёрами первым разделом остаются «Мои заявки»
+  { id: 'notes', label: 'Заметки', icon: StickyNote, roles: ['requester'], sec: 'Работа' },
   { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'person', label: 'Сотрудник', icon: UserRound, roles: STAFF, navFor: [], sec: 'Управление' },
   { id: 'motivation', label: 'KPI и награды', icon: Trophy, roles: STAFF, sec: 'Управление' },
@@ -287,6 +291,7 @@ export default function App() {
           {current.id === 'home' && <Home />}
           {current.id === 'tasks' && <TasksBoard key="all" />}
           {current.id === 'board' && <TasksBoard key="mine" mine />}
+          {current.id === 'notes' && <Notes />}
           {current.id === 'queue' && <Queue />}
           {current.id === 'new' && <NewRequest />}
           {current.id === 'mine' && <MyRequests />}

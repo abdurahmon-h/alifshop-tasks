@@ -1,0 +1,93 @@
+/* Личные заметки: раздел, окно заметки и блок внутри задачи.
+   Цвета — подмес к фону карточки, поэтому работают в тёмной теме и в скинах */
+.n-white { --nc: var(--card); }
+.n-yellow { --nc: color-mix(in srgb, var(--brand, #ffc845) 20%, var(--card)); }
+.n-blue { --nc: color-mix(in srgb, var(--t-blue) 9%, var(--card)); }
+.n-green { --nc: color-mix(in srgb, var(--t-green) 10%, var(--card)); }
+.n-pink { --nc: color-mix(in srgb, var(--t-pink) 9%, var(--card)); }
+.n-violet { --nc: color-mix(in srgb, var(--t-violet) 10%, var(--card)); }
+
+.nt-lock { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.nt-at { font-size: 12.5px; color: var(--muted); }
+.nt-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.nt-count { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 6px; }
+.nt-sec { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 2px 10px; }
+.nt-cols { display: grid; gap: 14px; align-items: start; }
+.nt-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+
+.nt-quick { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; margin: 10px 0 16px; }
+.nt-quick:focus-within { border-color: #f0b400; box-shadow: 0 0 0 3px rgba(255,200,69,.4); }
+.glass .nt-quick input { flex: 1; min-width: 0; height: 34px; border: 0; background: none; box-shadow: none !important; font-size: 15px; padding: 0 8px; color: var(--text); }
+.nt-quick input::placeholder { color: var(--muted); }
+
+.note { background: var(--nc); color: var(--text); border: 1px solid transparent; border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 9px; cursor: pointer; min-width: 0; }
+.glass[data-theme=dark] .note { border-color: var(--line); }
+.note:hover { border-color: var(--line-strong); }
+.note .hd { display: flex; gap: 8px; align-items: flex-start; }
+.nt-open { flex: 1; min-width: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nt-open.untitled { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.note:has(.nt-open:focus-visible) { box-shadow: 0 0 0 3px rgba(255,200,69,.6); }
+.note:not(:has(.nt-pin)) .hd:has(.untitled) { display: contents; }
+.note p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text2); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-pin { color: var(--accent); flex: none; margin: 2px 0 0 auto; }
+.nt-ck { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; line-height: 1.4; color: var(--text2); cursor: pointer; overflow-wrap: anywhere; }
+.nt-ck input[type=checkbox] { flex: none; margin-top: 2px; }
+.nt-ck.on { color: var(--muted); } .nt-ck.on > :is(span, textarea) { text-decoration: line-through; }
+
+.nt-task { display: flex; align-items: center; background: color-mix(in srgb, var(--card) 75%, transparent); border: 1px solid var(--line-strong); border-radius: 8px; min-width: 0; }
+.nt-task-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 500; color: var(--text); text-align: left; cursor: pointer; }
+.nt-task-main:disabled { color: var(--muted); cursor: default; }
+.nt-task-main:not(:disabled):hover .tt { color: var(--accent); }
+.nt-task .tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt-task .no { color: var(--muted); font-size: 12.5px; }
+
+/* окно заметки */
+.nt-dlg { width: 600px; max-width: 100%; max-height: min(760px, calc(100dvh - 48px)); background: var(--nc); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-l, 19px); box-shadow: var(--shadow-lg); padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+.nt-tools, .nt-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: none; }
+.nt-body { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 120px; flex: 1 1 auto; }
+.nt-dlg .nt-body > *, .nt-dlg > .nt-task { flex: none; }
+.glass .nt-dlg textarea { width: 100%; border: 0; background: none; box-shadow: none !important; outline: none; padding: 0; resize: none; overflow: hidden; color: inherit; font: inherit; }
+.glass .nt-dlg .nt-title { font-size: 21px; font-weight: 700; line-height: 1.25; }
+.glass .nt-dlg .nt-text { font-size: 15px; line-height: 1.55; min-height: 48px; }
+.nt-dlg textarea::placeholder { color: var(--muted); }
+.nt-ck.edit { font-size: 15px; cursor: default; align-items: center; } .nt-ck.edit input[type=checkbox] { margin: 0; }
+.nt-ck.edit textarea { flex: 1; min-width: 0; line-height: 1.45; }
+.nt-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; } .nt-add:hover { color: var(--text); }
+.nt-sws { display: flex; gap: 8px; }
+.nt-sw { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--nc); padding: 0; cursor: pointer; }
+.nt-sw.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--brand, #ffc845); }
+
+/* поиск с иконкой внутри поля */
+:is(.nt-bar, .nt-pick) .search { position: relative; } :is(.nt-bar, .nt-pick) .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.glass :is(.nt-bar, .nt-pick) .search input { height: 36px; padding-left: 32px; } .nt-bar .search input { width: 230px; }
+
+/* выбор задачи */
+.nt-pick { width: 420px; max-width: calc(100vw - 40px); }
+.nt-pick h3 { display: none; }
+.nt-pick .search, .nt-pick .search input { width: 100%; }
+.nt-pick-list { max-height: 300px; overflow-y: auto; margin-top: 4px; }
+.nt-grp { font-size: 12.5px; color: var(--muted); padding: 8px 8px 4px; }
+.pop.floating:has(.nt-pick) { max-width: none; max-height: none; }
+
+/* внутри задачи */
+.nt-mine { display: grid; gap: 10px; background: color-mix(in srgb, var(--brand, #ffc845) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--brand, #ffc845) 35%, var(--line)); border-radius: 14px; padding: 14px 16px; margin-top: 18px; }
+.nt-mine .peek-sec-head { margin: 0; } .nt-ic { color: var(--accent); }
+.nt-mine .note { box-shadow: none; border-color: var(--line); border-radius: 10px; padding: 12px 14px; gap: 7px; }
+.nt-mine .nt-quick { margin: 0; border-radius: 8px; padding: 3px 6px; } .glass .nt-mine .nt-quick input { font-size: 14px; }
+
+@media (max-width: 820px) {
+  .nt-page .page-head .nt-lock { order: 3; }
+  .nt-quick .btn.ghost { min-width: 40px; height: 40px; justify-content: center; }
+  .nt-bar .search, .nt-bar .search input { width: 100%; }
+  .nt-cols, .nt-col { gap: 10px; }
+  /* заметка на весь экран, выбор задачи — шторка снизу */
+  .modal-back.nt-back { padding: 0; }
+  .nt-dlg { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .nt-dlg .nt-tools .btn.icon { width: 40px; height: 40px; }
+  .nt-dlg .nt-tools .show-mobile { padding-left: 0; }
+  .glass .nt-dlg :is(.nt-text, .nt-ck textarea), .glass .nt-quick input, .glass .nt-mine .nt-quick input { font-size: 16px; }
+  .nt-sw { width: 30px; height: 30px; }
+  .pop.floating:has(.nt-pick) { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; border-radius: 22px 22px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 100vmax rgba(40,30,0,.22); }
+  .nt-pick { width: 100%; max-width: none; } .nt-pick h3 { display: block; margin: 0 4px 10px; font-size: 17px; }
+  .nt-pick .pop-item { min-height: 44px; } .nt-pick-list { max-height: 50dvh; }
+}
