@@ -1,4 +1,5 @@
 import { admin, json, tg, webhookSecret, safe } from '../lib/shared.mjs'
+import { onRequestButton } from '../lib/requests.mjs'
 import { submitReport } from './weekly-report.mjs'
 
 // Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
@@ -17,6 +18,11 @@ export default safe(async (req) => {
     const r = await submitReport(me, week, new URL(req.url).origin)
     await tg('answerCallbackQuery', { callback_query_id: cb.id, text: r.sent ? 'Отчёт отправлен руководителю' : 'Отчёт сохранён. У руководителя не подключён Telegram, он увидит его на сайте.', show_alert: !r.sent })
     if (cb.message) await tg('editMessageReplyMarkup', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [[{ text: '✅ Отправлено руководителю', callback_data: 'noop' }]] } })
+    return json({ ok: true })
+  }
+  // «Принять» / «Отклонить» под запросом на задачу
+  if (cb?.data?.startsWith('tr:')) {
+    await onRequestButton(cb, new URL(req.url).origin)
     return json({ ok: true })
   }
   if (cb) {

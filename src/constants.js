@@ -59,8 +59,8 @@ export const avatarColor = (id = '') => {
   return AV[h % AV.length]
 }
 // Статус для показа: задача без исполнителя в очереди — «В очереди»
-export const statusKey = (t) => (t.in_queue && (t.status === 'new' || t.status === 'postponed') ? (t.status === 'postponed' ? 'postponed' : 'queue') : t.status)
-export const STATUS_VIEW = { queue: 'В очереди', new: 'Новая', in_progress: 'В обработке', done: 'Завершена', not_done: 'Не завершена', postponed: 'Отложена' }
+export const statusKey = (t) => (t.request_state ? (t.request_state === 'pending' ? 'asked' : 'declined') : t.in_queue && (t.status === 'new' || t.status === 'postponed') ? (t.status === 'postponed' ? 'postponed' : 'queue') : t.status)
+export const STATUS_VIEW = { queue: 'В очереди', new: 'Новая', in_progress: 'В обработке', done: 'Завершена', not_done: 'Не завершена', postponed: 'Отложена', asked: 'Ждёт ответа', declined: 'Отклонена' }
 export const isOverdue = (t) => t.due_date && !t.closed_at && new Date(t.due_date) < new Date(new Date().toDateString())
 export const fmtShort = (d) => (d ? new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '')
 export const ago = (d) => {

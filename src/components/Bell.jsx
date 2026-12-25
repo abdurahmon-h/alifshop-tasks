@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target } from 'lucide-react'
+import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target, Handshake, CircleX } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ago } from '../constants.js'
@@ -7,6 +7,9 @@ import { Popover } from './ui.jsx'
 
 const KIND = {
   assigned: { icon: UserPlus, cls: 't-blue', text: (who) => `${who} назначил(а) вам задачу` },
+  request: { icon: Handshake, cls: 't-acc', text: (who) => `${who} предлагает вам задачу` },
+  request_yes: { icon: CircleCheck, cls: 't-green', text: (who) => `${who} принял(а) вашу задачу` },
+  request_no: { icon: CircleX, cls: 't-red', text: (who) => `${who} отклонил(а) вашу задачу` },
   comment: { icon: MessageSquare, cls: 't-violet', text: (who) => `${who} оставил(а) комментарий` },
   taken: { icon: Play, cls: 't-acc', text: (who) => `${who} взял(а) вашу заявку в работу` },
   closed: { icon: CircleCheck, cls: 't-green', text: (who) => `${who} закрыл(а) задачу` },

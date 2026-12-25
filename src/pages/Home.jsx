@@ -6,6 +6,7 @@ import { isOverdue, ago, fmtShort } from '../constants.js'
 import { fetchAnalytics, summarize, DAY, startOfWeek, productsOf, fmtHours } from '../analytics.js'
 import { Sparkline } from '../components/charts.jsx'
 import { Avatar, PersonLink } from '../components/ui.jsx'
+import { RequestsInbox } from '../components/Requests.jsx'
 import { monthStart, monthKey, MONTHS } from '../lib/points.js'
 
 const PERIODS = [
@@ -160,6 +161,7 @@ export default function Home() {
         <h1>Главная <span className="page-per">{periodLabel(kind, b.from)}</span></h1>
         <div className="seg">{PERIODS.map((p) => <button key={p.id} className={kind === p.id ? 'on' : ''} onClick={() => setKind(p.id)}>{p.label}</button>)}</div>
       </div>
+      <RequestsInbox />
       {!v ? <div className="card muted">Загружаю…</div> : (
         <>
           <div className="dash-grid top">

@@ -1,4 +1,5 @@
 import { admin, json, currentProfile, tg, esc, safe } from '../lib/shared.mjs'
+import { askKeyboard, tellSender } from '../lib/requests.mjs'
 
 const STATUS = { done: '✅ Завершена', not_done: '⛔ Не завершена' }
 
@@ -22,7 +23,7 @@ export default safe(async (req) => {
   if (!task) return json({ error: 'Задача не найдена' }, 404)
   const assigneeIds = task.task_assignees.map((a) => a.user_id)
   // Отправлять может только тот, кто связан с задачей
-  const related = me.role === 'manager' || me.role === 'executor' || task.created_by === me.id || assigneeIds.includes(me.id)
+  const related = me.role === 'manager' || me.role === 'executor' || task.created_by === me.id || assigneeIds.includes(me.id) || task.request_to === me.id
   if (!related) return json({ error: 'Нет доступа' }, 403)
 
   const site = new URL(req.url).origin
@@ -30,10 +31,19 @@ export default safe(async (req) => {
   const head = `<b>№${task.id} ${esc(task.title)}</b>${task.partner ? `\nПартнёр: ${esc(task.partner)}` : ''}`
   let targets = []
   let text = ''
+  let keyboard
+
+  // сотрудник ответил на запрос с сайта
+  if (event === 'request-answer') return json({ ok: true, sent: (await tellSender(task.id, me, site)) ? 1 : 0 })
 
   if (event === 'assigned') {
     targets = (userIds || []).filter((id) => assigneeIds.includes(id))
     text = `📌 Вам назначена задача\n${head}${task.due_date ? `\nСрок: ${task.due_date}` : ''}\nНазначил(а): ${esc(me.full_name)}${link}`
+  } else if (event === 'request') {
+    if (task.request_state !== 'pending' || task.request_by !== me.id) return json({ ok: true, skipped: true })
+    targets = [task.request_to]
+    text = `🤝 ${esc(me.full_name)} предлагает вам задачу\n${head}${task.due_date ? `\nСрок: ${task.due_date}` : ''}${task.description ? `\n\n${esc(task.description.slice(0, 500))}` : ''}${link}`
+    keyboard = askKeyboard(task.id)
   } else if (event === 'closed') {
     if (!['done', 'not_done'].includes(task.status)) return json({ ok: true, skipped: true })
     const { data: managers } = await admin.from('profiles').select('id').eq('role', 'manager').eq('active', true)
@@ -51,7 +61,7 @@ export default safe(async (req) => {
   const { data: people } = await admin.from('profiles').select('telegram_chat_id').in('id', targets).not('telegram_chat_id', 'is', null)
   let sent = 0
   for (const p of people || []) {
-    const r = await tg('sendMessage', { chat_id: p.telegram_chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true })
+    const r = await tg('sendMessage', { chat_id: p.telegram_chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true, ...(keyboard ? { reply_markup: keyboard } : {}) })
     if (r.ok) sent++
   }
   return json({ ok: true, sent })

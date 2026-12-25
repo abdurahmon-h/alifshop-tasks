@@ -8,7 +8,7 @@ export const NOTE_COLORS = [
   { id: 'pink', label: 'Розовый' },
   { id: 'violet', label: 'Фиолетовый' },
 ]
-const TASK_REF = 'id,title,type_id,status,in_queue'
+const TASK_REF = 'id,title,type_id,status,in_queue,request_state'
 export const NOTE_FIELDS = `id,task_id,title,body,items,color,pinned,created_at,updated_at,tasks(${TASK_REF})`
 
 export const newItem = (text = '') => ({ id: crypto.randomUUID(), text, done: false })
