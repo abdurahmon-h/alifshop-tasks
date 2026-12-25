@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone, Archive, ArchiveRestore } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
-import { STATUSES, STATUS_LABEL, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago, isCaseType } from '../constants.js'
+import { STATUSES, STATUS_LABEL, STATUS_VIEW, statusKey, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago, isCaseType } from '../constants.js'
 import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import TaskFiles from './TaskFiles.jsx'
+import { RequestBanner } from './Requests.jsx'
 import { TaskNotes } from './Notes.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
 import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark, PartnerInput } from './ui.jsx'
@@ -17,6 +18,10 @@ const HISTORY = {
   status: (d) => `сменил(а) статус: ${STATUS_LABEL[d.from] || d.from} → ${STATUS_LABEL[d.to] || d.to}${d.reason && d.to === 'not_done' ? ` (${d.reason})` : ''}`,
   assigned: (d, nameOf) => `назначил(а) ${nameOf(d.user_id)}`,
   unassigned: (d, nameOf) => `снял(а) ${nameOf(d.user_id)}`,
+  request: (d, nameOf) => `предложил(а) задачу: ${nameOf(d.user_id)}`,
+  request_yes: () => 'принял(а) задачу',
+  request_no: (d) => `отклонил(а) задачу${d.comment ? `: ${d.comment}` : ''}`,
+  request_cancel: () => 'отозвал(а) запрос, задача в общей очереди',
   returned_to_queue: () => 'вернул(а) в очередь',
   bin: (d) => (d.to === 'archive' ? 'перенёс(ла) в архив' : d.to === 'trash' ? 'переместил(а) в корзину' : 'восстановил(а) задачу'),
 }
@@ -291,6 +296,7 @@ export default function TaskPanel({ id, onClose }) {
   }
 
   const statusOptions = [
+    ...(task.request_state ? [{ id: '__request', label: STATUS_VIEW[statusKey(task)], cls: `st-${statusKey(task)}`, dot: true }] : []),
     ...(task.in_queue ? [{ id: '__queue', label: 'В очереди', cls: 'st-queue', dot: true }] : []),
     ...STATUSES.map((s) => ({ id: s.id, label: s.label, cls: `st-${s.id}`, dot: true })),
   ]
@@ -341,6 +347,7 @@ export default function TaskPanel({ id, onClose }) {
           {task.bin === 'trash' && canPurge && <button className="btn sm danger-text" onClick={() => setAskDelete(true)}>Удалить навсегда</button>}
         </div>
       )}
+      <RequestBanner task={task} onChange={load} />
       <div className="page-icon"><TypeMark t={type} /></div>
       <textarea
         ref={titleRef}
@@ -356,9 +363,9 @@ export default function TaskPanel({ id, onClose }) {
       <div className="props">
         <Prop icon={CircleDot} name="Статус">
           <OptionPicker
-            value={task.in_queue && task.status === 'new' ? '__queue' : task.status === 'postponed' ? 'new' : task.status}
+            value={task.request_state ? '__request' : task.in_queue && task.status === 'new' ? '__queue' : task.status === 'postponed' ? 'new' : task.status}
             options={statusOptions.filter((o) => o.id !== '__queue' || task.in_queue)}
-            disabled={!canWork || (task.in_queue && !isManager)}
+            disabled={!canWork || !!task.request_state || (task.in_queue && !isManager)}
             onChange={(v) => v !== '__queue' && setStatus(v)}
           />
           {task.status === 'postponed' && <span className="pill st-postponed">Отложена{task.postponed_until ? ` до ${new Date(task.postponed_until).toLocaleDateString('ru-RU')}` : ''}</span>}

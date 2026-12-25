@@ -71,10 +71,11 @@ export function Popover({ trigger, children, right, open: ctrlOpen, onOpenChange
 }
 
 // Выбор людей (один или несколько) с поиском
-export function PeoplePicker({ value, onChange, disabled, placeholder = 'Пусто', single }) {
+export function PeoplePicker({ value, onChange, disabled, placeholder = 'Пусто', single, everyone, exclude = [] }) {
   const { profiles } = useApp()
   const [q, setQ] = useState('')
-  const staff = profiles.filter((p) => p.active && p.role !== 'requester')
+  // everyone — вместе с отделом по работе с партнёрами
+  const staff = profiles.filter((p) => p.active && !p.deleted_at && (everyone || p.role !== 'requester') && !exclude.includes(p.id))
   const list = staff.filter((p) => !q || p.full_name.toLowerCase().includes(q.toLowerCase()))
   const toggle = (id, close) => {
     if (single) return onChange(value.includes(id) ? [] : [id]), close()

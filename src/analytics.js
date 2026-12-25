@@ -8,7 +8,7 @@ const FIELDS = 'id,title,type_id,partner,category,models_count,status,in_queue,c
 export async function fetchAllTasks() {
   const rows = []
   for (let page = 0; page < 100; page++) {
-    const { data, error } = await supabase.from('tasks').select(FIELDS).or('bin.is.null,bin.eq.archive').order('id').range(page * 1000, page * 1000 + 999)
+    const { data, error } = await supabase.from('tasks').select(FIELDS).or('bin.is.null,bin.eq.archive').is('request_state', null).order('id').range(page * 1000, page * 1000 + 999)
     if (error) throw error
     rows.push(...data)
     if (data.length < 1000) break

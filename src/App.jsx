@@ -75,6 +75,7 @@ export default function App() {
   const [newTask, setNewTask] = useState(null) // { defaults } — открыта форма новой задачи
   const [version, setVersion] = useState(0)
   const [queueCount, setQueueCount] = useState(0)
+  const [askedCount, setAskedCount] = useState(0) // запросы на задачи, которые ждут моего ответа
   const [toastMsg, setToastMsg] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   // тур по сайту при первом входе (на этом устройстве)
@@ -163,6 +164,17 @@ export default function App() {
       .is('bin', null)
       .then(({ count }) => setQueueCount(count || 0))
   }, [me, version])
+
+  useEffect(() => {
+    if (!me?.id) return
+    supabase
+      .from('tasks')
+      .select('id', { count: 'exact', head: true })
+      .eq('request_to', me.id)
+      .eq('request_state', 'pending')
+      .is('bin', null)
+      .then(({ count }) => setAskedCount(count || 0))
+  }, [me?.id, version])
 
   const toast = useCallback((text, err) => {
     setToastMsg({ text, err })
@@ -263,6 +275,7 @@ export default function App() {
                     <a key={p.id} href={`#${p.id}`} title={p.label} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
                       <p.icon size={17} /> <span className="lbl">{p.label}</span>
                       {p.id === 'queue' && queueCount > 0 && <span className="badge">{queueCount}</span>}
+                      {p.id === (isStaff ? 'board' : 'mine') && askedCount > 0 && <span className="badge" title="Ждут вашего ответа">{askedCount}</span>}
                     </a>
                   ))}
               </div>
@@ -320,7 +333,7 @@ export default function App() {
             </>
           ) : (
             <>
-              <a href="#mine" className={current.id === 'mine' ? 'active' : ''}><Send size={20} />Заявки</a>
+              <a href="#mine" className={current.id === 'mine' ? 'active' : ''}><Send size={20} />Заявки{askedCount > 0 && <span className="badge">{askedCount}</span>}</a>
               <a href="#cases" className={current.id === 'cases' ? 'active' : ''}><Siren size={20} />Кейсы</a>
               <a href="#new" aria-label="Новая заявка"><span className="plus"><Plus size={20} /></span></a>
               <a href="#profile" className={current.id === 'profile' ? 'active' : ''}><UserRound size={20} />Профиль</a>

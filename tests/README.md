@@ -8,3 +8,4 @@
 4. Собрать сайт с локальными ключами (`VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_ANON_KEY=<локальный publishable> npm run build`) и раздать `dist` вместе с функциями из `netlify/functions` на порту 8888.
 5. `node tests/e2e.cjs` — тест очищает таблицу задач локальной базы и проходит 32 сценария. Скриншоты кладёт в `/tmp/e2e-shots`.
 6. `node tests/notes.cjs` — личные заметки: права в базе, окно заметки, привязка к задаче, телефон. Запускать отдельно от `e2e.cjs`: оба теста очищают задачи локальной базы.
+7. `node tests/requests.cjs` — задача коллеге как запрос: права, сайт, кнопки бота. Telegram заменяет заглушка внутри теста, поэтому сервер на 8888 запускать с `TELEGRAM_API_BASE=http://127.0.0.1:8899 TELEGRAM_BOT_TOKEN=test TELEGRAM_WEBHOOK_SECRET=test-secret`. Тоже отдельно от остальных.

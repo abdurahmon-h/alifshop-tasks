@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import { UserPlus } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
 import { PRIORITIES, TYPE_GROUPS, typeIcon, isCaseType } from '../constants.js'
+import { sendRequest } from '../lib/requests.js'
 import ProductsEditor from '../components/ProductsEditor.jsx'
 import { PeoplePicker, TypeMark, PartnerInput } from '../components/ui.jsx'
 import shops from '../shops.json'
@@ -11,15 +13,16 @@ export const CONTENT_GROUPS = ['Контент', 'Категории']
 
 // Форма новой задачи. embedded — внутри окна (для сотрудников), иначе отдельная страница (для ОРП)
 export default function NewRequest({ embedded, defaults = {}, onDone }) {
-  const { me, types, teams, refresh, toast, openTask } = useApp()
+  const { me, types, teams, refresh, toast, openTask, nameOf } = useApp()
   const activeTypes = types.filter((t) => t.active !== false)
   const [form, setForm] = useState({ ...empty, type_id: defaults.type_id || activeTypes.find((t) => t.name === 'Другое')?.id || activeTypes[0]?.id || '' })
   const [products, setProducts] = useState([])
   const isManager = me.role === 'manager'
   const isExecutor = me.role === 'executor'
-  // куда ставим: queue — в общую очередь, assign — сразу людям
+  // куда ставим: queue — в общую очередь, assign — сразу людям, ask — коллеге, он примет или отклонит
   const [target, setTarget] = useState(defaults.assignees?.length || isExecutor ? 'assign' : 'queue')
   const [assignees, setAssignees] = useState(defaults.assignees || (isExecutor ? [me.id] : []))
+  const [askTo, setAskTo] = useState([])
   const [teamId, setTeamId] = useState(defaults.team_id || '')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null)
@@ -41,6 +44,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
     if (!form.title.trim() && !form.partner.trim()) return setError('Напишите название задачи')
     const direct = target === 'assign' && assignees.length > 0 && (isManager || (isExecutor && assignees.length === 1 && assignees[0] === me.id))
     if (target === 'assign' && !direct) return setError(isManager ? 'Выберите, кому назначить' : 'Исполнитель может назначить задачу только себе')
+    if (target === 'ask' && !askTo.length) return setError('Выберите, кому отправить задачу')
     setBusy(true)
     const row = {
       title: form.title.trim() || `${type?.name || 'Задача'}: ${form.partner.trim()}`,
@@ -72,6 +76,15 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
         msg = `Задача №${data.id} создана и назначена`
         if (isManager) notify('assigned', data.id, { userIds: assignees.filter((u) => u !== me.id) })
       }
+    } else if (target === 'ask') {
+      try {
+        await sendRequest(data.id, askTo[0])
+        msg = `Задача №${data.id} отправлена: ${nameOf(askTo[0])}. Ждём ответа`
+      } catch (e) {
+        // задача уже создана и осталась в очереди — пусть о ней узнает руководитель
+        msg = `Не отправилось сотруднику (${e.message}). Задача №${data.id} осталась в общей очереди`
+        notify('created', data.id)
+      }
     } else notify('created', data.id)
     setBusy(false)
     refresh()
@@ -80,7 +93,8 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
       onDone?.(data.id)
       if (direct) openTask(data.id)
     } else {
-      setDone({ id: data.id, msg })
+      setDone({ id: data.id, msg, asked: target === 'ask' })
+      setAskTo([])
       setForm({ ...empty, type_id: form.type_id })
       setProducts([])
     }
@@ -92,7 +106,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
         <div className="card stack" style={{ alignItems: 'flex-start', marginTop: 20 }}>
           
           <h2>{done.msg}</h2>
-          <p className="muted" style={{ margin: 0 }}>Руководитель назначит ответственного. Статус видно в «Моих заявках».</p>
+          <p className="muted" style={{ margin: 0 }}>{done.asked ? 'Когда сотрудник примет или отклонит задачу, придёт уведомление. Статус видно в «Моих заявках».' : 'Руководитель назначит ответственного. Статус видно в «Моих заявках».'}</p>
           <div className="row">
             <button className="btn primary" onClick={() => setDone(null)}>Создать ещё</button>
             <a className="btn" href="#mine">Мои заявки</a>
@@ -188,26 +202,35 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
         <textarea rows={4} value={form.description} onChange={set('description')} placeholder={isCase ? 'Что случилось, что хочет клиент, что уже сделано…' : 'Подробности, ссылки на Google Диск, контакты…'} />
       </label>
       {type?.has_products && <ProductsEditor rows={products} onChange={setProducts} />}
-      {(isManager || isExecutor) && (
-        <div className="stack" style={{ gap: 8 }}>
-          <div className="small muted" style={{ fontWeight: 500 }}>Куда поставить</div>
-          <div className="row wrap">
-            <button type="button" className={`chip-btn${target === 'queue' ? ' on' : ''}`} onClick={() => setTarget('queue')}>В общую очередь</button>
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="small muted" style={{ fontWeight: 500 }}>Куда поставить</div>
+        <div className="row wrap">
+          <button type="button" className={`chip-btn${target === 'queue' ? ' on' : ''}`} onClick={() => setTarget('queue')}>В общую очередь</button>
+          {(isManager || isExecutor) && (
             <button type="button" className={`chip-btn${target === 'assign' ? ' on' : ''}`} onClick={() => setTarget('assign')}>
               {isManager ? 'Сразу назначить' : 'Себе на доску'}
             </button>
-          </div>
-          {target === 'assign' && isManager && (
-            <div className="row" style={{ minHeight: 32 }}>
-              <PeoplePicker value={assignees} onChange={setAssignees} placeholder="Выберите людей" />
-            </div>
           )}
+          <button type="button" className={`chip-btn${target === 'ask' ? ' on' : ''}`} onClick={() => setTarget('ask')}>Сотруднику</button>
         </div>
-      )}
+        {target === 'assign' && isManager && (
+          <div className="row" style={{ minHeight: 32 }}>
+            <PeoplePicker value={assignees} onChange={setAssignees} placeholder="Выберите людей" />
+          </div>
+        )}
+        {target === 'ask' && (
+          <div className="stack" style={{ gap: 4 }}>
+            <div className="row rq-to" style={{ minHeight: 32 }}>
+              <span className="chip-btn"><UserPlus size={14} /> <PeoplePicker everyone single exclude={[me.id]} value={askTo} onChange={(v) => (setAskTo(v), setError(''))} placeholder="Кому отправить" /></span>
+            </div>
+            <div className="small muted">Сотрудник сможет принять или отклонить задачу на сайте или в Telegram-боте.</div>
+          </div>
+        )}
+      </div>
       {error && <div className="error">{error}</div>}
       <div className="row end">
         {embedded && <button type="button" className="btn" onClick={() => onDone?.()}>Отмена</button>}
-        <button className="btn primary" disabled={busy}>{busy ? 'Создаём…' : target === 'assign' ? 'Создать задачу' : 'Отправить в очередь'}</button>
+        <button className="btn primary" disabled={busy}>{busy ? 'Создаём…' : target === 'assign' ? 'Создать задачу' : target === 'ask' ? 'Отправить запрос' : 'Отправить в очередь'}</button>
       </div>
     </form>
   )
@@ -216,7 +239,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
   return (
     <div className="page narrow">
       <div className="page-head"><h1>Новая заявка</h1></div>
-      <p className="page-sub">Заявка попадёт в общую очередь, руководитель назначит ответственного.</p>
+      <p className="page-sub">Отправьте заявку в общую очередь, и руководитель назначит ответственного, или сразу конкретному сотруднику.</p>
       <div className="card">{body}</div>
     </div>
   )

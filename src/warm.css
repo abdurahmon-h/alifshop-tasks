@@ -415,3 +415,13 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 
 /* всплывающие сообщения: белый текст на белой карточке не читался в светлой теме */
 .glass .toast { background: #2f2b20; color: #fff; } .glass .toast.err { background: #9f2f2d; }
+
+/* запросы на задачу */
+.st-asked { background: #fbecdd; color: #8c4f15; } .st-asked .dot { background: #d9730d; }
+.st-declined { background: #fbe4e2; color: #9f2f2d; } .st-declined .dot { background: #d44c47; }
+[data-theme=dark] .st-asked { background: rgba(217,115,13,.2); color: #f0b072; } [data-theme=dark] .st-declined { background: rgba(212,76,71,.2); color: #f0a19d; }
+.rq-inbox { margin-bottom: 16px; } .rq-inbox .card-head h3 { display: flex; align-items: center; gap: 8px; }
+.rq-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.rq-main { flex: 1; min-width: 0; } .rq-title { color: inherit; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.rq-btns { gap: 8px; flex-wrap: wrap; } .bin-banner .rq-btns, .bin-banner .rq-btns span { flex: none; min-width: 0; }
+@media (max-width: 720px) { .rq-row { flex-wrap: wrap; } .rq-row .rq-main { flex-basis: calc(100% - 60px); } .rq-row .rq-btns { width: 100%; } .rq-row .rq-btns .btn { flex: 1; justify-content: center; min-height: 38px; } }

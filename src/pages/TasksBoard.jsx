@@ -7,6 +7,7 @@ import { changeStatus } from '../statusChange.js'
 import TaskCard, { commentCount, checklistDone } from '../components/TaskCard.jsx'
 import ReasonDialog from '../components/ReasonDialog.jsx'
 import { Avatar, SearchBox, Empty, PersonLink, TypeMark, Select, typeOptions } from '../components/ui.jsx'
+import { RequestsInbox } from '../components/Requests.jsx'
 import { weekBounds, weekKey } from '../lib/weekly.js'
 
 const GROUPS = [
@@ -77,7 +78,7 @@ export default function TasksBoard({ mine }) {
     let cancelled = false
     ;(async () => {
       const since = new Date(Date.now() - closedDays * 864e5).toISOString()
-      let q = supabase.from('tasks').select(TASK_FIELDS).eq('in_queue', false).eq('legacy', false).is('bin', null)
+      let q = supabase.from('tasks').select(TASK_FIELDS).eq('in_queue', false).eq('legacy', false).is('bin', null).is('request_state', null)
       if (mine) {
         const { data: links } = await supabase.from('task_assignees').select('task_id').eq('user_id', me.id)
         q = q.in('id', (links || []).map((l) => l.task_id).concat(-1))
@@ -175,6 +176,8 @@ export default function TasksBoard({ mine }) {
         </div>
       </div>
       <p className="page-sub">{mine ? 'Всё, что назначено вам. Перетащите карточку, чтобы сменить статус.' : 'Все задачи команды Alif Shop. Перетаскивайте карточки между колонками.'}</p>
+
+      {mine && <RequestsInbox />}
 
       <div className="views">
         {views.map((v) => {
@@ -408,7 +411,7 @@ function Charts() {
   useEffect(() => {
     const since = days ? new Date(Date.now() - days * 864e5).toISOString() : null
     const base = () => {
-      const q = supabase.from('tasks').select('id', { count: 'exact', head: true }).is('bin', null)
+      const q = supabase.from('tasks').select('id', { count: 'exact', head: true }).is('bin', null).is('request_state', null)
       return since ? q.gte('created_at', since) : q
     }
     const groups = [
