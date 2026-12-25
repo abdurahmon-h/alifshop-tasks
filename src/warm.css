@@ -412,3 +412,6 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .prod-table tr.is-sel .row-x-cell { background: color-mix(in srgb, var(--brand) 14%, var(--card)) }
 .prod-table .row-x { opacity: .45 }
 .prod-table tr:hover .row-x, .prod-table .row-x:focus-visible { opacity: 1; color: var(--red) }
+
+/* всплывающие сообщения: белый текст на белой карточке не читался в светлой теме */
+.glass .toast { background: #2f2b20; color: #fff; } .glass .toast.err { background: #9f2f2d; }
