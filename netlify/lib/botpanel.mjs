@@ -29,7 +29,7 @@ export async function callBot(op, fields = {}, timeoutMs = 30000) {
     const res = await fetch(process.env.BOT_PANEL_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: process.env.BOT_PANEL_KEY, op, ...fields }),
+      body: JSON.stringify({ ...fields, key: process.env.BOT_PANEL_KEY, op }), // key и op не перезаписываются полями
       redirect: 'follow',
       signal: ctl.signal,
     })

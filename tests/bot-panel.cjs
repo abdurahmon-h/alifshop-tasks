@@ -10,6 +10,8 @@ const BASE = process.env.BASE || 'http://localhost:8888/'
 const DB = process.env.DB_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 const SHOTS = process.env.SHOTS || '/tmp/e2e-shots'
 const KEY = 'test-bot-key'
+const SB = (process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321') + '/'
+const ANON = process.env.VITE_SUPABASE_ANON_KEY || ''
 fs.mkdirSync(SHOTS, { recursive: true })
 const sql = (q) => execFileSync('psql', [DB, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim()
 let failed = 0
@@ -45,6 +47,7 @@ let bot
 const resetBot = () => {
   bot = {
     calls: [], down: false, tgFail: false, oldBot: false,
+    texts: [{ key: 'welcome', title: 'Приветствие', hint: 'после /start', text: 'Здравствуйте! Я бот Alif Shop.' }, { key: 'hours', title: 'Часы работы', text: 'Отвечаем Пн–Сб 9–18' }],
     partners: [
       { id: 'p1', name: 'test shop', username: 'testshop', contact: '+992 900 00 00 00', connectedAt: now(60 * 24 * 30), lastMessageAt: now(90), tasks: 3, openTasks: 1, chatId: 777, secret: 'x' },
       { id: 'p2', name: '<i>Bunafsha</i>', username: '@bunafsha', connectedAt: now(60 * 24 * 400), lastMessageAt: now(140), tasks: 12, openTasks: 1 },
@@ -93,6 +96,13 @@ const handle = (b) => {
     case 'task': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { task: { author: '@bunafsha', items: [{ name: 'MSI Crosshair 18', sku: 'MSI-18', status: 'добавлен', extra: 'x' }], log: [{ at: now(150), text: 'Взята в работу', by: 'Ivan Executor' }] } } }
     case 'renamePartner': { const p = bot.partners.find((x) => x.id === b.id); if (!p) return { ok: true, result: { done: false, reason: 'not_found', message: 'Партнёр не найден' } }; p.name = b.name; return done }
     case 'disconnectPartner': { const i = bot.partners.findIndex((x) => x.id === b.id); if (i < 0) return { ok: true, result: { done: false, reason: 'not_found', message: 'Партнёр не найден' } }; bot.lastOff = b.mode; if (b.mode !== 'unblock') bot.partners.splice(i, 1); return done }
+    case 'sendToPartner': if (bot.oldBot) return { ok: false, error: 'unknown op' }; bot.sentTo = { id: b.id, text: b.text }; return done
+    case 'broadcast': bot.broadcast = { ids: b.ids, text: b.text }; return { ok: true, result: { done: true, sent: b.ids.length, failed: 0 } }
+    case 'partnerHistory': return { ok: true, result: { messages: [{ at: now(100), from: 'partner', text: 'Здравствуйте, <b>есть</b> заявка' }, { at: now(99), from: 'bot', text: 'Принял' }, { at: now(50), from: 'staff', text: 'Готовим', by: 'Test Manager' }] } }
+    case 'texts': return { ok: true, result: { texts: bot.texts } }
+    case 'setText': { const x = bot.texts.find((t) => t.key === b.textKey); if (!x) return { ok: true, result: { done: false, reason: 'not_found', message: 'Нет такого текста' } }; x.text = b.text; return done }
+    case 'health': return { ok: true, result: { ok: true, version: 'v42', lastCheckAt: now(3), lastMessageAt: now(90), queue: 0, errors: [{ at: now(600), text: 'Gemini: превышен лимит' }] } }
+    case 'setTaskStatus': if (!t) return { ok: true, result: { done: false, reason: 'not_found', message: 'Нет заявки' } }; if (b.status) t.status = b.status; bot.lastComment = b.comment || null; return done
     case 'partners': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { partners: bot.partners } }
     case 'askAgent': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { answer: `Агент: «${b.text}» — сообщение ${b.row || '-'}:${b.messageId || '-'}, вопрос ${b.questionId || '-'}` } }
   }
@@ -417,6 +427,111 @@ const press = async (chat, data, keyboard) => {
     bot.down = false
   })
 
+  await step('Заявки «Создать карточки» сразу становятся задачами на Content AI, статус идёт за заявкой, без дублей', async () => {
+    sql(`insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-00000000ca1a', 'contentai@test.local', '{"full_name":"Content AI"}') on conflict do nothing; update profiles set role='executor', full_name='Content AI', active=true where id='00000000-0000-0000-0000-00000000ca1a'`)
+    sql(`set session_replication_role = replica; delete from task_assignees where task_id in (select task_id from bot_task_links); delete from task_history where task_id in (select task_id from bot_task_links); delete from tasks where id in (select task_id from bot_task_links); delete from bot_task_links; delete from bot_log; delete from bot_partner_notes; delete from bot_templates where title = 'Праздники'`)
+    bot.tasks.find((x) => x.no === '69').status = 'В работе'; bot.tasks.find((x) => x.no === '70').status = 'Новая'
+    await Promise.all([api(tEx1, { op: 'panel' }), api(tEx1, { op: 'panel' }), api(tEx1, { op: 'panel' })])
+    const rows = sql(`select l.bot_no || ':' || t.status || ':' || (select count(*) from task_assignees x where x.task_id = t.id and x.user_id = '00000000-0000-0000-0000-00000000ca1a') from bot_task_links l join tasks t on t.id = l.task_id order by l.bot_no`)
+    expect(rows === '69:in_progress:1\n70:new:1', 'задачи: ' + JSON.stringify(rows))
+    expect(sql(`select count(*) from bot_task_links where bot_no = '50'`) === '0', 'старая готовая заявка попала на доску')
+    bot.tasks.find((x) => x.no === '70').status = 'Готово'
+    const r = await api(tEx1, { op: 'panel' })
+    expect(sql(`select t.status from bot_task_links l join tasks t on t.id = l.task_id where l.bot_no = '70'`) === 'done', 'статус не пошёл за заявкой')
+    expect(r.body.panel.links['69'] > 0, 'нет связи в ответе')
+    await a.reload(); await a.click('.views button:has-text("Заявки")')
+    await a.click('.bot-tbl tbody tr:has(td:first-child b:text-is("69")) td.bot-desc')
+    await a.click('.dialog button:has-text("Задача на доске")')
+    await a.waitForSelector('.peek, .task-page')
+    await a.goto(BASE + '#bot'); await a.waitForSelector('.views')
+  })
+
+  await step('Карточка заявки: смена статуса и комментарий партнёру', async () => {
+    await a.goto(BASE + '#bot'); await a.click('.views button:has-text("Заявки")')
+    await a.click('.bot-tbl tbody tr:has(td:first-child b:text-is("69")) td.bot-desc')
+    const d = a.locator('.dialog')
+    await d.locator('.seg button:has-text("Черновик")').click()
+    await d.locator('textarea[aria-label="Комментарий партнёру"]').fill('Ждём фото без фона')
+    bot.calls.length = 0
+    await d.locator('button:has-text("Сохранить и отправить")').click()
+    await a.waitForSelector('.toast:has-text("партнёр получил комментарий")')
+    const c = bot.calls.find((x) => x.op === 'setTaskStatus')
+    expect(c && c.status === 'Черновик' && c.comment === 'Ждём фото без фона' && !!c.by, 'вызов: ' + JSON.stringify(c))
+    expect((await api(tEx1, { op: 'setTaskStatus', no: '69', status: 'Готово' })).status === 400, '«Готово» с сайта прошло')
+    await a.keyboard.press('Escape'); await until(async () => !(await a.locator('.dialog').count()), 'окно не закрылось')
+  })
+
+  await step('Шаблоны ответов: руководитель добавляет, у поля ответа выбираются, «смотрит» не меняет', async () => {
+    expect(sql(`select count(*) from bot_templates`) === '4', 'нет стартовых шаблонов')
+    await a.click('.views button:has-text("Настройки")')
+    await a.waitForSelector('.bot-set:has-text("Шаблоны ответов") li:has-text("Фото без фона")')
+    await a.click('.bot-set:has-text("Шаблоны ответов") button:has-text("Шаблон")')
+    await a.fill('.dialog input', 'Праздники'); await a.fill('.dialog textarea', 'В праздники отвечаем дольше.')
+    await a.click('.dialog button:has-text("Сохранить")')
+    await a.waitForSelector('.bot-tpls li:has-text("Праздники")')
+    bot.questions.push({ id: 'q40', taskNo: '69', partner: 'Bunafsha', title: 'Шаблонный вопрос?', note: '', options: [], rec: null, status: 'open', createdAt: now(1), answer: '', by: '', answeredAt: '', pickedAt: '' })
+    await a.click('.views button:has-text("Вопросы")'); await a.click('button[aria-label="Обновить"]')
+    const card = a.locator('.bot-card', { hasText: 'Шаблонный вопрос' })
+    await card.locator('select.bot-tpl').selectOption({ label: 'Праздники' })
+    expect(await card.locator('.bot-reply textarea').inputValue() === 'В праздники отвечаем дольше.', 'шаблон не вставился')
+    await card.locator('.bot-reply textarea').fill('')
+    sql(`insert into bot_access (user_id, level) select id, 'view' from profiles where email='exec2@test.local' on conflict (user_id) do update set level='view'`)
+    const tEx2 = await tokenOf(await login(browser, 'exec2@test.local'))
+    const r = await fetch(SB + 'rest/v1/bot_templates', { method: 'POST', headers: { apikey: ANON, authorization: `Bearer ${tEx2}`, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'x', body: 'y' }) })
+    expect(r.status >= 400, '«смотрит» добавил шаблон: ' + r.status)
+    sql(`delete from bot_access where user_id = (select id from profiles where email='exec2@test.local')`)
+  })
+
+  await step('Партнёр: карточка с заметкой и перепиской, написать первым, рассылка с проверкой', async () => {
+    await a.click('.views button:has-text("Партнёры")')
+    await a.click('.bot-tbl tbody tr:has-text("@testshop") td:nth-child(3)')
+    const d = a.locator('.dialog')
+    await d.locator('.bot-chat .bot-msg.staff:has-text("Готовим")').waitFor()
+    expect(!(await d.locator('.bot-chat b:has-text("есть")').count()), 'переписка отрисована как HTML')
+    await d.locator('textarea[aria-label="Заметка о партнёре"]').fill('Контакт — Фарход')
+    await d.locator('button:has-text("Сохранить")').first().click()
+    await a.waitForSelector('.toast:has-text("Заметка сохранена")')
+    expect(sql(`select note from bot_partner_notes where partner_key='p1'`) === 'Контакт — Фарход', 'заметка не сохранилась')
+    await d.locator('textarea[aria-label="Сообщение партнёру"]').fill('Напоминаем про фото')
+    await d.locator('button:has-text("Отправить партнёру")').dblclick()
+    await a.waitForSelector('.toast:has-text("Сообщение отправлено")')
+    expect(bot.sentTo?.id === 'p1' && bot.sentTo.text === 'Напоминаем про фото', 'не ушло: ' + JSON.stringify(bot.sentTo))
+    expect(bot.calls.filter((x) => x.op === 'sendToPartner').length === 1, 'ушло дважды')
+    await shot(a, 'bot-partner-card')
+    await a.keyboard.press('Escape')
+    await a.check('input[aria-label="Выбрать test shop для рассылки"]')
+    await a.click('button:has-text("Рассылка выбранным (1)")')
+    await a.fill('.dialog textarea', 'С Новым годом!')
+    await a.click('.dialog button:has-text("Дальше: проверить")')
+    await a.waitForSelector('.dialog .bot-preview:has-text("С Новым годом!")')
+    expect(!bot.broadcast, 'рассылка ушла до подтверждения')
+    await shot(a, 'bot-broadcast')
+    await a.click('.dialog button:has-text("Отправить 1")')
+    await a.waitForSelector('.toast:has-text("Рассылка ушла")')
+    expect(JSON.stringify(bot.broadcast) === JSON.stringify({ ids: ['p1'], text: 'С Новым годом!' }), 'рассылка: ' + JSON.stringify(bot.broadcast))
+  })
+
+  await step('Тексты бота и состояние бота в «Настройках», статистика, журнал действий', async () => {
+    await a.click('.views button:has-text("Настройки")')
+    await a.waitForSelector('.bot-health:has-text("Бот заявок отвечает")')
+    expect(await a.locator('.bot-health:has-text("Gemini: превышен лимит")').count() === 1, 'нет ошибок бота')
+    const f = a.locator('.bot-texts label:has-text("Часы работы") textarea')
+    await f.fill('Отвечаем круглосуточно, проверяем каждые 10 минут')
+    await a.click('.bot-texts label:has-text("Часы работы") button:has-text("Сохранить")')
+    await a.waitForSelector('.toast:has-text("сохранён в боте")')
+    expect(bot.texts[1].text === 'Отвечаем круглосуточно, проверяем каждые 10 минут', 'текст не сохранился')
+    await shot(a, 'bot-settings')
+    await a.click('.views button:has-text("Статистика")')
+    await a.waitForSelector('.bot-kpis .kpi:has-text("Сообщений от партнёров")')
+    await shot(a, 'bot-stats')
+    await a.click('.views button:has-text("Журнал")')
+    await a.waitForSelector('.bot-hist-row:has-text("сделал рассылку")')
+    for (const w of ['написал партнёру', 'изменил текст бота', 'сменил статус заявки']) expect(await a.locator(`.bot-hist-row:has-text("${w}")`).count() > 0, 'нет в журнале: ' + w)
+    await shot(a, 'bot-journal')
+    expect((await fetch(SB + 'rest/v1/bot_log', { method: 'POST', headers: { apikey: ANON, authorization: `Bearer ${tEx1}`, 'content-type': 'application/json' }, body: JSON.stringify({ op: 'x' }) })).status >= 400, 'журнал можно подделать')
+    await a.click('.views button:has-text("Вопросы")')
+  })
+
   await step('Ключа нет в собранном dist', async () => {
     let found = ''
     try { found = execFileSync('grep', ['-rl', KEY, process.env.DIST || 'dist']).toString().trim() } catch (e) { if (e.status !== 1) throw e }
@@ -452,7 +567,7 @@ const press = async (chat, data, keyboard) => {
   })
 
   await browser.close()
-  sql(`delete from bot_access; delete from notifications where kind='bot'`)
+  sql(`delete from bot_access; delete from notifications where kind='bot'; set session_replication_role = replica; delete from task_assignees where task_id in (select task_id from bot_task_links); delete from task_history where task_id in (select task_id from bot_task_links); delete from tasks where id in (select task_id from bot_task_links); delete from bot_task_links; delete from bot_log; delete from bot_partner_notes; delete from bot_templates where title = 'Праздники'`)
   if (issues.length) { console.log('Ошибки на странице:'); issues.forEach((i) => console.log('  ', i)) }
   console.log(`\nШагов с ошибкой: ${failed}. Ошибок страницы: ${issues.length}`)
   process.exit(failed || issues.length ? 1 : 0)

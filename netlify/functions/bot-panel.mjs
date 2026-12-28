@@ -1,4 +1,5 @@
 import { json, currentProfile, safe } from '../lib/shared.mjs'
+import { syncTasks, logAction } from '../lib/botsync.mjs'
 import { NOT_CONNECTED, BOT_FAILED, connected, keyMatches, callBot, accessOf, onBotEvent, unknownOp } from '../lib/botpanel.mjs'
 
 // Что браузер может попросить у бота заявок и какие поля для этого нужны. by подставляет сервер.
@@ -12,6 +13,10 @@ const OPS = {
   closeMessage: { row, messageId: str(60) },
   messageToTask: { row, messageId: str(60) },
   takeTask: { no: str(20) },
+  sendToPartner: { id: str(60), text },
+  broadcast: { ids: (v) => (Array.isArray(v) && v.length >= 1 && v.length <= 500 && v.every((x) => str(60)(x)) ? [...new Set(v.map(String))] : undefined), text },
+  setTaskStatus: { no: str(20), status: (v) => (['Новая', 'В работе', 'Черновик'].includes(v) ? v : undefined), comment: (v) => (typeof v === 'string' && v.trim() && v.length <= 1500 ? v.trim() : undefined) },
+  setText: { textKey: str(60), text },
   disconnectPartner: { id: str(60), mode: (v) => (['disconnect', 'block', 'unblock'].includes(v) ? v : undefined) },
   renamePartner: { id: str(60), name: (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 80 ? v.trim() : undefined) },
   closeTask: { no: str(20) },
@@ -24,6 +29,10 @@ const REQUIRED = {
   takeTask: ['no'],
   renamePartner: ['id', 'name'],
   disconnectPartner: ['id', 'mode'],
+  sendToPartner: ['id', 'text'],
+  broadcast: ['ids', 'text'],
+  setTaskStatus: ['no'],
+  setText: ['textKey', 'text'],
   closeTask: ['no'],
 }
 
@@ -54,7 +63,9 @@ export default safe(async (req) => {
     const r = await callBot('panel')
     if (r.failed) return json({ error: BOT_FAILED }, 502)
     const p = r.result || {}
-    return json({ level, panel: { questions: p.questions || [], messages: p.messages || [], tasks: p.tasks || [] } })
+    let links = {}
+    try { links = await syncTasks(p.tasks) } catch (e) { console.error('bot sync', e.message) }
+    return json({ level, panel: { questions: p.questions || [], messages: p.messages || [], tasks: p.tasks || [], links } })
   }
 
   // Партнёры, подключённые к боту: только чтение, доступно и уровню «смотрит»
@@ -91,6 +102,38 @@ export default safe(async (req) => {
     })
   }
 
+  // Только чтение: переписка с партнёром, тексты бота, состояние бота
+  const sv = (v, n = 500) => (v === null || v === undefined || v === '' ? null : String(v).slice(0, n))
+  if (op === 'partnerHistory') {
+    const id = str(60)(body.id)
+    if (!id) return json({ error: 'Нет партнёра' }, 400)
+    const r = await callBot('partnerHistory', { id })
+    if (unknownOp(r)) return json({ messages: null, unsupported: true })
+    if (r.failed) return json({ error: BOT_FAILED }, 502)
+    const list = Array.isArray(r.result?.messages) ? r.result.messages.slice(-300) : []
+    return json({ messages: list.map((m) => ({ at: sv(m?.at, 40), from: ['partner', 'bot', 'staff'].includes(m?.from) ? m.from : 'partner', text: sv(m?.text, 4000), by: sv(m?.by, 120) })) })
+  }
+  if (op === 'texts') {
+    const r = await callBot('texts')
+    if (unknownOp(r)) return json({ texts: null, unsupported: true })
+    if (r.failed) return json({ error: BOT_FAILED }, 502)
+    const list = Array.isArray(r.result?.texts) ? r.result.texts.slice(0, 50) : []
+    return json({ texts: list.map((t) => ({ key: sv(t?.key, 60), title: sv(t?.title, 120), hint: sv(t?.hint, 300), text: sv(t?.text, 3500) || '' })).filter((t) => t.key) })
+  }
+  if (op === 'health') {
+    const started = Date.now()
+    const r = await callBot('health', {}, 15000)
+    const ms = Date.now() - started
+    if (unknownOp(r)) return json({ reachable: true, ms, unsupported: true })
+    if (r.failed) return json({ reachable: false, ms, error: r.lost ? 'Бот заявок не ответил за 15 секунд' : BOT_FAILED })
+    const h = r.result || {}
+    return json({
+      reachable: true, ms, ok: h.ok !== false, version: sv(h.version, 60), lastCheckAt: sv(h.lastCheckAt, 40), lastMessageAt: sv(h.lastMessageAt, 40),
+      queue: Number.isFinite(Number(h.queue)) ? Number(h.queue) : null,
+      errors: (Array.isArray(h.errors) ? h.errors.slice(0, 20) : []).map((e) => ({ at: sv(e?.at, 40), text: sv(e?.text, 500) })),
+    })
+  }
+
   // Вопрос агенту бота заявок: ответ видит только спросивший, ничего не меняется и партнёру не уходит
   if (op === 'askAgent') {
     const q = typeof body.text === 'string' && body.text.trim() && body.text.length <= 2000 ? body.text.trim() : undefined
@@ -117,6 +160,7 @@ export default safe(async (req) => {
   }
   if (REQUIRED[op].some((k) => fields[k] === undefined)) return json({ error: 'Не хватает данных для действия' }, 400)
   if (op === 'answerQuestion' && (fields.option === undefined) === (fields.text === undefined)) return json({ error: 'Выберите вариант или напишите ответ' }, 400)
+  if (op === 'setTaskStatus' && fields.status === undefined && fields.comment === undefined) return json({ error: 'Выберите статус или напишите комментарий' }, 400)
   fields.by = me.full_name
 
   // действие не повторяем: при обрыве сообщение партнёру могло уже уйти — пусть сайт перечитает список
@@ -124,5 +168,14 @@ export default safe(async (req) => {
   if (unknownOp(r)) return json({ done: false, reason: 'unsupported', message: 'Бот заявок пока не умеет это делать' })
   if (r.failed) return json({ error: r.lost ? 'Бот заявок не ответил. Проверьте список: действие могло выполниться.' : BOT_FAILED, reload: true }, 502)
   const res = r.result || {}
-  return json({ done: !!res.done, reason: res.reason || null, message: res.message || null })
+  if (res.done) {
+    const target = fields.no || fields.id || fields.textKey || (fields.row ? `${fields.row}:${fields.messageId}` : null) || (fields.ids ? `${fields.ids.length} партнёров` : null)
+    const details = {}
+    for (const k of ['option', 'text', 'name', 'mode', 'status', 'comment']) if (fields[k] !== undefined) details[k] = typeof fields[k] === 'string' ? fields[k].slice(0, 300) : fields[k]
+    // подпись для журнала (название партнёра или текста бота): боту не уходит
+    if (typeof body.label === 'string' && body.label.trim()) details.label = body.label.trim().slice(0, 120)
+    if (op === 'broadcast') Object.assign(details, { sent: Number(res.sent) || 0, failed: Number(res.failed) || 0 })
+    await logAction(me, op, target, details)
+  }
+  return json({ done: !!res.done, reason: res.reason || null, message: res.message || null, sent: res.sent ?? null, failed: res.failed ?? null })
 })

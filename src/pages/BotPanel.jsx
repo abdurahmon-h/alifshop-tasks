@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users, Pencil, ExternalLink, UserX } from 'lucide-react'
+import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users, Pencil, ExternalLink, UserX, Megaphone, LayoutGrid } from 'lucide-react'
 import { useApp } from '../store.js'
 import { callFn } from '../supabase.js'
 import { usePanel, loadPanel, act, waitingFor, parseBotTime, botDate } from '../lib/botPanel.js'
 import { Empty, Dialog, SearchBox, Select } from '../components/ui.jsx'
+import { TemplatePicker, PartnerCard, Broadcast, Stats, Journal, Settings } from './BotManage.jsx'
 
 const ACTIVE = ['Новая', 'В работе', 'Черновик']
 const STATUS_CLS = { 'Новая': 'c-blue', 'В работе': 'c-amber', 'Черновик': 'c-gray', 'Готово': 'c-green', 'Закрыта': 'c-gray' }
@@ -47,6 +48,9 @@ export default function BotPanel() {
         <button className={tab === 't' ? 'on' : ''} onClick={() => setTab('t')}>Заявки {data && <span className="count">{activeTasks}</span>}</button>
         <button className={tab === 'h' ? 'on' : ''} onClick={() => setTab('h')}>История</button>
         <button className={tab === 'p' ? 'on' : ''} onClick={() => setTab('p')}>Партнёры</button>
+        <button className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>Статистика</button>
+        <button className={tab === 'j' ? 'on' : ''} onClick={() => setTab('j')}>Журнал</button>
+        <button className={tab === 'c' ? 'on' : ''} onClick={() => setTab('c')}>Настройки</button>
       </div>
 
       {notConnected ? (
@@ -67,6 +71,9 @@ export default function BotPanel() {
           {tab === 't' && <Tasks tasks={data.tasks} data={data} canAnswer={canAnswer} />}
           {tab === 'h' && <History data={data} />}
           {tab === 'p' && <Partners canAnswer={canAnswer} />}
+          {tab === 's' && <Stats data={data} />}
+          {tab === 'j' && <Journal />}
+          {tab === 'c' && <Settings canAnswer={canAnswer} />}
         </>
       )}
     </div>
@@ -159,6 +166,7 @@ function QuestionCard({ id, q, canAnswer }) {
           </label>
           <div className="row wrap">
             <button className="btn primary" disabled={busy || !text.trim()}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить ответ'}</button>
+            <TemplatePicker value={text} onPick={setText} disabled={busy} />
           </div>
         </form>
       )}
@@ -192,6 +200,7 @@ function MessageCard({ id, m, canAnswer }) {
           </label>
           <div className="row wrap">
             <button className="btn primary" disabled={busy || !text.trim()}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить партнёру'}</button>
+            <TemplatePicker value={text} onPick={setText} disabled={busy} />
             <button type="button" className="btn" disabled={busy} onClick={() => go('messageToTask', {}, 'Сообщение стало заявкой «Создать карточки»')}><FilePlus2 size={15} /> Сделать заявкой</button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => go('closeMessage', {}, 'Сообщение закрыто, партнёру ничего не ушло')}><X size={15} /> Закрыть без ответа</button>
           </div>
@@ -377,6 +386,9 @@ function Partners({ canAnswer }) {
   const { toast } = useApp()
   const [edit, setEdit] = useState(null)
   const [off, setOff] = useState(null)
+  const [card, setCard] = useState(null)
+  const [pick, setPick] = useState(() => new Set())
+  const [bc, setBc] = useState(false)
   const [st, setSt] = useState({ list: null, error: null, unsupported: false, loading: true })
   const [q, setQ] = useState('')
   const load = () => {
@@ -402,21 +414,27 @@ function Partners({ canAnswer }) {
         <SearchBox value={q} onChange={setQ} placeholder="Партнёр или @username" />
         <span className="small muted"><Users size={14} style={{ verticalAlign: -2 }} /> подключено: {st.list.length}</span>
         {st.error && <span className="small bot-agent-err">Не удалось обновить: {st.error}</span>}
+        <span className="grow" />
+        {canAnswer && <button className="btn sm" disabled={!st.list.some((p) => p.id && p.status !== 'blocked')} onClick={() => setBc(true)}><Megaphone size={14} /> {pick.size ? `Рассылка выбранным (${pick.size})` : 'Рассылка всем'}</button>}
       </div>
       {list.length === 0 ? <Empty title={st.list.length ? 'Никого не нашли' : 'К боту пока никто не подключён'} /> : (
         <div className="card tbl-wrap">
           <table className="tbl static bot-tbl">
-            <thead><tr><th>Партнёр</th><th>Telegram</th><th>Подключён</th><th>Последнее сообщение</th><th>Заявок</th>{canAnswer && <th aria-label="Действия" />}</tr></thead>
+            <thead><tr>{canAnswer && <th aria-label="Выбрать для рассылки" />}<th>Партнёр</th><th>Telegram</th><th>Подключён</th><th>Последнее сообщение</th><th>Заявок</th>{canAnswer && <th aria-label="Действия" />}</tr></thead>
             <tbody>
               {list.map((p, i) => (
-                <tr key={`${p.name}-${p.username}-${i}`}>
+                <tr key={`${p.name}-${p.username}-${i}`} className="bot-row" tabIndex={0} aria-label={`Открыть партнёра ${p.name || 'без названия'}`}
+                  onClick={(e) => !e.target.closest('a,button,input,label') && setCard(p)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setCard(p)}>
+                  {canAnswer && <td>{p.id && p.status !== 'blocked' && <input type="checkbox" aria-label={`Выбрать ${p.name || 'партнёра'} для рассылки`} checked={pick.has(p.id)}
+                    onChange={(e) => setPick((x) => { const n = new Set(x); e.target.checked ? n.add(p.id) : n.delete(p.id); return n })} />}</td>}
                   <td><b className={p.name ? '' : 'muted'}>{p.name || 'Без названия'}</b>{p.status === 'blocked' && <span className="pill c-gray" style={{ marginLeft: 6 }}>заблокирован</span>}{!p.name && <div className="small muted">написал боту, но ещё не назвал магазин</div>}{p.contact && <div className="small muted">{p.contact}</div>}</td>
                   <td className="nowrap">{p.username ? (p.username.startsWith('@') ? p.username : `@${p.username}`) : '—'}</td>
                   <td className="nowrap small muted">{p.connectedAt ? <time title={p.connectedAt}>{botDate(p.connectedAt)}</time> : '—'}</td>
                   <td className="nowrap small muted">{p.lastMessageAt ? <time title={p.lastMessageAt}>{botDate(p.lastMessageAt)}</time> : '—'}</td>
                   <td className="nowrap">{p.tasks ?? '—'}{p.openTasks ? <span className="small muted"> · открыто {p.openTasks}</span> : ''}</td>
                   {canAnswer && <td className="nowrap">{p.id && <button className="btn ghost sm" onClick={() => setEdit({ id: p.id, old: p.name || '', name: p.name || '' })} aria-label={`Переименовать ${p.name || 'партнёра'}`}><Pencil size={14} /> Переименовать</button>}{p.id && p.status === 'blocked' ? <button className="btn ghost sm" disabled={!!off?.busy} onClick={async () => {
-                    try { const r = await callFn('bot-panel', { op: 'disconnectPartner', id: p.id, mode: 'unblock' }); toast(r.done ? `«${p.name || 'Партнёр'}» снова может писать боту` : r.message || 'Не получилось', !r.done); load() } catch (err) { toast(err.message, true) }
+                    try { const r = await callFn('bot-panel', { op: 'disconnectPartner', id: p.id, mode: 'unblock', label: p.name || 'Без названия' }); toast(r.done ? `«${p.name || 'Партнёр'}» снова может писать боту` : r.message || 'Не получилось', !r.done); load() } catch (err) { toast(err.message, true) }
                   }}><Check size={14} /> Разблокировать</button> : p.id && <button className="btn ghost sm bot-danger" onClick={() => setOff({ id: p.id, name: p.name || 'Без названия', mode: 'disconnect' })} aria-label={`Отключить ${p.name || 'партнёра'} от бота`}><UserX size={14} /> Отключить</button>}</td>}
                 </tr>
               ))}
@@ -424,6 +442,8 @@ function Partners({ canAnswer }) {
           </table>
         </div>
       )}
+      {card && <PartnerCard p={card} canAnswer={canAnswer} onClose={() => setCard(null)} onChanged={load} />}
+      {bc && <Broadcast partners={st.list.filter((p) => p.id && p.status !== 'blocked' && (!pick.size || pick.has(p.id)))} onClose={(sent) => { setBc(false); if (sent) setPick(new Set()) }} />}
       {off && (
         <Dialog title={`Отключить «${off.name}» от бота?`} onClose={() => !off.busy && setOff(null)}>
           <div className="bot-modes" role="radiogroup" aria-label="Как отключить">
@@ -442,7 +462,7 @@ function Partners({ canAnswer }) {
               if (off.busy) return
               setOff({ ...off, busy: true })
               try {
-                const r = await callFn('bot-panel', { op: 'disconnectPartner', id: off.id, mode: off.mode })
+                const r = await callFn('bot-panel', { op: 'disconnectPartner', id: off.id, mode: off.mode, label: off.name })
                 if (r.done) { toast(off.mode === 'block' ? `«${off.name}» заблокирован в боте` : `«${off.name}» отключён от бота`); setOff(null); load(); loadPanel() }
                 else { toast(r.message || 'Не получилось отключить', true); setOff((x) => x && { ...x, busy: false }) }
               } catch (err) { toast(err.message, true); setOff((x) => x && { ...x, busy: false }) }
@@ -458,7 +478,7 @@ function Partners({ canAnswer }) {
             if (!name || name === edit.old || edit.busy) return
             setEdit({ ...edit, busy: true })
             try {
-              const r = await callFn('bot-panel', { op: 'renamePartner', id: edit.id, name })
+              const r = await callFn('bot-panel', { op: 'renamePartner', id: edit.id, name, label: edit.old || 'Без названия' })
               if (r.done) { toast(`Магазин теперь называется «${name}»`); setEdit(null); load(); loadPanel() }
               else { toast(r.message || 'Не получилось переименовать', true); setEdit((x) => x && { ...x, busy: false }) }
             } catch (err) { toast(err.message, true); setEdit((x) => x && { ...x, busy: false }) }
@@ -481,6 +501,7 @@ function Partners({ canAnswer }) {
 // Карточка заявки: всё, что знает бот, связанные вопросы и сообщения партнёра, вопрос агенту.
 // Подробности (товары, ход работы) бот отдаёт по команде task — если он её ещё не знает, показываем то, что есть в списке.
 function TaskDetail({ t, data, canAnswer, busy, onClose, onTake, onAskClose }) {
+  const { openTask } = useApp()
   const [more, setMore] = useState(null)
   useEffect(() => {
     let live = true
@@ -524,8 +545,10 @@ function TaskDetail({ t, data, canAnswer, busy, onClose, onTake, onAskClose }) {
             <ul className="bot-log">{ms.map((m) => <li key={`${m.row}:${m.messageId}`}><time className="small muted">{botDate(m.createdAt)}</time> <span className="bot-text">{m.text}</span>{m.answer && <div className="small muted">Ответ: {m.answer}{m.by ? ` · ${m.by}` : ''}</div>}</li>)}</ul>
           </section>
         )}
+        {canAnswer && ACTIVE.includes(t.status) && <TaskStatusForm t={t} />}
         <AskAgent id={`t:${t.no}`} ctx={{ taskNo: t.no }} />
         <div className="row wrap" style={{ justifyContent: 'flex-end', gap: 8 }}>
+          {data.links?.[t.no] && <button type="button" className="btn" onClick={() => { onClose(); openTask(data.links[t.no]) }}><LayoutGrid size={15} /> Задача на доске</button>}
           {/^https:\/\//.test(t.folder || '') && <a className="btn" href={t.folder} target="_blank" rel="noreferrer"><FolderOpen size={15} /> Папка в Google Drive <ExternalLink size={13} /></a>}
           {canAnswer && t.status === 'Новая' && <button className="btn" disabled={!!busy} onClick={() => onTake(t)}><Play size={14} /> Взять</button>}
           {canAnswer && ACTIVE.includes(t.status) && <button className="btn ghost" disabled={!!busy} onClick={() => onAskClose(t)}><X size={14} /> Закрыть заявку</button>}
@@ -577,5 +600,39 @@ function Suggest({ id, m, onUse }) {
       )}
       <div className="small muted">Проверьте перед отправкой: ИИ может ошибаться.</div>
     </div>
+  )
+}
+
+// Смена статуса заявки и комментарий партнёру. «Готово» ставит обработка, с сайта — только Новая / В работе / Черновик.
+function TaskStatusForm({ t }) {
+  const { toast } = useApp()
+  const [status, setStatus] = useState(t.status)
+  const [comment, setComment] = useState('')
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
+  const changed = status !== t.status || comment.trim()
+  const save = async () => {
+    if (lock.current || !changed) return
+    lock.current = true; setBusy(true)
+    try {
+      const r = await act('setTaskStatus', { no: t.no, ...(status !== t.status ? { status } : {}), ...(comment.trim() ? { comment: comment.trim() } : {}) })
+      if (r.done) { toast(comment.trim() ? 'Сохранено, партнёр получил комментарий' : `Статус: ${status}`); setComment('') }
+      else toast(r.message || 'Не получилось', true)
+    } catch (e) { toast(e.message, true) } finally { lock.current = false; setBusy(false) }
+  }
+  return (
+    <section>
+      <h4>Статус и комментарий партнёру</h4>
+      <div className="bot-status-f">
+        <div className="seg" role="radiogroup" aria-label="Статус заявки">
+          {ACTIVE.map((v) => <button key={v} type="button" role="radio" aria-checked={status === v} className={status === v ? 'on' : ''} disabled={busy} onClick={() => setStatus(v)}>{v}</button>)}
+        </div>
+        <textarea rows={2} maxLength={1500} value={comment} disabled={busy} onChange={(e) => setComment(e.target.value)} aria-label="Комментарий партнёру" placeholder="Например: ждём фото без фона (уйдёт партнёру в Telegram)" />
+        <div className="row wrap" style={{ gap: 8 }}>
+          <button type="button" className="btn primary sm" disabled={busy || !changed} onClick={save}><Check size={14} /> {busy ? 'Сохраняем…' : comment.trim() ? 'Сохранить и отправить' : 'Сохранить'}</button>
+          <TemplatePicker value={comment} onPick={setComment} disabled={busy} />
+        </div>
+      </div>
+    </section>
   )
 }
