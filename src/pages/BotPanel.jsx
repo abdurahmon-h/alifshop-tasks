@@ -175,13 +175,14 @@ function MessageCard({ id, m, canAnswer }) {
   return (
     <section className="card bot-card" aria-busy={busy}>
       <div className="bot-meta">
-        <span className="bot-kind"><MessagesSquare size={14} /> Сообщение партнёра{m.partner ? ` · ${m.partner}` : ''}{m.author ? ` · ${m.author}` : ''}</span>
+        <span className="bot-kind"><MessagesSquare size={14} /> Сообщение партнёра{m.offTopic ? <span className="pill c-gray" style={{ marginLeft: 6 }}>не по работе</span> : null}{m.partner ? ` · ${m.partner}` : ''}{m.author ? ` · ${m.author}` : ''}</span>
         <span className="bot-when"><time title={m.createdAt}>{botDate(m.createdAt)}</time> · ждёт {waitingFor(m.createdAt)}</span>
       </div>
       <p className="bot-text">{m.text}</p>
       {m.botReply && (
         <div className="bot-said"><Bot size={14} /> <span><b>Бот ответил:</b> {m.botReply}</span></div>
       )}
+      <Suggest id={id} m={m} onUse={canAnswer ? (a) => setText(a) : null} />
       <AskAgent id={id} ctx={{ row: m.row, messageId: m.messageId }} onUse={canAnswer ? (a) => setText(a) : null} />
       {canAnswer && (
         <form className="bot-reply" onSubmit={(e) => (e.preventDefault(), text.trim() && go('answerPartner', { text: text.trim() }, 'Ответ отправлен партнёру'))}>
@@ -531,5 +532,50 @@ function TaskDetail({ t, data, canAnswer, busy, onClose, onTake, onAskClose }) {
         </div>
       </div>
     </Dialog>
+  )
+}
+
+// Рекомендация ответа от ИИ бота заявок. Бот присылает её сам (suggestedReply) — особенно для сообщений не по работе;
+// если её нет, сотрудник может попросить одной кнопкой. Партнёру ничего не уходит, пока сотрудник сам не отправит.
+const suggested = new Map()
+const SUGGEST_PROMPT = 'Предложи короткий вежливый ответ партнёру на это сообщение от имени Alif Shop. Если вопрос не про заявки и карточки товаров, ответь по существу, если знаешь, или вежливо подскажи, куда обратиться. Только текст ответа, без пояснений.'
+function Suggest({ id, m, onUse }) {
+  const [st, setSt] = useState(suggested.get(id) || null)
+  const ready = typeof m.suggestedReply === 'string' && m.suggestedReply.trim() ? m.suggestedReply.trim() : st?.text
+  const ask = async () => {
+    if (st?.busy) return
+    setSt({ busy: true })
+    try {
+      const r = await callFn('bot-panel', { op: 'askAgent', text: SUGGEST_PROMPT, row: m.row, messageId: m.messageId })
+      const v = { text: r.answer }
+      suggested.set(id, v)
+      setSt(v)
+    } catch (e) {
+      setSt({ error: e.message })
+    }
+  }
+  if (!ready && !m.offTopic && !st) {
+    return <div><button type="button" className="btn ghost small bot-ask-btn" onClick={ask}><Sparkles size={14} /> Предложить ответ</button></div>
+  }
+  return (
+    <div className="bot-suggest" aria-busy={!!st?.busy}>
+      <div className="bot-agent-h"><Sparkles size={14} /> <b>ИИ советует ответ</b>{m.offTopic && <span className="small muted">вопрос не по работе</span>}</div>
+      {ready ? (
+        <>
+          <div className="bot-text">{ready}</div>
+          <div className="row wrap" style={{ gap: 8 }}>
+            {onUse && <button type="button" className="btn small" onClick={() => onUse(ready)}>Вставить в ответ партнёру</button>}
+            {!m.suggestedReply && <button type="button" className="btn ghost small" onClick={ask} disabled={st?.busy}><RefreshCw size={13} /> Другой вариант</button>}
+          </div>
+        </>
+      ) : st?.busy ? (
+        <div className="small muted"><RefreshCw size={13} className="spin-ic" /> ИИ готовит ответ…</div>
+      ) : st?.error ? (
+        <div className="row wrap" style={{ gap: 8 }}><span className="bot-agent-err small">{st.error}</span><button type="button" className="btn ghost small" onClick={ask}>Ещё раз</button></div>
+      ) : (
+        <div><button type="button" className="btn small" onClick={ask}><Sparkles size={13} /> Предложить ответ</button></div>
+      )}
+      <div className="small muted">Проверьте перед отправкой: ИИ может ошибаться.</div>
+    </div>
   )
 }
