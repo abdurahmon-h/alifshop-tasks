@@ -46,8 +46,8 @@ const resetBot = () => {
   bot = {
     calls: [], down: false, tgFail: false, oldBot: false,
     partners: [
-      { name: 'test shop', username: 'testshop', contact: '+992 900 00 00 00', connectedAt: now(60 * 24 * 30), lastMessageAt: now(90), tasks: 3, openTasks: 1, chatId: 777, secret: 'x' },
-      { name: '<i>Bunafsha</i>', username: '@bunafsha', connectedAt: now(60 * 24 * 400), lastMessageAt: now(140), tasks: 12, openTasks: 1 },
+      { id: 'p1', name: 'test shop', username: 'testshop', contact: '+992 900 00 00 00', connectedAt: now(60 * 24 * 30), lastMessageAt: now(90), tasks: 3, openTasks: 1, chatId: 777, secret: 'x' },
+      { id: 'p2', name: '<i>Bunafsha</i>', username: '@bunafsha', connectedAt: now(60 * 24 * 400), lastMessageAt: now(140), tasks: 12, openTasks: 1 },
     ],
     questions: [
       { id: 'q12', taskNo: '69', partner: 'Bunafsha', title: 'Создавать карточку б/у ноутбука MSI Crosshair 18?', note: 'В подписи партнёра: «Б/у идеальное».', options: [{ label: 'Нет, пропустить', sub: 'Напишем партнёру, что б/у не заводим' }, { label: 'Да, создать', sub: 'Обычная карточка' }], rec: 0, status: 'open', createdAt: now(140), answer: '', by: '', answeredAt: '', pickedAt: '' },
@@ -90,6 +90,8 @@ const handle = (b) => {
     case 'messageToTask': Object.assign(m, { status: 'task', by: b.by, answeredAt: now(0) }); return done
     case 'takeTask': if (t.status !== 'Новая') return already(''); t.status = 'В работе'; return done
     case 'closeTask': t.status = 'Закрыта'; return done
+    case 'task': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { task: { author: '@bunafsha', items: [{ name: 'MSI Crosshair 18', sku: 'MSI-18', status: 'добавлен', extra: 'x' }], log: [{ at: now(150), text: 'Взята в работу', by: 'Ivan Executor' }] } } }
+    case 'renamePartner': { const p = bot.partners.find((x) => x.id === b.id); if (!p) return { ok: true, result: { done: false, reason: 'not_found', message: 'Партнёр не найден' } }; p.name = b.name; return done }
     case 'partners': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { partners: bot.partners } }
     case 'askAgent': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { answer: `Агент: «${b.text}» — сообщение ${b.row || '-'}:${b.messageId || '-'}, вопрос ${b.questionId || '-'}` } }
   }
@@ -267,6 +269,31 @@ const press = async (chat, data, keyboard) => {
     await a.fill('.search input', 'буна'); await a.fill('.search input', 'bunaf')
     expect(await a.locator('.bot-tbl tbody tr').count() === 1, 'поиск не работает')
     await shot(a, 'bot-partners')
+    await a.click('.views button:has-text("Вопросы")')
+  })
+
+  await step('Заявка открывается по клику: поля, товары, ход работы, вопросы; партнёра можно переименовать', async () => {
+    await a.click('.views button:has-text("Заявки")')
+    await a.click('.bot-tbl tbody tr:has(td:first-child b:text-is("69")) td.bot-desc')
+    await a.waitForSelector('.dialog:has-text("Заявка № 69")')
+    await a.waitForSelector('.dialog .bot-items:has-text("MSI Crosshair 18")')
+    expect(await a.locator('.dialog .bot-log:has-text("Взята в работу")').count() === 1, 'нет хода работы')
+    expect(await a.locator('.dialog .bot-log:has-text("Создавать карточку")').count() === 1, 'нет вопросов по заявке')
+    await shot(a, 'bot-task')
+    await a.keyboard.press('Escape')
+    expect(!(await a.locator('.dialog').count()), 'окно не закрылось')
+    await a.focus('.bot-tbl tbody tr:has(td:first-child b:text-is("70"))'); await a.keyboard.press('Enter')
+    await a.waitForSelector('.dialog:has-text("Заявка № 70")'); await a.keyboard.press('Escape')
+    bot.calls.length = 0
+    expect((await api(tEx1, { op: 'renamePartner', id: 'p1', name: 'x'.repeat(81) })).status === 400, 'длинное имя прошло')
+    await a.click('.views button:has-text("Партнёры")')
+    await a.click('button[aria-label="Переименовать test shop"]')
+    await a.fill('.dialog input', 'Test Shop Душанбе')
+    await a.click('.dialog button:has-text("Сохранить")')
+    await a.waitForSelector('.bot-tbl td:has-text("Test Shop Душанбе")')
+    const call = bot.calls.find((x) => x.op === 'renamePartner')
+    expect(call && call.id === 'p1' && !!call.by, 'вызов: ' + JSON.stringify(call))
+    bot.partners[0].name = 'test shop'
     await a.click('.views button:has-text("Вопросы")')
   })
 

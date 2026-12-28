@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users } from 'lucide-react'
+import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users, Pencil, ExternalLink } from 'lucide-react'
 import { useApp } from '../store.js'
 import { callFn } from '../supabase.js'
 import { usePanel, loadPanel, act, waitingFor, parseBotTime, botDate } from '../lib/botPanel.js'
@@ -64,9 +64,9 @@ export default function BotPanel() {
         <>
           {error && <div className="bot-warn" role="status">Не удалось обновить: {error} Показаны данные на {new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}.</div>}
           {tab === 'q' && <Questions items={open} canAnswer={canAnswer} />}
-          {tab === 't' && <Tasks tasks={data.tasks} canAnswer={canAnswer} />}
+          {tab === 't' && <Tasks tasks={data.tasks} data={data} canAnswer={canAnswer} />}
           {tab === 'h' && <History data={data} />}
-          {tab === 'p' && <Partners />}
+          {tab === 'p' && <Partners canAnswer={canAnswer} />}
         </>
       )}
     </div>
@@ -200,7 +200,8 @@ function MessageCard({ id, m, canAnswer }) {
   )
 }
 
-function Tasks({ tasks, canAnswer }) {
+function Tasks({ tasks, data, canAnswer }) {
+  const [openNo, setOpenNo] = useState(null)
   const { toast } = useApp()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
@@ -242,7 +243,9 @@ function Tasks({ tasks, canAnswer }) {
             </thead>
             <tbody>
               {list.map((t) => (
-                <tr key={t.no}>
+                <tr key={t.no} className="bot-row" tabIndex={0} aria-label={`Открыть заявку № ${t.no}`}
+                  onClick={(e) => !e.target.closest('a,button') && setOpenNo(t.no)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setOpenNo(t.no)}>
                   <td className="nowrap"><b>{t.no}</b></td>
                   <td>{t.partner}</td>
                   <td className="nowrap">{t.type}</td>
@@ -262,6 +265,10 @@ function Tasks({ tasks, canAnswer }) {
             </tbody>
           </table>
         </div>
+      )}
+      {openNo && tasks.find((t) => t.no === openNo) && (
+        <TaskDetail t={tasks.find((t) => t.no === openNo)} data={data} canAnswer={canAnswer} busy={busy}
+          onClose={() => setOpenNo(null)} onTake={(t) => run('takeTask', t, `Заявка № ${t.no} в работе`)} onAskClose={(t) => setAsk(t)} />
       )}
       {ask && (
         <Dialog title={`Закрыть заявку № ${ask.no}?`} onClose={() => setAsk(null)}>
@@ -365,7 +372,9 @@ function AskAgent({ id, ctx, onUse }) {
 }
 
 // Партнёры, подключённые к боту заявок
-function Partners() {
+function Partners({ canAnswer }) {
+  const { toast } = useApp()
+  const [edit, setEdit] = useState(null)
   const [st, setSt] = useState({ list: null, error: null, unsupported: false, loading: true })
   const [q, setQ] = useState('')
   const load = () => {
@@ -395,21 +404,103 @@ function Partners() {
       {list.length === 0 ? <Empty title={st.list.length ? 'Никого не нашли' : 'К боту пока никто не подключён'} /> : (
         <div className="card tbl-wrap">
           <table className="tbl static bot-tbl">
-            <thead><tr><th>Партнёр</th><th>Telegram</th><th>Подключён</th><th>Последнее сообщение</th><th>Заявок</th></tr></thead>
+            <thead><tr><th>Партнёр</th><th>Telegram</th><th>Подключён</th><th>Последнее сообщение</th><th>Заявок</th>{canAnswer && <th aria-label="Действия" />}</tr></thead>
             <tbody>
               {list.map((p, i) => (
                 <tr key={`${p.name}-${p.username}-${i}`}>
-                  <td><b>{p.name || '—'}</b>{p.contact && <div className="small muted">{p.contact}</div>}</td>
+                  <td><b className={p.name ? '' : 'muted'}>{p.name || 'Без названия'}</b>{!p.name && <div className="small muted">написал боту, но ещё не назвал магазин</div>}{p.contact && <div className="small muted">{p.contact}</div>}</td>
                   <td className="nowrap">{p.username ? (p.username.startsWith('@') ? p.username : `@${p.username}`) : '—'}</td>
                   <td className="nowrap small muted">{p.connectedAt ? <time title={p.connectedAt}>{botDate(p.connectedAt)}</time> : '—'}</td>
                   <td className="nowrap small muted">{p.lastMessageAt ? <time title={p.lastMessageAt}>{botDate(p.lastMessageAt)}</time> : '—'}</td>
                   <td className="nowrap">{p.tasks ?? '—'}{p.openTasks ? <span className="small muted"> · открыто {p.openTasks}</span> : ''}</td>
+                  {canAnswer && <td className="nowrap">{p.id && <button className="btn ghost sm" onClick={() => setEdit({ id: p.id, old: p.name || '', name: p.name || '' })} aria-label={`Переименовать ${p.name || 'партнёра'}`}><Pencil size={14} /> Переименовать</button>}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {edit && (
+        <Dialog title="Название магазина партнёра" onClose={() => !edit.busy && setEdit(null)}>
+          <form onSubmit={async (e) => {
+            e.preventDefault()
+            const name = edit.name.trim()
+            if (!name || name === edit.old || edit.busy) return
+            setEdit({ ...edit, busy: true })
+            try {
+              const r = await callFn('bot-panel', { op: 'renamePartner', id: edit.id, name })
+              if (r.done) { toast(`Магазин теперь называется «${name}»`); setEdit(null); load(); loadPanel() }
+              else { toast(r.message || 'Не получилось переименовать', true); setEdit((x) => x && { ...x, busy: false }) }
+            } catch (err) { toast(err.message, true); setEdit((x) => x && { ...x, busy: false }) }
+          }}>
+            <label className="field"><span>Название</span>
+              <input autoFocus maxLength={80} value={edit.name} disabled={edit.busy} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Например: Samsung Store" />
+            </label>
+            <p className="small muted">Новое название увидят в заявках, вопросах и в боте. Партнёру ничего не отправится.</p>
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="btn ghost" disabled={edit.busy} onClick={() => setEdit(null)}>Отмена</button>
+              <button className="btn primary" disabled={edit.busy || !edit.name.trim() || edit.name.trim() === edit.old}>{edit.busy ? 'Сохраняем…' : 'Сохранить'}</button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </>
+  )
+}
+
+// Карточка заявки: всё, что знает бот, связанные вопросы и сообщения партнёра, вопрос агенту.
+// Подробности (товары, ход работы) бот отдаёт по команде task — если он её ещё не знает, показываем то, что есть в списке.
+function TaskDetail({ t, data, canAnswer, busy, onClose, onTake, onAskClose }) {
+  const [more, setMore] = useState(null)
+  useEffect(() => {
+    let live = true
+    callFn('bot-panel', { op: 'task', no: t.no }).then((r) => live && setMore(r.task || null)).catch(() => live && setMore(null))
+    return () => { live = false }
+  }, [t.no])
+  const qs = data.questions.filter((q) => String(q.taskNo) === String(t.no))
+  const ms = data.messages.filter((m) => m.partner && m.partner === t.partner).sort((a, b) => time(b.createdAt) - time(a.createdAt)).slice(0, 5)
+  const items = Array.isArray(more?.items) ? more.items : []
+  const log = Array.isArray(more?.log) ? more.log : []
+  return (
+    <Dialog wide title={`Заявка № ${t.no}${t.partner ? ` · ${t.partner}` : ''}`} onClose={onClose}>
+      <div className="bot-detail">
+        <div className="bot-facts">
+          <div><span>Тип</span><b>{t.type || '—'}</b></div>
+          <div><span>Статус</span><b><span className={`pill ${STATUS_CLS[t.status] || 'c-gray'}`}>{t.status || '—'}</span></b></div>
+          <div><span>Материалов</span><b>{t.materials ?? '—'}</b></div>
+          <div><span>Создана</span><b>{t.createdAt ? <time title={t.createdAt}>{botDate(t.createdAt)}</time> : '—'}</b></div>
+          <div><span>Обновлена</span><b>{t.updatedAt ? <time title={t.updatedAt}>{botDate(t.updatedAt)}</time> : '—'}</b></div>
+          {more?.author && <div><span>Прислал</span><b>{more.author}</b></div>}
+        </div>
+        {t.description && <section><h4>Описание</h4><p className="bot-text">{t.description}</p></section>}
+        {t.result && <section><h4>Заметка обработки</h4><p className="bot-text">{t.result}</p></section>}
+        {items.length > 0 && (
+          <section><h4>Товары ({items.length})</h4>
+            <ul className="bot-items">{items.map((x, i) => <li key={i}><b>{x.name || '—'}</b>{x.sku && <span className="small muted"> · SKU {x.sku}</span>}{x.status && <span className="pill c-gray">{x.status}</span>}{x.note && <div className="small muted">{x.note}</div>}</li>)}</ul>
+          </section>
+        )}
+        {log.length > 0 && (
+          <section><h4>Ход работы</h4>
+            <ul className="bot-log">{log.map((x, i) => <li key={i}><time className="small muted">{botDate(x.at)}</time> {x.text}{x.by && <span className="small muted"> · {x.by}</span>}</li>)}</ul>
+          </section>
+        )}
+        {qs.length > 0 && (
+          <section><h4>Вопросы по заявке</h4>
+            <ul className="bot-log">{qs.map((q) => <li key={q.id}><time className="small muted">{botDate(q.createdAt)}</time> {q.title}<div className="small muted">{q.status === 'open' ? 'ждёт ответа на вкладке «Вопросы»' : `${q.answer ? `Ответ: ${q.answer}` : Q_STATE(q)}${q.by ? ` · ${q.by}` : ''}`}</div></li>)}</ul>
+          </section>
+        )}
+        {ms.length > 0 && (
+          <section><h4>Последние сообщения партнёра</h4>
+            <ul className="bot-log">{ms.map((m) => <li key={`${m.row}:${m.messageId}`}><time className="small muted">{botDate(m.createdAt)}</time> <span className="bot-text">{m.text}</span>{m.answer && <div className="small muted">Ответ: {m.answer}{m.by ? ` · ${m.by}` : ''}</div>}</li>)}</ul>
+          </section>
+        )}
+        <AskAgent id={`t:${t.no}`} ctx={{ taskNo: t.no }} />
+        <div className="row wrap" style={{ justifyContent: 'flex-end', gap: 8 }}>
+          {/^https:\/\//.test(t.folder || '') && <a className="btn" href={t.folder} target="_blank" rel="noreferrer"><FolderOpen size={15} /> Папка в Google Drive <ExternalLink size={13} /></a>}
+          {canAnswer && t.status === 'Новая' && <button className="btn" disabled={!!busy} onClick={() => onTake(t)}><Play size={14} /> Взять</button>}
+          {canAnswer && ACTIVE.includes(t.status) && <button className="btn ghost" disabled={!!busy} onClick={() => onAskClose(t)}><X size={14} /> Закрыть заявку</button>}
+        </div>
+      </div>
+    </Dialog>
   )
 }

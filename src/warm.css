@@ -487,3 +487,16 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .bot-agent-f { display: flex; gap: 8px; align-items: flex-end; }
 .bot-agent-f textarea { flex: 1; min-width: 0; resize: vertical; }
 @media (max-width: 640px) { .bot-agent-f { flex-direction: column; align-items: stretch; } .bot-agent-q { max-width: 100%; } }
+.bot-row { cursor: pointer; }
+.bot-row:hover td { background: var(--hover); }
+.bot-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bot-detail { display: grid; gap: 14px; }
+.bot-detail h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.bot-detail section p { margin: 0; }
+.bot-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.bot-facts > div { display: grid; gap: 2px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--r-s, 8px); padding: 8px 10px; }
+.bot-facts span { font-size: 12px; color: var(--muted); }
+.bot-items, .bot-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bot-items li, .bot-log li { border-bottom: 1px solid var(--line); padding-bottom: 6px; overflow-wrap: anywhere; }
+.bot-items .pill { margin-left: 6px; }
+.dialog:has(.bot-detail) { max-height: calc(100vh - 40px); overflow-y: auto; }

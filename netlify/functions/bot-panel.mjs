@@ -12,6 +12,7 @@ const OPS = {
   closeMessage: { row, messageId: str(60) },
   messageToTask: { row, messageId: str(60) },
   takeTask: { no: str(20) },
+  renamePartner: { id: str(60), name: (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 80 ? v.trim() : undefined) },
   closeTask: { no: str(20) },
 }
 const REQUIRED = {
@@ -20,6 +21,7 @@ const REQUIRED = {
   closeMessage: ['row', 'messageId'],
   messageToTask: ['row', 'messageId'],
   takeTask: ['no'],
+  renamePartner: ['id', 'name'],
   closeTask: ['no'],
 }
 
@@ -63,9 +65,27 @@ export default safe(async (req) => {
     const list = Array.isArray(r.result?.partners) ? r.result.partners.slice(0, 2000) : []
     return json({
       partners: list.map((p) => ({
-        name: s(p.name), username: s(p.username, 64), contact: s(p.contact), connectedAt: s(p.connectedAt, 40),
+        id: s(p.id, 60), name: s(p.name), username: s(p.username, 64), contact: s(p.contact), connectedAt: s(p.connectedAt, 40),
         lastMessageAt: s(p.lastMessageAt, 40), tasks: n(p.tasks), openTasks: n(p.openTasks), status: s(p.status, 40),
       })),
+    })
+  }
+
+  // Подробности заявки: товары и ход работы. Только чтение. Старый бот не знает команду — отдаём пусто.
+  if (op === 'task') {
+    const no = str(20)(body.no)
+    if (!no) return json({ error: 'Нет номера заявки' }, 400)
+    const r = await callBot('task', { no })
+    if (r.failed) return json({ task: null, unsupported: unknownOp(r) })
+    const t = r.result?.task || {}
+    const s = (v, n = 500) => (v === null || v === undefined || v === '' ? null : String(v).slice(0, n))
+    const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : [])
+    return json({
+      task: {
+        author: s(t.author, 120),
+        items: arr(t.items, 300).map((x) => ({ name: s(x?.name, 300), sku: s(x?.sku, 80), status: s(x?.status, 60), note: s(x?.note, 500) })),
+        log: arr(t.log, 200).map((x) => ({ at: s(x?.at, 40), text: s(x?.text, 1000), by: s(x?.by, 120) })),
+      },
     })
   }
 
@@ -99,6 +119,7 @@ export default safe(async (req) => {
 
   // действие не повторяем: при обрыве сообщение партнёру могло уже уйти — пусть сайт перечитает список
   const r = await callBot(op, fields)
+  if (unknownOp(r)) return json({ done: false, reason: 'unsupported', message: 'Бот заявок пока не умеет это делать' })
   if (r.failed) return json({ error: r.lost ? 'Бот заявок не ответил. Проверьте список: действие могло выполниться.' : BOT_FAILED, reload: true }, 502)
   const res = r.result || {}
   return json({ done: !!res.done, reason: res.reason || null, message: res.message || null })
