@@ -6,9 +6,9 @@ import { resetHints } from '../components/Help.jsx'
 
 // «Как пользоваться»: инструкция по ролям, повтор тура, возврат подсказок, PDF
 export default function Help({ onTour }) {
-  const { me, toast } = useApp()
+  const { me, botLevel, toast } = useApp()
   const [all, setAll] = useState(false)
-  const list = GUIDE.filter((g) => all || g.roles.includes(me.role))
+  const list = GUIDE.filter((g) => (g.bot ? botLevel : all || g.roles.includes(me.role)))
   return (
     <div className="page">
       <h1>Как пользоваться</h1>

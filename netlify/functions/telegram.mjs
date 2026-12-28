@@ -1,6 +1,7 @@
 import { admin, json, tg, webhookSecret, safe } from '../lib/shared.mjs'
 import { onRequestButton } from '../lib/requests.mjs'
 import { submitReport } from './weekly-report.mjs'
+import { onBotQuestionButton } from '../lib/botpanel.mjs'
 
 // Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
 export default safe(async (req) => {
@@ -23,6 +24,11 @@ export default safe(async (req) => {
   // «Принять» / «Отклонить» под запросом на задачу
   if (cb?.data?.startsWith('tr:')) {
     await onRequestButton(cb, new URL(req.url).origin)
+    return json({ ok: true })
+  }
+  // Вариант ответа под вопросом бота заявок
+  if (cb?.data?.startsWith('bq:')) {
+    await onBotQuestionButton(cb)
     return json({ ok: true })
   }
   if (cb) {

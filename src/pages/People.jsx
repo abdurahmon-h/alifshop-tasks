@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Trash2, KeyRound, Power, Save, Undo2, UserX } from 'lucide-react'
 import { supabase, callFn } from '../supabase.js'
 import { useApp } from '../store.js'
@@ -6,7 +6,7 @@ import { ROLES, COLORS, TYPE_GROUPS, typeIcon, typeColor } from '../constants.js
 import { Avatar, Dialog, OptionPicker } from '../components/ui.jsx'
 
 export default function People() {
-  const { me, profiles, teams, members, types, reloadRefs, toast } = useApp()
+  const { me, profiles, teams, members, types, reloadRefs, toast, refresh } = useApp()
   const [tab, setTab] = useState('people')
   const [user, setUser] = useState({ full_name: '', email: '', password: '', role: 'executor' })
   const [teamName, setTeamName] = useState('')
@@ -40,7 +40,22 @@ export default function People() {
     else d[k] = on
     setTeamDraft(d)
   }
-  const changes = Object.keys(draft).length + Object.keys(teamDraft).length
+  // Доступ к разделу «Бот заявок»: нет / смотрит / отвечает. Не зависит от роли.
+  const [botAccess, setBotAccess] = useState({})
+  const [botDraft, setBotDraft] = useState({})
+  const loadBotAccess = async () => {
+    const { data } = await supabase.from('bot_access').select('user_id, level')
+    setBotAccess(Object.fromEntries((data || []).map((r) => [r.user_id, r.level])))
+  }
+  useEffect(() => { loadBotAccess() }, [])
+  const botVal = (id) => (id in botDraft ? botDraft[id] : botAccess[id] || '')
+  const setBot = (id, v) => {
+    const d = { ...botDraft }
+    if (v === (botAccess[id] || '')) delete d[id]
+    else d[id] = v
+    setBotDraft(d)
+  }
+  const changes = Object.keys(draft).length + Object.keys(teamDraft).length + Object.keys(botDraft).length
   const saveAll = async () => {
     setSaving(true)
     try {
@@ -54,8 +69,16 @@ export default function People() {
           ? await supabase.from('team_members').insert({ team_id: Number(teamId), user_id: userId })
           : await supabase.from('team_members').delete().eq('team_id', Number(teamId)).eq('user_id', userId))
       }
+      for (const [userId, level] of Object.entries(botDraft)) {
+        check(level
+          ? await supabase.from('bot_access').upsert({ user_id: userId, level, granted_by: me.id, granted_at: new Date().toISOString() })
+          : await supabase.from('bot_access').delete().eq('user_id', userId))
+      }
       setDraft({})
       setTeamDraft({})
+      setBotDraft({})
+      await loadBotAccess()
+      refresh()
       await reloadRefs()
       toast('Изменения сохранены')
     } catch (e) {
@@ -63,7 +86,7 @@ export default function People() {
     }
     setSaving(false)
   }
-  const cancelAll = () => (setDraft({}), setTeamDraft({}))
+  const cancelAll = () => (setDraft({}), setTeamDraft({}), setBotDraft({}))
 
   const run = async (fn, ok) => {
     try {
@@ -143,12 +166,13 @@ export default function People() {
                     <th key={t.id} className="c">{t.name}</th>
                   ))}
                   <th>Telegram</th>
+                  <th title="Доступ к разделу «Бот заявок»: вопросы и сообщения партнёров из бота заявок">Бот заявок</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {staffList.map((p) => (
-                  <tr key={p.id} className={`${p.active ? '' : 'inactive'}${draft[p.id] || Object.keys(teamDraft).some((k) => k.endsWith(':' + p.id)) ? ' dirty' : ''}`}>
+                  <tr key={p.id} className={`${p.active ? '' : 'inactive'}${draft[p.id] || p.id in botDraft || Object.keys(teamDraft).some((k) => k.endsWith(':' + p.id)) ? ' dirty' : ''}`}>
                     <td>
                       <div className="row">
                         <Avatar id={p.id} lg />
@@ -174,6 +198,13 @@ export default function People() {
                       )
                     })}
                     <td>{p.telegram_chat_id ? <span className="pill c-green">подключён</span> : <span className="faint small">нет</span>}</td>
+                    <td>
+                      <select className={`role-sel bot-sel${botVal(p.id) ? ' on' : ''}`} aria-label={`Бот заявок: доступ для ${p.full_name}`} value={botVal(p.id)} onChange={(e) => setBot(p.id, e.target.value)}>
+                        <option value="">нет</option>
+                        <option value="view">смотрит</option>
+                        <option value="answer">отвечает</option>
+                      </select>
+                    </td>
                     <td className="nowrap">
                       <button className="btn ghost sm" onClick={() => (setPwFor(p), setPw(''))}><KeyRound size={14} /> Пароль</button>
                       {p.id !== me.id && (

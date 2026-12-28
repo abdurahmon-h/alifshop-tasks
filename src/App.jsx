@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote, Bot } from 'lucide-react'
 import { supabase, configured, callFn } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -22,6 +22,8 @@ import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
 import Notes from './pages/Notes.jsx'
 import Motivation from './pages/Motivation.jsx'
+import BotPanel from './pages/BotPanel.jsx'
+import { usePanel, usePanelRefresh, openCount, resetPanel } from './lib/botPanel.js'
 import ClockWarning from './components/ClockWarning.jsx'
 import Help from './pages/Help.jsx'
 import { PageHint, Tour, TOUR_KEY } from './components/Help.jsx'
@@ -42,6 +44,8 @@ const PAGES = [
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   // у отдела по работе с партнёрами первым разделом остаются «Мои заявки»
   { id: 'notes', label: 'Заметки', icon: StickyNote, roles: ['requester'], sec: 'Работа' },
+  // доступ к «Боту заявок» выдаётся по сотрудникам (таблица bot_access), а не по роли
+  { id: 'bot', label: 'Бот заявок', icon: Bot, roles: ['manager', 'executor', 'requester'], bot: true, sec: 'Работа' },
   { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'person', label: 'Сотрудник', icon: UserRound, roles: STAFF, navFor: [], sec: 'Управление' },
   { id: 'motivation', label: 'KPI и награды', icon: Trophy, roles: STAFF, sec: 'Управление' },
@@ -78,6 +82,8 @@ export default function App() {
   const [askedCount, setAskedCount] = useState(0) // запросы на задачи, которые ждут моего ответа
   const [toastMsg, setToastMsg] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  // уровень доступа к «Боту заявок»: undefined — ещё грузится, null — нет
+  const [botLevel, setBotLevel] = useState(undefined)
   // тур по сайту при первом входе (на этом устройстве)
   const [tour, setTour] = useState(false)
   useEffect(() => {
@@ -176,6 +182,16 @@ export default function App() {
       .then(({ count }) => setAskedCount(count || 0))
   }, [me?.id, version])
 
+  useEffect(() => {
+    if (!me?.id) return
+    supabase.from('bot_access').select('level').eq('user_id', me.id).maybeSingle()
+      .then(({ data, error }) => setBotLevel(error ? null : data?.level || null))
+  }, [me?.id, version])
+  useEffect(() => { if (!botLevel) resetPanel() }, [botLevel])
+  usePanelRefresh(!!botLevel)
+  const panel = usePanel()
+  const botCount = openCount(panel.data)
+
   const toast = useCallback((text, err) => {
     setToastMsg({ text, err })
     clearTimeout(window.__toastT)
@@ -198,6 +214,7 @@ export default function App() {
   const ctx = useMemo(
     () => ({
       me,
+      botLevel,
       profiles,
       teams,
       members,
@@ -215,7 +232,7 @@ export default function App() {
       typeOf: (id) => types.find((t) => t.id === id),
       go: (page) => (window.location.hash = page),
     }),
-    [me, profiles, teams, members, types, version, loadRefs, session, toast]
+    [me, botLevel, profiles, teams, members, types, version, loadRefs, session, toast]
   )
 
   if (!configured)
@@ -236,8 +253,10 @@ export default function App() {
       </div>
     )
 
-  const pages = PAGES.filter((p) => p.roles.includes(me.role))
+  const pages = PAGES.filter((p) => p.roles.includes(me.role) && (!p.bot || botLevel))
   const wanted = ALIASES[route[0]] || route[0]
+  // при обновлении страницы на #bot ждём уровень доступа, а не перебрасываем на главную
+  if (wanted === 'bot' && botLevel === undefined) return <div className="center-box">Загрузка…</div>
   const current = pages.find((p) => p.id === wanted) || pages[0]
   const isStaff = STAFF.includes(me.role)
   const openNew = () => (isStaff ? setNewTask({ defaults: {} }) : ctx.go('new'))
@@ -275,6 +294,7 @@ export default function App() {
                     <a key={p.id} href={`#${p.id}`} title={p.label} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
                       <p.icon size={17} /> <span className="lbl">{p.label}</span>
                       {p.id === 'queue' && queueCount > 0 && <span className="badge">{queueCount}</span>}
+                      {p.id === 'bot' && botCount > 0 && <span className="badge" title="Открытые вопросы и новые сообщения">{botCount}</span>}
                       {p.id === (isStaff ? 'board' : 'mine') && askedCount > 0 && <span className="badge" title="Ждут вашего ответа">{askedCount}</span>}
                     </a>
                   ))}
@@ -313,6 +333,7 @@ export default function App() {
           {current.id === 'person' && <Person id={route[1]} />}
           {current.id === 'report' && <WeeklyReport route={route} />}
             {current.id === 'motivation' && <Motivation />}
+          {current.id === 'bot' && <BotPanel />}
           {current.id === 'reports' && <Reports />}
           {current.id === 'people' && <People />}
           {current.id === 'import' && <Import />}
