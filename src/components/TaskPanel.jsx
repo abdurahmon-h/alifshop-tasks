@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone, Archive, ArchiveRestore } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
@@ -458,9 +458,8 @@ export default function TaskPanel({ id, onClose }) {
       <TaskNotes taskId={task.id} />
 
       <div className="peek-sec">
-        <textarea
+        <AutoGrowArea
           className="desc-edit"
-          rows={3}
           value={form.description || ''}
           disabled={!canEdit}
           onChange={setField('description')}
@@ -603,3 +602,18 @@ function CheckItem({ item, disabled, onChange, onDelete }) {
   )
 }
 
+// Поле описания растёт по высоте текста: весь текст виден без прокрутки внутри поля
+function AutoGrowArea(props) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` }
+    fit()
+    let w = el.clientWidth
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; fit() } })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [props.value])
+  return <textarea ref={ref} rows={3} {...props} />
+}

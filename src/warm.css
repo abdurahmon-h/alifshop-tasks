@@ -425,3 +425,7 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .rq-main { flex: 1; min-width: 0; } .rq-title { color: inherit; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .rq-btns { gap: 8px; flex-wrap: wrap; } .bin-banner .rq-btns, .bin-banner .rq-btns span { flex: none; min-width: 0; }
 @media (max-width: 720px) { .rq-row { flex-wrap: wrap; } .rq-row .rq-main { flex-basis: calc(100% - 60px); } .rq-row .rq-btns { width: 100%; } .rq-row .rq-btns .btn { flex: 1; justify-content: center; min-height: 38px; } }
+
+/* «Кто чем занят»: у карточки сотрудника свой фон, чтобы текст читался на любой теме */
+.people-grid .person { background: var(--card, #fff); }
+.desc-edit { resize: none; overflow: hidden; }
