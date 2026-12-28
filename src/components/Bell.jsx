@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target, Handshake, CircleX } from 'lucide-react'
+import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target, Handshake, CircleX, Bot } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ago } from '../constants.js'
@@ -17,6 +17,7 @@ const KIND = {
   overdue: { icon: AlertTriangle, cls: 't-red', text: () => 'Срок прошёл' },
   kudos: { icon: Heart, cls: 't-red', text: (who) => `${who} говорит спасибо` },
   reward: { icon: Palette, cls: 't-violet', text: () => 'Награда открыта' },
+  bot: { icon: Bot, cls: 't-acc', text: () => 'Бот заявок: нужен ответ' },
   quest: { icon: Target, cls: 't-orange', text: () => 'Новое задание' },
 }
 
@@ -50,6 +51,7 @@ export default function Bell() {
       supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => {})
     }
     if (n.task_id) openTask(n.task_id)
+    else if (n.kind === 'bot') go('bot')
     else if (n.kind === 'kudos') go('motivation')
     else if (n.kind === 'reward' || n.kind === 'quest') go('profile')
   }

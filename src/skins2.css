@@ -62,7 +62,9 @@
   background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; }
 :root.glass[data-skin=blueprint] * { font-family: 'JetBrains Mono', ui-monospace, monospace !important; border-radius: 0 !important; }
 :root.glass[data-skin=blueprint] h1 { text-transform: uppercase; letter-spacing: 3px; font-weight: 600 !important; }
-:root.glass[data-skin=blueprint] :is(.sidebar, .card, .kpi, .col, .tcard, .pop, .dialog, .peek, .hero-card) { background: rgba(15,58,120,.55) !important; border: 1px dashed var(--line) !important; box-shadow: none !important; position: relative; }
+:root.glass[data-skin=blueprint] :is(.sidebar, .card, .kpi, .col, .tcard, .pop, .dialog, .peek, .hero-card) { background: rgba(15,58,120,.55) !important; border: 1px dashed var(--line) !important; box-shadow: none !important; }
+/* уголки рисуются ::after — относительное положение только карточкам: боковое меню, окна и панели остаются на своих местах (на телефоне меню выезжает поверх) */
+:root.glass[data-skin=blueprint] :is(.card, .kpi, .hero-card) { position: relative; }
 :root.glass[data-skin=blueprint] :is(.card, .kpi, .hero-card)::after { content: ''; position: absolute; top: -5px; left: -5px; right: -5px; bottom: -5px; pointer-events: none;
   background: linear-gradient(#fff,#fff) 0 0/10px 1px no-repeat, linear-gradient(#fff,#fff) 0 0/1px 10px no-repeat, linear-gradient(#fff,#fff) 100% 100%/10px 1px no-repeat, linear-gradient(#fff,#fff) 100% 100%/1px 10px no-repeat; }
 :root.glass[data-skin=blueprint] .btn.primary { background: #fff !important; color: #0f3a78 !important; }

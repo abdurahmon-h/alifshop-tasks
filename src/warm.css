@@ -429,3 +429,47 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 /* «Кто чем занят»: у карточки сотрудника свой фон, чтобы текст читался на любой теме */
 .people-grid .person { background: var(--card, #fff); }
 .desc-edit { resize: none; overflow: hidden; }
+
+/* ===== Бот заявок ===== */
+.bot-page .page-head { flex-wrap: wrap; gap: 8px; }
+.bot-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 48px 16px; color: var(--muted); }
+.bot-warn { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--r-s, 8px); background: color-mix(in srgb, var(--red, #d33) 10%, var(--card)); color: var(--text); font-size: 13px; }
+.bot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.bot-chips button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text2, var(--text)); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.bot-chips button.on { border-color: var(--text); color: var(--text); font-weight: 600; }
+.bot-chips button .count { color: var(--muted); font-weight: 500; }
+.bot-chips button:focus-visible, .bot-opt:focus-visible { outline: 2px solid var(--accent, var(--brand)); outline-offset: 2px; }
+.bot-list { display: flex; flex-direction: column; gap: 12px; }
+.bot-card { display: flex; flex-direction: column; gap: 12px; }
+.bot-card.card + .card { margin-top: 0; }
+.bot-card[aria-busy=true] { opacity: .75; }
+.bot-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+.bot-kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text2, var(--text)); }
+.bot-title { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.bot-note { margin: 0; color: var(--text2, var(--muted)); overflow-wrap: anywhere; }
+.bot-text { margin: 0; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.bot-said { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-s, 8px); background: var(--soft); color: var(--text2, var(--text)); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bot-said svg { flex: none; margin-top: 2px; color: var(--muted); }
+.bot-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.bot-opt { text-align: left; min-height: 56px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-strong, var(--line)); background: var(--card); color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 3px; transition: background .15s, border-color .15s; }
+.bot-opt:hover:not(:disabled) { background: var(--hover, var(--soft)); }
+.bot-opt:disabled { cursor: default; }
+.bot-opt.rec { border-color: color-mix(in srgb, var(--brand) 70%, var(--line)); background: color-mix(in srgb, var(--brand) 12%, var(--card)); }
+.bot-opt-l { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bot-opt-s { font-size: 13px; color: var(--muted); }
+.bot-reply { display: flex; flex-direction: column; gap: 8px; }
+.bot-reply label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.bot-reply textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; resize: vertical; }
+.bot-tbl .bot-desc { min-width: 220px; max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bot-hist { padding: 4px 18px; }
+.bot-hist-row { padding: 14px 0; display: flex; flex-direction: column; gap: 4px; }
+.bot-hist-row + .bot-hist-row { border-top: 1px solid var(--line); }
+.bot-hist-t { font-weight: 600; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
+.bot-hist-a { color: var(--text2, var(--text)); overflow-wrap: anywhere; white-space: pre-wrap; }
+.bot-ok { color: var(--green, #1d7a46); display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+.bot-sel.on { font-weight: 600; }
+@media (max-width: 640px) {
+  .bot-opts { grid-template-columns: 1fr; }
+  .bot-reply .row .btn { flex: 1 1 100%; justify-content: center; }
+  .bot-hist { padding: 4px 14px; }
+}
