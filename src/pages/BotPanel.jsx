@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users, Pencil, ExternalLink } from 'lucide-react'
+import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users, Pencil, ExternalLink, UserX } from 'lucide-react'
 import { useApp } from '../store.js'
 import { callFn } from '../supabase.js'
 import { usePanel, loadPanel, act, waitingFor, parseBotTime, botDate } from '../lib/botPanel.js'
@@ -375,6 +375,7 @@ function AskAgent({ id, ctx, onUse }) {
 function Partners({ canAnswer }) {
   const { toast } = useApp()
   const [edit, setEdit] = useState(null)
+  const [off, setOff] = useState(null)
   const [st, setSt] = useState({ list: null, error: null, unsupported: false, loading: true })
   const [q, setQ] = useState('')
   const load = () => {
@@ -408,17 +409,45 @@ function Partners({ canAnswer }) {
             <tbody>
               {list.map((p, i) => (
                 <tr key={`${p.name}-${p.username}-${i}`}>
-                  <td><b className={p.name ? '' : 'muted'}>{p.name || 'Без названия'}</b>{!p.name && <div className="small muted">написал боту, но ещё не назвал магазин</div>}{p.contact && <div className="small muted">{p.contact}</div>}</td>
+                  <td><b className={p.name ? '' : 'muted'}>{p.name || 'Без названия'}</b>{p.status === 'blocked' && <span className="pill c-gray" style={{ marginLeft: 6 }}>заблокирован</span>}{!p.name && <div className="small muted">написал боту, но ещё не назвал магазин</div>}{p.contact && <div className="small muted">{p.contact}</div>}</td>
                   <td className="nowrap">{p.username ? (p.username.startsWith('@') ? p.username : `@${p.username}`) : '—'}</td>
                   <td className="nowrap small muted">{p.connectedAt ? <time title={p.connectedAt}>{botDate(p.connectedAt)}</time> : '—'}</td>
                   <td className="nowrap small muted">{p.lastMessageAt ? <time title={p.lastMessageAt}>{botDate(p.lastMessageAt)}</time> : '—'}</td>
                   <td className="nowrap">{p.tasks ?? '—'}{p.openTasks ? <span className="small muted"> · открыто {p.openTasks}</span> : ''}</td>
-                  {canAnswer && <td className="nowrap">{p.id && <button className="btn ghost sm" onClick={() => setEdit({ id: p.id, old: p.name || '', name: p.name || '' })} aria-label={`Переименовать ${p.name || 'партнёра'}`}><Pencil size={14} /> Переименовать</button>}</td>}
+                  {canAnswer && <td className="nowrap">{p.id && <button className="btn ghost sm" onClick={() => setEdit({ id: p.id, old: p.name || '', name: p.name || '' })} aria-label={`Переименовать ${p.name || 'партнёра'}`}><Pencil size={14} /> Переименовать</button>}{p.id && p.status === 'blocked' ? <button className="btn ghost sm" disabled={!!off?.busy} onClick={async () => {
+                    try { const r = await callFn('bot-panel', { op: 'disconnectPartner', id: p.id, mode: 'unblock' }); toast(r.done ? `«${p.name || 'Партнёр'}» снова может писать боту` : r.message || 'Не получилось', !r.done); load() } catch (err) { toast(err.message, true) }
+                  }}><Check size={14} /> Разблокировать</button> : p.id && <button className="btn ghost sm bot-danger" onClick={() => setOff({ id: p.id, name: p.name || 'Без названия', mode: 'disconnect' })} aria-label={`Отключить ${p.name || 'партнёра'} от бота`}><UserX size={14} /> Отключить</button>}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+      {off && (
+        <Dialog title={`Отключить «${off.name}» от бота?`} onClose={() => !off.busy && setOff(null)}>
+          <div className="bot-modes" role="radiogroup" aria-label="Как отключить">
+            {[['disconnect', 'Отключить', 'Партнёр пропадёт из списка. Если снова напишет боту, пройдёт регистрацию заново.'],
+              ['block', 'Заблокировать', 'Бот перестанет принимать от него сообщения и заявки. Партнёр останется в списке, вернуть можно кнопкой «Разблокировать».']].map(([v, l, d]) => (
+              <label key={v} className={`bot-mode${off.mode === v ? ' on' : ''}`}>
+                <input type="radio" name="off-mode" checked={off.mode === v} disabled={off.busy} onChange={() => setOff({ ...off, mode: v })} />
+                <span><b>{l}</b><span className="small muted">{d}</span></span>
+              </label>
+            ))}
+          </div>
+          <p className="small muted">Прошлые заявки и переписка останутся. Партнёру ничего не отправится.</p>
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn ghost" disabled={off.busy} onClick={() => setOff(null)}>Отмена</button>
+            <button className="btn danger" disabled={off.busy} onClick={async () => {
+              if (off.busy) return
+              setOff({ ...off, busy: true })
+              try {
+                const r = await callFn('bot-panel', { op: 'disconnectPartner', id: off.id, mode: off.mode })
+                if (r.done) { toast(off.mode === 'block' ? `«${off.name}» заблокирован в боте` : `«${off.name}» отключён от бота`); setOff(null); load(); loadPanel() }
+                else { toast(r.message || 'Не получилось отключить', true); setOff((x) => x && { ...x, busy: false }) }
+              } catch (err) { toast(err.message, true); setOff((x) => x && { ...x, busy: false }) }
+            }}><UserX size={15} /> {off.busy ? 'Отключаем…' : off.mode === 'block' ? 'Заблокировать' : 'Отключить'}</button>
+          </div>
+        </Dialog>
       )}
       {edit && (
         <Dialog title="Название магазина партнёра" onClose={() => !edit.busy && setEdit(null)}>

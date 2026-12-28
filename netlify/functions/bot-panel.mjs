@@ -12,6 +12,7 @@ const OPS = {
   closeMessage: { row, messageId: str(60) },
   messageToTask: { row, messageId: str(60) },
   takeTask: { no: str(20) },
+  disconnectPartner: { id: str(60), mode: (v) => (['disconnect', 'block', 'unblock'].includes(v) ? v : undefined) },
   renamePartner: { id: str(60), name: (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 80 ? v.trim() : undefined) },
   closeTask: { no: str(20) },
 }
@@ -22,6 +23,7 @@ const REQUIRED = {
   messageToTask: ['row', 'messageId'],
   takeTask: ['no'],
   renamePartner: ['id', 'name'],
+  disconnectPartner: ['id', 'mode'],
   closeTask: ['no'],
 }
 

@@ -92,6 +92,7 @@ const handle = (b) => {
     case 'closeTask': t.status = 'Закрыта'; return done
     case 'task': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { task: { author: '@bunafsha', items: [{ name: 'MSI Crosshair 18', sku: 'MSI-18', status: 'добавлен', extra: 'x' }], log: [{ at: now(150), text: 'Взята в работу', by: 'Ivan Executor' }] } } }
     case 'renamePartner': { const p = bot.partners.find((x) => x.id === b.id); if (!p) return { ok: true, result: { done: false, reason: 'not_found', message: 'Партнёр не найден' } }; p.name = b.name; return done }
+    case 'disconnectPartner': { const i = bot.partners.findIndex((x) => x.id === b.id); if (i < 0) return { ok: true, result: { done: false, reason: 'not_found', message: 'Партнёр не найден' } }; bot.lastOff = b.mode; if (b.mode !== 'unblock') bot.partners.splice(i, 1); return done }
     case 'partners': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { partners: bot.partners } }
     case 'askAgent': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { answer: `Агент: «${b.text}» — сообщение ${b.row || '-'}:${b.messageId || '-'}, вопрос ${b.questionId || '-'}` } }
   }
@@ -294,6 +295,20 @@ const press = async (chat, data, keyboard) => {
     const call = bot.calls.find((x) => x.op === 'renamePartner')
     expect(call && call.id === 'p1' && !!call.by, 'вызов: ' + JSON.stringify(call))
     bot.partners[0].name = 'test shop'
+    expect((await api(tEx1, { op: 'disconnectPartner', id: 'p2', mode: 'delete' })).status === 400, 'неизвестный режим прошёл')
+    const saved = bot.partners.slice()
+    await a.click('button[aria-label="Отключить <i>Bunafsha</i> от бота"]')
+    await a.click('.dialog .bot-mode:has-text("Заблокировать")')
+    await shot(a, 'bot-disconnect')
+    await a.click('.dialog button.danger')
+    await until(async () => (await a.locator('.bot-tbl tbody tr').count()) === 1, 'партнёр не пропал')
+    expect(bot.lastOff === 'block', 'режим: ' + bot.lastOff)
+    bot.partners = saved
+    bot.partners[1].status = 'blocked'
+    await a.click('.views button:has-text("История")'); await a.click('.views button:has-text("Партнёры")')
+    await a.click('.bot-tbl tr:has-text("заблокирован") button:has-text("Разблокировать")')
+    await until(async () => bot.lastOff === 'unblock', 'не разблокировал')
+    bot.partners[1].status = null
     await a.click('.views button:has-text("Вопросы")')
   })
 
