@@ -1,5 +1,5 @@
 import { json, currentProfile, safe } from '../lib/shared.mjs'
-import { NOT_CONNECTED, BOT_FAILED, connected, keyMatches, callBot, accessOf, onBotEvent } from '../lib/botpanel.mjs'
+import { NOT_CONNECTED, BOT_FAILED, connected, keyMatches, callBot, accessOf, onBotEvent, unknownOp } from '../lib/botpanel.mjs'
 
 // Что браузер может попросить у бота заявок и какие поля для этого нужны. by подставляет сервер.
 const str = (max) => (v) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() !== '' && String(v).length <= max ? String(v) : undefined
@@ -51,6 +51,38 @@ export default safe(async (req) => {
     if (r.failed) return json({ error: BOT_FAILED }, 502)
     const p = r.result || {}
     return json({ level, panel: { questions: p.questions || [], messages: p.messages || [], tasks: p.tasks || [] } })
+  }
+
+  // Партнёры, подключённые к боту: только чтение, доступно и уровню «смотрит»
+  if (op === 'partners') {
+    const r = await callBot('partners')
+    if (unknownOp(r)) return json({ partners: null, unsupported: true })
+    if (r.failed) return json({ error: BOT_FAILED }, 502)
+    const s = (v, n = 200) => (v === null || v === undefined || v === '' ? null : String(v).slice(0, n))
+    const n = (v) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Number(v) : null)
+    const list = Array.isArray(r.result?.partners) ? r.result.partners.slice(0, 2000) : []
+    return json({
+      partners: list.map((p) => ({
+        name: s(p.name), username: s(p.username, 64), contact: s(p.contact), connectedAt: s(p.connectedAt, 40),
+        lastMessageAt: s(p.lastMessageAt, 40), tasks: n(p.tasks), openTasks: n(p.openTasks), status: s(p.status, 40),
+      })),
+    })
+  }
+
+  // Вопрос агенту бота заявок: ответ видит только спросивший, ничего не меняется и партнёру не уходит
+  if (op === 'askAgent') {
+    const q = typeof body.text === 'string' && body.text.trim() && body.text.length <= 2000 ? body.text.trim() : undefined
+    if (!q) return json({ error: 'Напишите вопрос агенту (до 2000 символов)' }, 400)
+    const ctx = { text: q, by: me.full_name }
+    if (row(body.row) && str(60)(body.messageId)) Object.assign(ctx, { row: row(body.row), messageId: str(60)(body.messageId) })
+    if (str(60)(body.questionId)) ctx.questionId = str(60)(body.questionId)
+    if (str(20)(body.taskNo)) ctx.taskNo = str(20)(body.taskNo)
+    const r = await callBot('askAgent', ctx, 60000)
+    if (unknownOp(r)) return json({ error: 'Агент в боте заявок ещё не подключён к сайту', unsupported: true }, 501)
+    if (r.failed) return json({ error: r.lost ? 'Агент не ответил вовремя, спросите ещё раз' : BOT_FAILED }, 502)
+    const answer = typeof r.result?.answer === 'string' ? r.result.answer.slice(0, 8000) : ''
+    if (!answer) return json({ error: r.result?.message ? String(r.result.message).slice(0, 300) : 'Агент не дал ответа' }, 502)
+    return json({ answer })
   }
 
   const spec = OPS[op]

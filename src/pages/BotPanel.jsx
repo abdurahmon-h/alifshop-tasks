@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot } from 'lucide-react'
+import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users } from 'lucide-react'
 import { useApp } from '../store.js'
-import { usePanel, loadPanel, act, waitingFor, parseBotTime } from '../lib/botPanel.js'
+import { callFn } from '../supabase.js'
+import { usePanel, loadPanel, act, waitingFor, parseBotTime, botDate } from '../lib/botPanel.js'
 import { Empty, Dialog, SearchBox, Select } from '../components/ui.jsx'
 
 const ACTIVE = ['Новая', 'В работе', 'Черновик']
@@ -45,6 +46,7 @@ export default function BotPanel() {
         <button className={tab === 'q' ? 'on' : ''} onClick={() => setTab('q')}>Вопросы {data && <span className="count">{open.length}</span>}</button>
         <button className={tab === 't' ? 'on' : ''} onClick={() => setTab('t')}>Заявки {data && <span className="count">{activeTasks}</span>}</button>
         <button className={tab === 'h' ? 'on' : ''} onClick={() => setTab('h')}>История</button>
+        <button className={tab === 'p' ? 'on' : ''} onClick={() => setTab('p')}>Партнёры</button>
       </div>
 
       {notConnected ? (
@@ -64,6 +66,7 @@ export default function BotPanel() {
           {tab === 'q' && <Questions items={open} canAnswer={canAnswer} />}
           {tab === 't' && <Tasks tasks={data.tasks} canAnswer={canAnswer} />}
           {tab === 'h' && <History data={data} />}
+          {tab === 'p' && <Partners />}
         </>
       )}
     </div>
@@ -133,10 +136,11 @@ function QuestionCard({ id, q, canAnswer }) {
     <section className="card bot-card" aria-busy={busy}>
       <div className="bot-meta">
         <span className="bot-kind"><MessageCircleQuestion size={14} /> {q.taskNo ? `Заявка № ${q.taskNo}` : 'Вопрос по заявке'}{q.partner ? ` · ${q.partner}` : ''}</span>
-        <span title={q.createdAt}>ждёт {waitingFor(q.createdAt)}</span>
+        <span className="bot-when"><time title={q.createdAt}>{botDate(q.createdAt)}</time> · ждёт {waitingFor(q.createdAt)}</span>
       </div>
       <h3 className="bot-title">{q.title}</h3>
       {q.note && <p className="bot-note">{q.note}</p>}
+      <AskAgent id={id} ctx={{ questionId: q.id, ...(q.taskNo ? { taskNo: q.taskNo } : {}) }} />
       {options.length > 0 && (
         <div className="bot-opts">
           {options.map((o, i) => (
@@ -172,12 +176,13 @@ function MessageCard({ id, m, canAnswer }) {
     <section className="card bot-card" aria-busy={busy}>
       <div className="bot-meta">
         <span className="bot-kind"><MessagesSquare size={14} /> Сообщение партнёра{m.partner ? ` · ${m.partner}` : ''}{m.author ? ` · ${m.author}` : ''}</span>
-        <span title={m.createdAt}>ждёт {waitingFor(m.createdAt)}</span>
+        <span className="bot-when"><time title={m.createdAt}>{botDate(m.createdAt)}</time> · ждёт {waitingFor(m.createdAt)}</span>
       </div>
       <p className="bot-text">{m.text}</p>
       {m.botReply && (
         <div className="bot-said"><Bot size={14} /> <span><b>Бот ответил:</b> {m.botReply}</span></div>
       )}
+      <AskAgent id={id} ctx={{ row: m.row, messageId: m.messageId }} onUse={canAnswer ? (a) => setText(a) : null} />
       {canAnswer && (
         <form className="bot-reply" onSubmit={(e) => (e.preventDefault(), text.trim() && go('answerPartner', { text: text.trim() }, 'Ответ отправлен партнёру'))}>
           <label>
@@ -244,7 +249,7 @@ function Tasks({ tasks, canAnswer }) {
                   <td className="bot-desc">{t.description}{t.result && <div className="small muted">{t.result}</div>}</td>
                   <td className="c">{t.materials ?? ''}</td>
                   <td><span className={`pill ${STATUS_CLS[t.status] || 'c-gray'}`}>{t.status}</span></td>
-                  <td className="nowrap small muted">{t.updatedAt || t.createdAt}</td>
+                  <td className="nowrap small muted"><time title={t.updatedAt || t.createdAt}>{botDate(t.updatedAt || t.createdAt)}</time></td>
                   <td>{/^https:\/\//.test(t.folder || '') && <a className="btn ghost icon sm" href={t.folder} target="_blank" rel="noreferrer" title="Папка в Google Drive" aria-label={`Папка заявки ${t.no} в Google Drive`}><FolderOpen size={15} /></a>}</td>
                   {canAnswer && (
                     <td className="nowrap">
@@ -278,11 +283,11 @@ function History({ data }) {
   const list = [
     ...data.questions.filter((q) => q.status !== 'open').map((q) => ({
       key: `q:${q.id}`, at: time(q.answeredAt || q.createdAt), icon: MessageCircleQuestion,
-      meta: `${q.taskNo ? `Заявка № ${q.taskNo}` : 'Вопрос'}${q.partner ? ` · ${q.partner}` : ''}`, title: q.title, answer: q.answer, by: q.by, when: q.answeredAt, state: Q_STATE(q), ok: !!q.pickedAt,
+      meta: `${q.taskNo ? `Заявка № ${q.taskNo}` : 'Вопрос'}${q.partner ? ` · ${q.partner}` : ''}`, title: q.title, answer: q.answer, by: q.by, when: q.answeredAt, came: q.createdAt, state: Q_STATE(q), ok: !!q.pickedAt,
     })),
     ...data.messages.filter((m) => m.status !== 'new').map((m) => ({
       key: `m:${m.row}:${m.messageId}`, at: time(m.answeredAt || m.createdAt), icon: MessagesSquare,
-      meta: `Сообщение партнёра${m.partner ? ` · ${m.partner}` : ''}`, title: m.text, answer: m.answer, by: m.by, when: m.answeredAt, state: M_STATE[m.status] || m.status, ok: m.status === 'answered',
+      meta: `Сообщение партнёра${m.partner ? ` · ${m.partner}` : ''}`, title: m.text, answer: m.answer, by: m.by, when: m.answeredAt, came: m.createdAt, state: M_STATE[m.status] || m.status, ok: m.status === 'answered',
     })),
   ].sort((a, b) => b.at - a.at)
   if (!list.length) return <Empty title="Истории пока нет">Ответьте на вопрос, и он появится здесь.</Empty>
@@ -290,12 +295,121 @@ function History({ data }) {
     <div className="card bot-hist">
       {list.map((h) => (
         <div key={h.key} className="bot-hist-row">
-          <div className="bot-meta"><span className="bot-kind"><h.icon size={14} /> {h.meta}</span>{h.when && <span>{h.by ? `${h.by} · ` : ''}{h.when}</span>}</div>
+          <div className="bot-meta"><span className="bot-kind"><h.icon size={14} /> {h.meta}</span>{h.came && <time className="bot-when" title={h.came}>пришло {botDate(h.came)}</time>}</div>
           <div className="bot-hist-t">{h.title}</div>
           {h.answer && <div className="bot-hist-a">{h.answer}</div>}
+          {h.when && <div className="small muted">{h.by ? `${h.by} · ` : ''}<time title={h.when}>{botDate(h.when)}</time></div>}
           <div className={`small ${h.ok ? "bot-ok" : "muted"}`}>{h.ok && <Check size={13} />} {h.state}</div>
         </div>
       ))}
     </div>
+  )
+}
+
+// Вопрос агенту бота заявок по этой карточке. Ответ видите только вы, партнёру ничего не уходит.
+const asked = new Map()
+function AskAgent({ id, ctx, onUse }) {
+  const [open, setOpen] = useState(asked.has(id))
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [log, setLog] = useState(asked.get(id) || [])
+  const lock = useRef(false)
+  const ask = async () => {
+    const text = q.trim()
+    if (!text || lock.current) return
+    lock.current = true
+    setBusy(true)
+    try {
+      const r = await callFn('bot-panel', { op: 'askAgent', text, ...ctx })
+      const next = [...log, { q: text, a: r.answer }]
+      asked.set(id, next)
+      setLog(next)
+      setQ('')
+    } catch (e) {
+      const next = [...log, { q: text, err: e.message }]
+      setLog(next)
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+  if (!open) {
+    return (
+      <div><button type="button" className="btn ghost small bot-ask-btn" onClick={() => setOpen(true)}><Sparkles size={14} /> Спросить агента</button></div>
+    )
+  }
+  return (
+    <div className="bot-agent" aria-busy={busy}>
+      <div className="bot-agent-h"><Sparkles size={14} /> <b>Агент бота заявок</b> <span className="small muted">видите только вы, партнёру не уходит</span>
+        <button type="button" className="btn ghost icon" aria-label="Скрыть вопрос агенту" onClick={() => setOpen(false)}><X size={14} /></button>
+      </div>
+      {log.map((x, i) => (
+        <div key={i} className="bot-agent-qa">
+          <div className="bot-agent-q">{x.q}</div>
+          {x.err ? <div className="bot-agent-err" role="alert">{x.err}</div> : (
+            <div className="bot-agent-a">
+              <div className="bot-text">{x.a}</div>
+              {onUse && <button type="button" className="btn small" onClick={() => onUse(x.a)}>Вставить в ответ партнёру</button>}
+            </div>
+          )}
+        </div>
+      ))}
+      <form className="bot-agent-f" onSubmit={(e) => (e.preventDefault(), ask())}>
+        <textarea rows={2} maxLength={2000} value={q} disabled={busy} aria-label="Вопрос агенту" onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), ask())}
+          placeholder="Например: что этот партнёр уже присылал? Как ему лучше ответить?" />
+        <button className="btn" disabled={busy || !q.trim()}><Send size={15} /> {busy ? 'Агент думает…' : 'Спросить'}</button>
+      </form>
+    </div>
+  )
+}
+
+// Партнёры, подключённые к боту заявок
+function Partners() {
+  const [st, setSt] = useState({ list: null, error: null, unsupported: false, loading: true })
+  const [q, setQ] = useState('')
+  const load = () => {
+    setSt((x) => ({ ...x, loading: true }))
+    callFn('bot-panel', { op: 'partners' })
+      .then((r) => setSt({ list: r.partners, unsupported: !!r.unsupported, error: null, loading: false }))
+      .catch((e) => setSt((x) => ({ ...x, error: e.message, loading: false })))
+  }
+  useEffect(load, [])
+  if (st.unsupported) return <Empty title="Список партнёров скоро появится">Бот заявок пока не отдаёт сайту список подключённых партнёров.</Empty>
+  if (!st.list) {
+    return st.error ? (
+      <Empty title="Нет связи с ботом заявок">{st.error}<div style={{ marginTop: 12 }}><button className="btn" onClick={load}><RefreshCw size={15} /> Попробовать ещё раз</button></div></Empty>
+    ) : <div className="bot-loading"><RefreshCw size={16} className="spin-ic" /> Загружаем партнёров…</div>
+  }
+  const needle = q.trim().toLowerCase()
+  const list = st.list
+    .filter((p) => !needle || `${p.name || ''} ${p.username || ''} ${p.contact || ''}`.toLowerCase().includes(needle))
+    .sort((a, b) => time(b.lastMessageAt || b.connectedAt) - time(a.lastMessageAt || a.connectedAt))
+  return (
+    <>
+      <div className="row wrap" style={{ gap: 8, margin: '4px 0 12px' }}>
+        <SearchBox value={q} onChange={setQ} placeholder="Партнёр или @username" />
+        <span className="small muted"><Users size={14} style={{ verticalAlign: -2 }} /> подключено: {st.list.length}</span>
+        {st.error && <span className="small bot-agent-err">Не удалось обновить: {st.error}</span>}
+      </div>
+      {list.length === 0 ? <Empty title={st.list.length ? 'Никого не нашли' : 'К боту пока никто не подключён'} /> : (
+        <div className="card tbl-wrap">
+          <table className="tbl static bot-tbl">
+            <thead><tr><th>Партнёр</th><th>Telegram</th><th>Подключён</th><th>Последнее сообщение</th><th>Заявок</th></tr></thead>
+            <tbody>
+              {list.map((p, i) => (
+                <tr key={`${p.name}-${p.username}-${i}`}>
+                  <td><b>{p.name || '—'}</b>{p.contact && <div className="small muted">{p.contact}</div>}</td>
+                  <td className="nowrap">{p.username ? (p.username.startsWith('@') ? p.username : `@${p.username}`) : '—'}</td>
+                  <td className="nowrap small muted">{p.connectedAt ? <time title={p.connectedAt}>{botDate(p.connectedAt)}</time> : '—'}</td>
+                  <td className="nowrap small muted">{p.lastMessageAt ? <time title={p.lastMessageAt}>{botDate(p.lastMessageAt)}</time> : '—'}</td>
+                  <td className="nowrap">{p.tasks ?? '—'}{p.openTasks ? <span className="small muted"> · открыто {p.openTasks}</span> : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   )
 }

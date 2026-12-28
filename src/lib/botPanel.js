@@ -58,6 +58,20 @@ export function parseBotTime(s) {
   if (!m) return null
   return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] - 5, +m[5]))
 }
+// «сегодня, 11:36», «вчера, 18:02», «9 дек, 17:05», «30 дек 2025, 09:10» — время по Душанбе, как его пишет бот
+const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+export function botDate(s) {
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/.exec(s || '')
+  if (!m) return s || ''
+  const hm = `${m[4]}:${m[5]}`
+  const local = (t) => new Date(t + 5 * 3600000) // «сейчас» по Душанбе
+  const now = local(Date.now())
+  const day = Date.UTC(+m[3], +m[2] - 1, +m[1])
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  if (day === today) return `сегодня, ${hm}`
+  if (day === today - 86400000) return `вчера, ${hm}`
+  return `${+m[1]} ${MON[+m[2] - 1]}${+m[3] !== now.getUTCFullYear() ? ` ${m[3]}` : ''}, ${hm}`
+}
 // «ждёт 2 ч 15 мин»
 export function waitingFor(s) {
   const d = parseBotTime(s)

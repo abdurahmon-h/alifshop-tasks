@@ -44,7 +44,11 @@ const now = (m) => { const d = new Date(Date.now() + 5 * 3600e3 - m * 60e3); con
 let bot
 const resetBot = () => {
   bot = {
-    calls: [], down: false, tgFail: false,
+    calls: [], down: false, tgFail: false, oldBot: false,
+    partners: [
+      { name: 'test shop', username: 'testshop', contact: '+992 900 00 00 00', connectedAt: now(60 * 24 * 30), lastMessageAt: now(90), tasks: 3, openTasks: 1, chatId: 777, secret: 'x' },
+      { name: '<i>Bunafsha</i>', username: '@bunafsha', connectedAt: now(60 * 24 * 400), lastMessageAt: now(140), tasks: 12, openTasks: 1 },
+    ],
     questions: [
       { id: 'q12', taskNo: '69', partner: 'Bunafsha', title: 'Создавать карточку б/у ноутбука MSI Crosshair 18?', note: 'В подписи партнёра: «Б/у идеальное».', options: [{ label: 'Нет, пропустить', sub: 'Напишем партнёру, что б/у не заводим' }, { label: 'Да, создать', sub: 'Обычная карточка' }], rec: 0, status: 'open', createdAt: now(140), answer: '', by: '', answeredAt: '', pickedAt: '' },
       { id: 'q13', taskNo: '69', partner: 'Bunafsha', title: 'Удалить 2 фото со значком?', note: '', options: [], rec: null, status: 'open', createdAt: now(30), answer: '', by: '', answeredAt: '', pickedAt: '' },
@@ -86,6 +90,8 @@ const handle = (b) => {
     case 'messageToTask': Object.assign(m, { status: 'task', by: b.by, answeredAt: now(0) }); return done
     case 'takeTask': if (t.status !== 'Новая') return already(''); t.status = 'В работе'; return done
     case 'closeTask': t.status = 'Закрыта'; return done
+    case 'partners': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { partners: bot.partners } }
+    case 'askAgent': return bot.oldBot ? { ok: false, error: 'unknown op' } : { ok: true, result: { answer: `Агент: «${b.text}» — сообщение ${b.row || '-'}:${b.messageId || '-'}, вопрос ${b.questionId || '-'}` } }
   }
   return { ok: false, error: 'unknown op' }
 }
@@ -222,14 +228,56 @@ const press = async (chat, data, keyboard) => {
     expect((await api(tEx1, { op: 'answerPartner', row: 45, messageId: '1234', text: 'x'.repeat(3501) })).status === 400, 'длинный текст прошёл')
   })
 
+  await step('Дата у карточек; «Спросить агента»: ответ видит только спросивший, можно вставить в ответ', async () => {
+    await a.click('.nav a[href="#bot"]'); await a.waitForSelector('.bot-card:has-text("Когда будут готовы")')
+    const card = a.locator('.bot-card', { hasText: 'Когда будут готовы' })
+    expect(/сегодня, \d\d:\d\d · ждёт/.test(await card.locator('.bot-when').innerText()), 'нет даты: ' + (await card.locator('.bot-when').innerText()))
+    bot.oldBot = true
+    await card.locator('button:has-text("Спросить агента")').click()
+    await card.locator('.bot-agent textarea').fill('Что ответить?')
+    await card.locator('.bot-agent button:has-text("Спросить")').click()
+    await card.locator('.bot-agent-err:has-text("ещё не подключён")').waitFor()
+    bot.oldBot = false; bot.calls.length = 0
+    await card.locator('.bot-agent textarea').fill('Как ответить <b>партнёру</b>?')
+    await card.locator('.bot-agent textarea').press('Control+Enter')
+    await card.locator('.bot-agent-a').waitFor()
+    const call = bot.calls.find((x) => x.op === 'askAgent')
+    expect(call && call.row === 45 && call.messageId === '1234' && !!call.by, 'контекст: ' + JSON.stringify(call))
+    expect(!(await card.locator('.bot-agent b:has-text("партнёру")').count()), 'вопрос агенту отрисован как HTML')
+    await shot(a, 'bot-agent')
+    await card.locator('button:has-text("Вставить в ответ партнёру")').click()
+    expect((await card.locator('.bot-reply textarea').inputValue()).startsWith('Агент:'), 'ответ не вставился')
+    expect(!bot.calls.some((x) => x.op === 'answerPartner'), 'партнёру ушло без нажатия')
+    expect((await api(tEx1, { op: 'askAgent', text: 'x'.repeat(2001) })).status === 400, 'длинный вопрос прошёл')
+    await card.locator('button[aria-label="Скрыть вопрос агенту"]').click()
+    await card.locator('.bot-reply textarea').fill('')
+  })
+
+  await step('Вкладка «Партнёры»: список из бота, лишние поля не уходят в браузер, старый бот — понятное сообщение', async () => {
+    bot.oldBot = true
+    await a.click('.views button:has-text("Партнёры")')
+    await a.waitForSelector('text=Список партнёров скоро появится')
+    bot.oldBot = false
+    await a.click('.views button:has-text("История")'); await a.click('.views button:has-text("Партнёры")')
+    await a.waitForSelector('.bot-tbl td:has-text("@testshop")')
+    expect(await a.locator('.bot-tbl tbody tr').count() === 2, 'не все партнёры')
+    expect(!(await a.locator('.bot-tbl i').count()), 'имя партнёра отрисовано как HTML')
+    const r = await api(tEx1, { op: 'partners' })
+    expect(r.body.partners.length === 2 && !('chatId' in r.body.partners[0]) && !('secret' in r.body.partners[0]), 'лишние поля: ' + JSON.stringify(r.body.partners[0]))
+    await a.fill('.search input', 'буна'); await a.fill('.search input', 'bunaf')
+    expect(await a.locator('.bot-tbl tbody tr').count() === 1, 'поиск не работает')
+    await shot(a, 'bot-partners')
+    await a.click('.views button:has-text("Вопросы")')
+  })
+
   await step('Ответ партнёру: при ошибке Telegram карточка и текст остаются, двойное нажатие — одна отправка', async () => {
     await a.click('.nav a[href="#bot"]'); await a.waitForSelector('.bot-card:has-text("Когда будут готовы")')
     const card = a.locator('.bot-card', { hasText: 'Когда будут готовы' })
     bot.tgFail = true; bot.calls.length = 0
-    await card.locator('textarea').fill('Заявка в работе')
+    await card.locator('.bot-reply textarea').fill('Заявка в работе')
     await card.locator('button:has-text("Отправить партнёру")').click()
     await a.waitForSelector('.toast.err:has-text("Партнёр не получил")')
-    expect(await card.locator('textarea').inputValue() === 'Заявка в работе', 'текст пропал')
+    expect(await card.locator('.bot-reply textarea').inputValue() === 'Заявка в работе', 'текст пропал')
     bot.tgFail = false; bot.calls.length = 0
     await card.locator('button:has-text("Отправить партнёру")').dblclick()
     await until(async () => !(await a.locator('.bot-card', { hasText: 'Когда будут готовы' }).count()), 'карточка ушла после успеха')

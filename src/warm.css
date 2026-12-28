@@ -473,3 +473,17 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
   .bot-reply .row .btn { flex: 1 1 100%; justify-content: center; }
   .bot-hist { padding: 4px 14px; }
 }
+
+.bot-when { white-space: nowrap; }
+.bot-when time { color: var(--text2); }
+.bot-ask-btn { margin: 2px 0 4px; color: var(--text2); }
+.bot-agent { border: 1px solid var(--line); background: var(--soft); border-radius: var(--r-s, 8px); padding: 10px 12px; margin: 4px 0 10px; display: grid; gap: 8px; }
+.bot-agent-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bot-agent-h .btn.icon { margin-left: auto; }
+.bot-agent-qa { display: grid; gap: 6px; }
+.bot-agent-q { justify-self: end; max-width: 85%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bot-agent-a { display: grid; gap: 6px; justify-items: start; }
+.bot-agent-err { color: var(--down, #c0392b); }
+.bot-agent-f { display: flex; gap: 8px; align-items: flex-end; }
+.bot-agent-f textarea { flex: 1; min-width: 0; resize: vertical; }
+@media (max-width: 640px) { .bot-agent-f { flex-direction: column; align-items: stretch; } .bot-agent-q { max-width: 100%; } }

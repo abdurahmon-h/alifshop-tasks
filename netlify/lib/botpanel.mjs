@@ -19,6 +19,9 @@ export function keyMatches(given) {
 
 // Запрос к боту заявок. Apps Script отвечает перенаправлением 302 — идём за ним.
 // Результат смотрим в теле: { ok, result } или { ok: false, error }.
+// бот заявок ещё не знает команду (новые op добавляются в боте отдельно)
+export const unknownOp = (r) => r.failed && !r.lost && /unknown|неизвестн|not supported|bad_op/i.test(r.error || '')
+
 export async function callBot(op, fields = {}, timeoutMs = 30000) {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), timeoutMs)
@@ -36,7 +39,7 @@ export async function callBot(op, fields = {}, timeoutMs = 30000) {
     if (!body || body.ok !== true) {
       // в журнал — без ключа и без тела запроса
       console.error(`bot-panel ${op}: HTTP ${res.status}`, body ? String(body.error || 'ok=false').slice(0, 300) : `не JSON: ${text.slice(0, 120)}`)
-      return { failed: true }
+      return { failed: true, error: body ? String(body.error || '') : '' }
     }
     return { result: body.result }
   } catch (e) {
