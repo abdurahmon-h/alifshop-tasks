@@ -142,7 +142,8 @@ export function Dialog({ title, onClose, children, wide }) {
     document.addEventListener('keydown', esc, true)
     return () => document.removeEventListener('keydown', esc, true)
   }, [onClose])
-  return (
+  // порталом в body: внутри блоков с прокруткой или backdrop-filter окно иначе съезжает
+  return createPortal(
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`dialog${wide ? ' wide' : ''}`}>
         <div className="dialog-head">
@@ -151,7 +152,7 @@ export function Dialog({ title, onClose, children, wide }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>, document.body
   )
 }
 

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw, Send, Plus, Trash2, Check, X, Activity, AlertTriangle, MessageSquareText, Megaphone, StickyNote, Save, Pencil } from 'lucide-react'
+import { RefreshCw, Send, Plus, Trash2, Check, X, Activity, AlertTriangle, MessageSquareText, Megaphone, StickyNote, Save, Pencil, ChevronDown } from 'lucide-react'
 import { useApp } from '../store.js'
 import { supabase, callFn } from '../supabase.js'
 import { usePanel, loadPanel, parseBotTime, botDate } from '../lib/botPanel.js'
-import { Empty, Dialog, Select } from '../components/ui.jsx'
+import { Empty, Dialog, Select, Popover } from '../components/ui.jsx'
 
 // Управление ботом заявок: шаблоны, карточка партнёра, рассылка, статистика, журнал, тексты и состояние бота.
 // Данные бота (партнёры, переписка, тексты) приходят из бота заявок; шаблоны, заметки и журнал хранятся на сайте.
@@ -30,16 +30,28 @@ export function useTemplates() {
   return list || []
 }
 
-// Выпадающий список «Шаблон»: вставляет текст в поле ответа (к уже набранному — с новой строки)
+// Кнопка «Шаблон»: меню в стиле сайта, у каждого шаблона — название и начало текста.
+// Вставляет текст в поле ответа (к уже набранному — с новой строки).
 export function TemplatePicker({ value, onPick, disabled }) {
   const list = useTemplates()
   if (!list.length) return null
   return (
-    <select className="role-sel bot-tpl" aria-label="Вставить шаблон ответа" disabled={disabled} value=""
-      onChange={(e) => { const t = list.find((x) => String(x.id) === e.target.value); if (t) onPick(value && value.trim() ? `${value.trim()}\n\n${t.body}` : t.body) }}>
-      <option value="">Шаблон…</option>
-      {list.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-    </select>
+    <Popover disabled={disabled} trigger={
+      <button type="button" className="btn ghost sm bot-tpl-btn" disabled={disabled} aria-label="Вставить шаблон ответа" aria-haspopup="menu">
+        <MessageSquareText size={14} /> Шаблон <ChevronDown size={13} />
+      </button>
+    }>
+      {(close) => (
+        <div className="sel-pop bot-tpl-pop" role="menu">
+          {list.map((t) => (
+            <button type="button" role="menuitem" key={t.id} className="pop-item bot-tpl-item"
+              onClick={() => { close(); onPick(value && value.trim() ? `${value.trim()}\n\n${t.body}` : t.body) }}>
+              <b>{t.title}</b><span className="bot-tpl-prev">{t.body}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Popover>
   )
 }
 
@@ -295,10 +307,10 @@ export function Stats({ data }) {
       <section className="card bot-set">
         <h3>Кто отвечал</h3>
         {s.people.length === 0 ? <p className="small muted">За этот период сотрудники не отвечали.</p> : (
-          <table className="tbl static">
+          <div className="table-wrap"><table className="tbl static">
             <thead><tr><th>Сотрудник</th><th className="c">Ответов</th><th>Время ответа (медиана)</th></tr></thead>
             <tbody>{s.people.map((p) => <tr key={p.name}><td>{p.name}</td><td className="c num">{p.n}</td><td className="num">{fmtMin(p.wait)}</td></tr>)}</tbody>
-          </table>
+          </table></div>
         )}
         <p className="small muted">Считается по данным, которые бот заявок отдаёт сайту: обычно это последние недели.</p>
       </section>

@@ -8,6 +8,51 @@ import { TemplatePicker, PartnerCard, Broadcast, Stats, Journal, Settings } from
 
 const ACTIVE = ['Новая', 'В работе', 'Черновик']
 const STATUS_CLS = { 'Новая': 'c-blue', 'В работе': 'c-amber', 'Черновик': 'c-gray', 'Готово': 'c-green', 'Закрыта': 'c-gray' }
+
+// ---------- Прогресс заявок ----------
+const STAGES = ['Новая', 'В работе', 'Готово']
+// этап 1–3; Черновик стоит на втором этапе (ждёт партнёра), Закрыта — без продолжения
+function stageOf(st) { return st === 'Новая' ? 1 : st === 'В работе' || st === 'Черновик' ? 2 : st === 'Готово' || st === 'Закрыта' ? 3 : 0 }
+function TaskStage({ status, compact }) {
+  const n = stageOf(status)
+  const tone = status === 'Закрыта' ? 'off' : status === 'Черновик' ? 'wait' : status === 'Готово' ? 'done' : 'on'
+  const label = status === 'Закрыта' ? 'закрыта без результата' : status === 'Черновик' ? 'ждёт партнёра' : `этап ${n} из 3`
+  return (
+    <div className={`bot-stage ${tone}${compact ? ' compact' : ''}`} role="img" aria-label={`Ход заявки: ${status || 'нет статуса'}, ${label}`}>
+      <div className="bot-stage-bar">{STAGES.map((x, i) => <i key={x} className={i < n ? 'on' : ''} />)}</div>
+      {!compact && <div className="bot-stage-lbl">{STAGES.map((x, i) => <span key={x} className={i + 1 === n ? 'cur' : ''}>{i === 2 && status === 'Закрыта' ? 'Закрыта' : i === 1 && status === 'Черновик' ? 'Черновик' : x}</span>)}</div>}
+    </div>
+  )
+}
+function ItemsProgress({ items }) {
+  const done = items.filter((x) => /добав|готов|заведен/i.test(x.status || '')).length
+  const pct = Math.round((done / items.length) * 100)
+  return (
+    <div className="bot-items-prog">
+      <div className="bot-prog" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done} aria-label="Добавлено товаров"><i style={{ width: `${pct}%` }} /></div>
+      <span className="small muted">добавлено {done} из {items.length}</span>
+    </div>
+  )
+}
+// сводка над списком: сколько заявок на каждом этапе
+function TasksSummary({ tasks }) {
+  const c = { 'Новая': 0, 'В работе': 0, 'Черновик': 0 }
+  tasks.forEach((t) => { if (t.status in c) c[t.status]++ })
+  const all = c['Новая'] + c['В работе'] + c['Черновик']
+  const weekAgo = Date.now() - 7 * 864e5
+  const done = tasks.filter((t) => t.status === 'Готово' && time(t.updatedAt) >= weekAgo).length
+  if (!all && !done) return null
+  const seg = [['Новая', 'new'], ['В работе', 'work'], ['Черновик', 'wait']]
+  return (
+    <div className="card bot-sum">
+      <div className="bot-sum-h"><b>Открытых заявок: {all}</b><span className="small muted">готово за 7 дней: {done}</span></div>
+      {all > 0 && <div className="bot-sum-bar" role="img" aria-label={seg.map(([k]) => `${k}: ${c[k]}`).join(', ')}>
+        {seg.map(([k, cls]) => c[k] > 0 && <i key={k} className={cls} style={{ flexGrow: c[k] }} title={`${k}: ${c[k]}`} />)}
+      </div>}
+      <div className="bot-sum-leg">{seg.map(([k, cls]) => <span key={k}><i className={cls} />{k} <b>{c[k]}</b></span>)}</div>
+    </div>
+  )
+}
 const time = (s) => parseBotTime(s)?.getTime() || 0
 // набранные ответы переживают обновление списка и переход между вкладками
 const drafts = new Map()
@@ -240,6 +285,7 @@ function Tasks({ tasks, data, canAnswer }) {
         <span className="grow" />
         <span className="small faint">{list.length} заявок</span>
       </div>
+      <TasksSummary tasks={tasks} />
       {list.length === 0 ? (
         <Empty title={tasks.length ? 'Ничего не нашлось' : 'Заявок пока нет'} />
       ) : (
@@ -261,7 +307,7 @@ function Tasks({ tasks, data, canAnswer }) {
                   <td className="nowrap">{t.type}</td>
                   <td className="bot-desc">{t.description}{t.result && <div className="small muted">{t.result}</div>}</td>
                   <td className="c">{t.materials ?? ''}</td>
-                  <td><span className={`pill ${STATUS_CLS[t.status] || 'c-gray'}`}>{t.status}</span></td>
+                  <td><span className={`pill ${STATUS_CLS[t.status] || 'c-gray'}`}>{t.status}</span><TaskStage status={t.status} compact /></td>
                   <td className="nowrap small muted"><time title={t.updatedAt || t.createdAt}>{botDate(t.updatedAt || t.createdAt)}</time></td>
                   <td>{/^https:\/\//.test(t.folder || '') && <a className="btn ghost icon sm" href={t.folder} target="_blank" rel="noreferrer" title="Папка в Google Drive" aria-label={`Папка заявки ${t.no} в Google Drive`}><FolderOpen size={15} /></a>}</td>
                   {canAnswer && (
@@ -523,10 +569,12 @@ function TaskDetail({ t, data, canAnswer, busy, onClose, onTake, onAskClose }) {
           <div><span>Обновлена</span><b>{t.updatedAt ? <time title={t.updatedAt}>{botDate(t.updatedAt)}</time> : '—'}</b></div>
           {more?.author && <div><span>Прислал</span><b>{more.author}</b></div>}
         </div>
+        <TaskStage status={t.status} />
         {t.description && <section><h4>Описание</h4><p className="bot-text">{t.description}</p></section>}
         {t.result && <section><h4>Заметка обработки</h4><p className="bot-text">{t.result}</p></section>}
         {items.length > 0 && (
           <section><h4>Товары ({items.length})</h4>
+            <ItemsProgress items={items} />
             <ul className="bot-items">{items.map((x, i) => <li key={i}><b>{x.name || '—'}</b>{x.sku && <span className="small muted"> · SKU {x.sku}</span>}{x.status && <span className="pill c-gray">{x.status}</span>}{x.note && <div className="small muted">{x.note}</div>}</li>)}</ul>
           </section>
         )}

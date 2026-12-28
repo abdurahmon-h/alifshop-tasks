@@ -472,7 +472,8 @@ const press = async (chat, data, keyboard) => {
     bot.questions.push({ id: 'q40', taskNo: '69', partner: 'Bunafsha', title: 'Шаблонный вопрос?', note: '', options: [], rec: null, status: 'open', createdAt: now(1), answer: '', by: '', answeredAt: '', pickedAt: '' })
     await a.click('.views button:has-text("Вопросы")'); await a.click('button[aria-label="Обновить"]')
     const card = a.locator('.bot-card', { hasText: 'Шаблонный вопрос' })
-    await card.locator('select.bot-tpl').selectOption({ label: 'Праздники' })
+    await card.locator('button[aria-label="Вставить шаблон ответа"]').click()
+    await a.click('.bot-tpl-pop button:has-text("Праздники")')
     expect(await card.locator('.bot-reply textarea').inputValue() === 'В праздники отвечаем дольше.', 'шаблон не вставился')
     await card.locator('.bot-reply textarea').fill('')
     sql(`insert into bot_access (user_id, level) select id, 'view' from profiles where email='exec2@test.local' on conflict (user_id) do update set level='view'`)
@@ -542,6 +543,49 @@ const press = async (chat, data, keyboard) => {
       const r = await api(tEx1, body)
       expect(!JSON.stringify(r.body).includes(KEY), 'ключ в ответе ' + body.op)
     }
+  })
+
+  await step('Все экраны раздела в разных темах, на компьютере и телефоне: без вылезаний за край', async () => {
+    const dir = `${SHOTS}/bot-sweep`; fs.mkdirSync(dir, { recursive: true })
+    const THEMES = [['', 'light'], ['', 'dark'], ['aurora', 'dark'], ['blueprint', 'dark'], ['neon', 'dark'], ['terminal', 'dark'], ['brutal', 'light'], ['notebook', 'light'], ['snow', 'light']]
+    const phone = await login(browser, 'exec1@test.local', { viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true })
+    const bad = []
+    for (const [dev, p] of [['pc', a], ['phone', phone]]) {
+      await p.goto(BASE + '#bot'); await p.waitForSelector('.views')
+      const tab = async (name) => { await p.locator('.views button', { hasText: name }).click(); await p.waitForTimeout(600) }
+      const check = async (label) => {
+        const r = await p.evaluate((vw) => {
+          // на телефоне широкое содержимое растягивает сам innerWidth, поэтому сравниваем с шириной экрана
+          const W = Math.min(innerWidth, vw)
+          const over = Math.max(document.documentElement.scrollWidth - innerWidth, innerWidth - vw)
+          const wide = over > 1 ? [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > W + 1 && e.getBoundingClientRect().width > 0 && ![...e.children].some((c) => c.getBoundingClientRect().right > W + 1)).slice(0, 4).map((e) => `${e.tagName}.${e.className}`.slice(0, 80)) : []
+          const d = document.querySelector('.dialog'); const dw = d ? d.getBoundingClientRect() : null
+          const pop = document.querySelector('.pop.floating'); const pw = pop ? pop.getBoundingClientRect() : null
+          return { over, wide, dialog: dw ? Math.round(dw.right - W) : 0, pop: pw ? Math.round(Math.max(pw.right - W, -pw.left, pw.bottom - innerHeight)) : 0 }
+        }, p.viewportSize().width)
+        if (r.over > 1 || r.dialog > 1 || r.pop > 1) bad.push(`${label}: ${JSON.stringify(r)}`)
+      }
+      for (const [skin, theme] of (process.env.SWEEP_QUICK ? THEMES.slice(1, 2) : THEMES)) {
+        await p.evaluate(([s, t]) => { const r = document.documentElement; r.dataset.theme = t; if (s) r.dataset.skin = s; else delete r.dataset.skin }, [skin, theme])
+        const n = `${dev}-${skin || 'base'}-${theme}`
+        await tab('Вопросы'); await p.waitForSelector('.bot-card')
+        const tb = p.locator('.bot-card button[aria-label="Вставить шаблон ответа"]').first()
+        await tb.scrollIntoViewIfNeeded(); await tb.click(); await p.waitForSelector('.bot-tpl-pop'); await check(n + ' шаблоны')
+        await p.screenshot({ path: `${dir}/${n}-1-questions.png` }); await p.keyboard.press('Escape'); await p.mouse.click(5, 300)
+        await tab('Заявки'); await check(n + ' заявки'); await p.screenshot({ path: `${dir}/${n}-2-tasks.png` })
+        await p.click('.bot-tbl tbody tr:has(td:first-child b:text-is("69")) td:nth-child(2)'); await p.waitForSelector('.dialog .bot-facts'); await p.waitForTimeout(400)
+        await check(n + ' заявка'); await p.screenshot({ path: `${dir}/${n}-3-task.png` }); await p.keyboard.press('Escape')
+        await tab('Партнёры'); await p.waitForSelector('.bot-tbl'); await check(n + ' партнёры'); await p.screenshot({ path: `${dir}/${n}-4-partners.png` })
+        await p.click('.bot-tbl tbody tr:has-text("@testshop") td:nth-child(3)'); await p.waitForSelector('.dialog .bot-chat'); await p.waitForTimeout(500)
+        await check(n + ' партнёр'); await p.screenshot({ path: `${dir}/${n}-5-partner.png` }); await p.keyboard.press('Escape')
+        await tab('Статистика'); await check(n + ' статистика'); await p.screenshot({ path: `${dir}/${n}-6-stats.png` })
+        await tab('Журнал'); await check(n + ' журнал'); await p.screenshot({ path: `${dir}/${n}-7-journal.png` })
+        await tab('Настройки'); await p.waitForSelector('.bot-health'); await check(n + ' настройки'); await p.screenshot({ path: `${dir}/${n}-8-settings.png`, fullPage: dev === 'pc' })
+      }
+    }
+    await phone.context().close()
+    await a.evaluate(() => { const r = document.documentElement; r.dataset.theme = 'light'; delete r.dataset.skin })
+    expect(!bad.length, 'вылезает за край: ' + bad.join('; '))
   })
 
   await step('Телефон 360 px и все темы: без горизонтальной прокрутки, снимки тем', async () => {
