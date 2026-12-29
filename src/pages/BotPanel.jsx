@@ -62,7 +62,7 @@ const drafts = new Map()
 // Раздел «Бот заявок»: решения по заявкам, сообщения партнёров, заявки из бота
 export default function BotPanel() {
   const { botLevel, me } = useApp()
-  const agentN = useAgentCount(me?.id)
+  const agentN = useAgentCount(me?.id, true, botLevel === 'answer' || me?.role === 'manager')
   const { data, loading, error, notConnected, at } = usePanel()
   // при открытии раздела всегда перечитываем; дальше обновляет общий таймер (раз в 3 минуты и при возврате на вкладку)
   useEffect(() => { loadPanel() }, [])

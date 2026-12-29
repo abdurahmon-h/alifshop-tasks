@@ -191,7 +191,7 @@ export default function App() {
   useEffect(() => { if (!botLevel) resetPanel() }, [botLevel])
   usePanelRefresh(!!botLevel)
   const panel = usePanel()
-  const agentN = useAgentCount(me?.id, !!botLevel || me?.role === 'manager')
+  const agentN = useAgentCount(me?.id, !!botLevel || me?.role === 'manager', botLevel === 'answer' || me?.role === 'manager')
   const botCount = openCount(panel.data) + agentN.total
 
   const toast = useCallback((text, err) => {

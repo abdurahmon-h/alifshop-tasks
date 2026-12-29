@@ -26,13 +26,26 @@ export default safe(async (req) => {
     if (!t) return json({ error: 'Разговор не найден' }, 404)
     const { data: m } = await admin.from('agent_messages').select('body, from_agent').eq('thread_id', t.id).order('id', { ascending: false }).limit(1).maybeSingle()
     if (!m?.from_agent) return json({ ok: true, skipped: true })
-    const { data: p } = await admin.from('profiles').select('telegram_chat_id').eq('id', t.author_id).maybeSingle()
-    if (!p?.telegram_chat_id) return json({ ok: true, sent: 0 })
+    // вопрос агента — всем, кто может ответить; ответ агента — автору разговора
+    let ids = [t.author_id]
+    if (t.kind === 'ask') {
+      const [{ data: mg }, { data: ba }] = await Promise.all([
+        admin.from('profiles').select('id').eq('role', 'manager').eq('active', true).is('deleted_at', null),
+        admin.from('bot_access').select('user_id').eq('level', 'answer'),
+      ])
+      ids = [...new Set([t.author_id, ...(mg || []).map((x) => x.id), ...(ba || []).map((x) => x.user_id)])]
+    }
+    const { data: people } = await admin.from('profiles').select('telegram_chat_id').in('id', ids).eq('active', true).not('telegram_chat_id', 'is', null)
+    if (!people?.length) return json({ ok: true, sent: 0 })
     const site = new URL(req.url).origin
     const head = t.kind === 'ask' ? '❓ Агенту нужно ваше решение' : '🤖 AI Content Manager ответил'
     const body = m.body.length > 800 ? `${m.body.slice(0, 800)}…` : m.body
-    const r = await tg('sendMessage', { chat_id: p.telegram_chat_id, text: `${head}\n<b>${esc(t.title)}</b>\n\n${esc(body)}\n\nОтветить: ${site}/?agent=${t.id}#bot`, parse_mode: 'HTML', disable_web_page_preview: true })
-    return json({ ok: true, sent: r.ok ? 1 : 0 })
+    let sent = 0
+    for (const p of people) {
+      const r = await tg('sendMessage', { chat_id: p.telegram_chat_id, text: `${head}\n<b>${esc(t.title)}</b>\n\n${esc(body)}\n\nОтветить: ${site}/?agent=${t.id}#bot`, parse_mode: 'HTML', disable_web_page_preview: true })
+      if (r.ok) sent++
+    }
+    return json({ ok: true, sent })
   }
 
   const { data: task } = await admin.from('tasks').select('*, task_assignees(user_id)').eq('id', taskId).single()

@@ -38,9 +38,9 @@ function download(name, text) {
 }
 
 export default function AgentTab() {
-  const { me, toast } = useApp()
+  const { me, toast, botLevel } = useApp()
   const isManager = me.role === 'manager'
-  const agentN = useAgentCount(me.id)
+  const agentN = useAgentCount(me.id, true, isManager || botLevel === 'answer')
   const [items, setItems] = useState(null)
   const [changes, setChanges] = useState([])
   const [err, setErr] = useState('')

@@ -109,14 +109,15 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
   const { me, nameOf } = useApp()
   const isManager = me.role === 'manager'
   const [list, setList] = useState(null)
-  const [who, setWho] = useState('mine')
+  const [who, setWho] = useState('all')
   const load = useCallback(async () => {
     let q = supabase.from('agent_threads').select('*').in('kind', kind === 'chat' ? ['chat', 'ask'] : [kind]).order('updated_at', { ascending: false }).limit(200)
-    if (!isManager || who === 'mine') q = q.eq('author_id', me.id)
+    if (who === 'mine') q = q.eq('author_id', me.id)
     if (who === 'waiting') q = q.eq('status', 'waiting')
+    if (who === 'ask') q = q.eq('kind', 'ask').eq('status', 'answered')
     const { data, error } = await q
     setList(error ? [] : data)
-  }, [kind, who, isManager, me.id])
+  }, [kind, who, me.id])
   useEffect(() => { load() }, [load])
   const itemTitle = (id) => items.find((x) => x.id === id)?.title
   return (
@@ -133,9 +134,9 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
           <button className="btn primary" onClick={onNew}>{kind === 'chat' ? <><Plus size={15} /> Новый вопрос</> : <><FlaskConical size={15} /> Новая проверка</>}</button>
         </div>
       </div>
-      {isManager && (
+      {(
         <div className="bot-chips" role="group" aria-label="Какие разговоры показать">
-          {[['mine', 'Мои'], ['all', 'Все'], ['waiting', 'Ждут агента']].map(([k, l]) => <button key={k} className={who === k ? 'on' : ''} aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
+          {[['all', 'Все'], ['mine', 'Мои'], ...(kind === 'chat' ? [['ask', 'Агент ждёт ответа']] : []), ['waiting', 'Ждут агента']].map(([k, l]) => <button key={k} className={who === k ? 'on' : ''} aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
         </div>
       )}
       {!list ? <div className="bot-loading">Загружаем…</div> : !list.length ? (
@@ -146,7 +147,7 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
             <button key={t.id} className="card agent-thread" onClick={() => onOpen(t.id)}>
               <span className="agent-thread-t">{t.title}</span>
               <span className="small muted">
-                {isManager && t.author_id !== me.id ? `${nameOf(t.author_id)} · ` : ''}{fmt(t.updated_at)}
+                {t.kind === 'ask' ? 'Вопрос агента · ' : t.author_id !== me.id ? `${nameOf(t.author_id)} · ` : ''}{fmt(t.updated_at)}
                 {t.kind === 'test' && itemTitle(t.item_id) ? ` · ${itemTitle(t.item_id)}` : ''}
                 {t.task_id ? ` · задача № ${t.task_id}` : ''}
               </span>
@@ -160,7 +161,7 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
 }
 
 export function ThreadView({ id, items, onBack, onTask }) {
-  const { me, nameOf, toast, openTask } = useApp()
+  const { me, nameOf, toast, openTask, botLevel } = useApp()
   const isManager = me.role === 'manager'
   const [t, setT] = useState(null)
   const [msgs, setMsgs] = useState([])
@@ -184,15 +185,17 @@ export function ThreadView({ id, items, onBack, onTask }) {
   if (t === null) return <div className="bot-loading">Загружаем…</div>
   if (!t) return <Empty title="Разговор не найден" />
   const mine = t.author_id === me.id
-  const canWrite = (mine || (isManager && asAgent)) && t.status !== 'closed'
+  // отвечать могут автор, руководители и сотрудники с доступом «отвечает»; имя отвечающего видно у сообщения
+  const canReply = mine || isManager || botLevel === 'answer'
+  const viaAgent = isManager && asAgent
   const item = items.find((x) => x.id === t.item_id)
   const send = async (pick) => {
     const body = typeof pick === 'string' ? (text.trim() ? `${pick}\n\n${text.trim()}` : pick) : text.trim()
     if ((!body && !files.length) || busy) return
     setBusy(true)
-    const { data: mid, error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: body || 'Файлы во вложении', p_as_agent: typeof pick === 'string' ? false : isManager && (asAgent || !mine) })
+    const { data: mid, error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: body || 'Файлы во вложении', p_as_agent: typeof pick === 'string' ? false : viaAgent })
     if (!error && files.length) await uploadToMessage(id, mid, files, toast)
-    if (!error && isManager && (asAgent || !mine)) callFn('notify', { event: 'agent-msg', threadId: id }).catch(() => {})
+    if (!error && viaAgent) callFn('notify', { event: 'agent-msg', threadId: id }).catch(() => {})
     setBusy(false)
     if (error) return toast(error.message, true)
     setText(''); setFiles([]); load()
@@ -213,7 +216,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
         <div className="row wrap" style={{ gap: 6 }}>
           {t.task_id ? <button className="btn sm" onClick={() => openTask(t.task_id)}><ExternalLink size={14} /> Задача № {t.task_id}</button>
             : mine && t.kind === 'chat' && t.status !== 'closed' && <button className="btn sm" onClick={() => onTask(t.id)}><ListPlus size={14} /> Поставить задачу</button>}
-          {(mine || isManager) && <button className="btn sm ghost" onClick={close}>{t.status === 'closed' ? <><Unlock size={14} /> Открыть снова</> : <><Lock size={14} /> Закрыть</>}</button>}
+          {(mine || isManager || (t.kind === 'ask' && canReply)) && <button className="btn sm ghost" onClick={close}>{t.status === 'closed' ? <><Unlock size={14} /> Открыть снова</> : <><Lock size={14} /> Закрыть</>}</button>}
         </div>
       </div>
       <div className="agent-msgs" aria-live="polite">
@@ -226,7 +229,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
             {m.files?.length > 0 && <MessageFiles files={m.files} />}
             {m.from_agent && m.options?.length > 0 && (() => {
               const next = msgs.slice(i + 1).find((x) => !x.system && !x.from_agent)
-              const can = mine && !next && t.status !== 'closed'
+              const can = canReply && !next && t.status !== 'closed'
               return (
                 <div className="agent-opts" role="group" aria-label="Варианты ответа">
                   {m.options.map((o) => {
@@ -240,15 +243,15 @@ export function ThreadView({ id, items, onBack, onTask }) {
           </div>
         ))}
         {taskFiles.length > 0 && <div className="agent-msg sys"><Paperclip size={14} /> <div>Файлы задачи<MessageFiles files={taskFiles} bucket="task-files" /></div></div>}
-        {t.kind === 'ask' && t.status === 'answered' && mine && <div className="agent-msg wait small"><Clock size={14} /> Агент остановился и ждёт вашего решения. Ответьте ниже, он продолжит при следующей проверке.</div>}
+        {t.kind === 'ask' && t.status === 'answered' && canReply && <div className="agent-msg wait small"><Clock size={14} /> Агент остановился и ждёт решения. Ответить может любой, у кого есть доступ «отвечает», ваше имя будет видно. Агент продолжит при следующей проверке.</div>}
         {t.status === 'waiting' && <div className="agent-msg wait small muted"><Clock size={14} /> Ждём ответ агента. {AGENT_PACE}</div>}
         <div ref={end} />
       </div>
-      {t.status !== 'closed' && (mine || isManager) && (
+      {t.status !== 'closed' && canReply && (
         <div className="card agent-compose">
-          {isManager && mine && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={asAgent} onChange={(e) => setAsAgent(e.target.checked)} /> Ответить от имени агента</label>}
-          {isManager && !mine && <span className="small muted">Ответ уйдёт от имени AI Content Manager.</span>}
-          {canWrite || (isManager && !mine) ? (<>
+          {isManager && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={asAgent} onChange={(e) => setAsAgent(e.target.checked)} /> Ответить от имени агента</label>}
+          {!viaAgent && <span className="small muted">Ответ уйдёт агенту от вашего имени: {me.full_name}.</span>}
+          {true ? (<>
             <div className="agent-compose-row">
               <textarea rows={3} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.kind === 'test' ? 'Уточните пример или задайте вопрос по результату' : 'Сообщение агенту'}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send() }} aria-label="Сообщение" />
