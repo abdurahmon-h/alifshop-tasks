@@ -565,7 +565,7 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 /* вкладка «Агент»: документация, навыки, запросы на изменения */
 .agent-tab { display: grid; gap: 12px; min-width: 0; }
 .agent-tab .bot-chips { margin: 0; }
-.bot-chips button .count.hot { background: #e0a53a; color: #1c1a14; border-radius: 999px; padding: 0 6px; font-weight: 700; }
+.views button .count.hot, .bot-chips button .count.hot { background: #e0a53a; color: #1c1a14; border-radius: 999px; padding: 0 6px; font-weight: 700; }
 .agent-banner { display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px 14px; border-radius: var(--r-s, 8px); border: 1px solid rgba(224,165,58,.5); background: rgba(224,165,58,.12); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
 .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
 .agent-skill { display: grid; gap: 6px; align-content: start; text-align: left; padding: 14px 16px; font: inherit; color: var(--text); cursor: pointer; }
@@ -657,3 +657,5 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .agent-msg.sys .agent-msg-files { margin-top: 4px; }
 .agent-thumb { padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--soft); cursor: pointer; width: 120px; height: 90px; }
 .agent-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.agent-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.agent-opts .btn { white-space: normal; text-align: left; height: auto; min-height: 32px; }

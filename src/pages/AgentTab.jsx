@@ -1,3 +1,4 @@
+import { useAgentCount, markAgentRead } from '../lib/agentCount.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessagesSquare, FlaskConical, BookOpen, Puzzle, GitPullRequest, Pencil, Plus, Download, Check, X, ArrowLeft, History, Undo2, Copy, Archive, CircleCheck, Clock } from 'lucide-react'
 import { useApp } from '../store.js'
@@ -39,6 +40,7 @@ function download(name, text) {
 export default function AgentTab() {
   const { me, toast } = useApp()
   const isManager = me.role === 'manager'
+  const agentN = useAgentCount(me.id)
   const [items, setItems] = useState(null)
   const [changes, setChanges] = useState([])
   const [err, setErr] = useState('')
@@ -71,7 +73,7 @@ export default function AgentTab() {
         <button role="tab" aria-selected={sub === 'doc'} className={sub === 'doc' ? 'on' : ''} onClick={() => setView({ v: 'doc' })}><BookOpen size={14} /> Как работает</button>
         <button role="tab" aria-selected={sub === 'skills'} className={sub === 'skills' ? 'on' : ''} onClick={() => setView({ v: 'skills' })}><Puzzle size={14} /> Навыки <span className="count">{skills.length}</span></button>
         <button role="tab" aria-selected={sub === 'changes'} className={sub === 'changes' ? 'on' : ''} onClick={() => setView({ v: 'changes' })}><GitPullRequest size={14} /> Запросы {pending.length > 0 && <span className="count hot">{pending.length}</span>}</button>
-        <button role="tab" aria-selected={sub === 'chats'} className={sub === 'chats' ? 'on' : ''} onClick={() => setView({ v: 'chats' })}><MessagesSquare size={14} /> Чат с агентом</button>
+        <button role="tab" aria-selected={sub === 'chats'} className={sub === 'chats' ? 'on' : ''} onClick={() => setView({ v: 'chats' })}><MessagesSquare size={14} /> Чат с агентом {agentN.chats > 0 && <span className="count hot">{agentN.chats}</span>}</button>
         <button role="tab" aria-selected={sub === 'tests'} className={sub === 'tests' ? 'on' : ''} onClick={() => setView({ v: 'tests' })}><FlaskConical size={14} /> Песочница</button>
       </div>
       {isManager && toApply.length > 0 && view.v !== 'change' && (
@@ -290,6 +292,7 @@ function ChangeList({ changes, items, initial, onOpen }) {
 function ChangeView({ c, items, isManager, meId, onBack, onDone, onTest }) {
   const { nameOf, toast } = useApp()
   const it = items.find((x) => x.id === c.item_id)
+  useEffect(() => { markAgentRead(meId, { change: c.id }) }, [c.id, meId])
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState(c.action === 'create' ? 'preview' : 'diff')

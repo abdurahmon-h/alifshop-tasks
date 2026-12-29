@@ -4,6 +4,7 @@ import { useApp } from '../store.js'
 import { supabase, callFn } from '../supabase.js'
 import { Empty, Dialog, Select } from '../components/ui.jsx'
 import { Markdown } from '../lib/markdown.jsx'
+import { markAgentRead } from '../lib/agentCount.js'
 
 // Чат с AI Content Manager и песочница. Сообщения ждут на сайте; агент по расписанию
 // забирает новые (rpc agent_inbox) и отвечает (agent_chat_post с p_as_agent = true).
@@ -178,16 +179,18 @@ export function ThreadView({ id, items, onBack, onTask }) {
     if (a.data?.task_id) { const { data } = await supabase.from('task_files').select('*').eq('task_id', a.data.task_id).order('id'); setTaskFiles(data || []) }
   }, [id])
   useEffect(() => { load(); const h = setInterval(load, 30000); return () => clearInterval(h) }, [load])
+  useEffect(() => { markAgentRead(me.id, { thread: id }) }, [id, me.id, msgs.length])
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }) }, [msgs.length])
   if (t === null) return <div className="bot-loading">Загружаем…</div>
   if (!t) return <Empty title="Разговор не найден" />
   const mine = t.author_id === me.id
   const canWrite = (mine || (isManager && asAgent)) && t.status !== 'closed'
   const item = items.find((x) => x.id === t.item_id)
-  const send = async () => {
-    if ((!text.trim() && !files.length) || busy) return
+  const send = async (pick) => {
+    const body = typeof pick === 'string' ? (text.trim() ? `${pick}\n\n${text.trim()}` : pick) : text.trim()
+    if ((!body && !files.length) || busy) return
     setBusy(true)
-    const { data: mid, error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: text.trim() || 'Файлы во вложении', p_as_agent: isManager && (asAgent || !mine) })
+    const { data: mid, error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: body || 'Файлы во вложении', p_as_agent: typeof pick === 'string' ? false : isManager && (asAgent || !mine) })
     if (!error && files.length) await uploadToMessage(id, mid, files, toast)
     if (!error && isManager && (asAgent || !mine)) callFn('notify', { event: 'agent-msg', threadId: id }).catch(() => {})
     setBusy(false)
@@ -214,13 +217,26 @@ export function ThreadView({ id, items, onBack, onTask }) {
         </div>
       </div>
       <div className="agent-msgs" aria-live="polite">
-        {msgs.map((m) => m.system ? (
+        {msgs.map((m, i) => m.system ? (
           <div key={m.id} className="agent-msg sys"><CircleCheck size={14} /> <span className="bot-text">{m.body}</span></div>
         ) : (
           <div key={m.id} className={`agent-msg ${m.from_agent ? 'ai' : 'me'}`}>
             <div className="agent-msg-h small muted">{m.from_agent ? <><Bot size={13} /> AI Content Manager</> : nameOf(m.author_id)} · {fmt(m.created_at)}</div>
             {m.from_agent ? <div className="agent-md"><Markdown text={m.body} /></div> : <p className="bot-text">{m.body}</p>}
             {m.files?.length > 0 && <MessageFiles files={m.files} />}
+            {m.from_agent && m.options?.length > 0 && (() => {
+              const next = msgs.slice(i + 1).find((x) => !x.system && !x.from_agent)
+              const can = mine && !next && t.status !== 'closed'
+              return (
+                <div className="agent-opts" role="group" aria-label="Варианты ответа">
+                  {m.options.map((o) => {
+                    const chosen = next && (next.body === o || next.body.startsWith(`${o}\n`))
+                    return <button key={o} className={`btn sm${chosen ? ' primary' : ''}`} disabled={!can || busy} onClick={() => send(o)}>{o}</button>
+                  })}
+                  {can && <span className="small muted">или напишите свой ответ ниже</span>}
+                </div>
+              )
+            })()}
           </div>
         ))}
         {taskFiles.length > 0 && <div className="agent-msg sys"><Paperclip size={14} /> <div>Файлы задачи<MessageFiles files={taskFiles} bucket="task-files" /></div></div>}
@@ -236,7 +252,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
             <div className="agent-compose-row">
               <textarea rows={3} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.kind === 'test' ? 'Уточните пример или задайте вопрос по результату' : 'Сообщение агенту'}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send() }} aria-label="Сообщение" />
-              <button className="btn primary" disabled={(!text.trim() && !files.length) || busy} onClick={send}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить'}</button>
+              <button className="btn primary" disabled={(!text.trim() && !files.length) || busy} onClick={() => send()}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить'}</button>
             </div>
             <FilePicker files={files} setFiles={setFiles} disabled={busy} />
           </>) : null}
@@ -291,7 +307,7 @@ export function NewThread({ kind, items, preset, onCancel, onDone }) {
             placeholder={kind === 'chat' ? 'Опишите вопрос. Можно вставить ссылку на товар или номер задачи.' : 'Дайте агенту товар (название, штрихкод или ссылку) и напишите, что должно получиться. Например: «Создай карточку, проверь, что объём указан в мл»'} /></label>
         <FilePicker files={files} setFiles={setFiles} disabled={busy} />
         <div className="row wrap" style={{ gap: 8 }}>
-          <button className="btn primary" disabled={!f.body.trim() || busy || (kind === 'test' && !item)} onClick={send}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить агенту'}</button>
+          <button className="btn primary" disabled={!f.body.trim() || busy || (kind === 'test' && !item)} onClick={() => send()}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить агенту'}</button>
           <button className="btn ghost" onClick={onCancel} disabled={busy}>Отмена</button>
         </div>
       </div>

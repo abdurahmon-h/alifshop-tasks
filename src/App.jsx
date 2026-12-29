@@ -1,3 +1,4 @@
+import { useAgentCount } from './lib/agentCount.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote, Bot } from 'lucide-react'
 import { supabase, configured, callFn } from './supabase.js'
@@ -190,7 +191,8 @@ export default function App() {
   useEffect(() => { if (!botLevel) resetPanel() }, [botLevel])
   usePanelRefresh(!!botLevel)
   const panel = usePanel()
-  const botCount = openCount(panel.data)
+  const agentN = useAgentCount(me?.id, !!botLevel || me?.role === 'manager')
+  const botCount = openCount(panel.data) + agentN.total
 
   const toast = useCallback((text, err) => {
     setToastMsg({ text, err })
@@ -294,7 +296,7 @@ export default function App() {
                     <a key={p.id} href={`#${p.id}`} title={p.label} className={p.id === current.id ? 'active' : ''} onClick={() => setMenuOpen(false)}>
                       <p.icon size={17} /> <span className="lbl">{p.label}</span>
                       {p.id === 'queue' && queueCount > 0 && <span className="badge">{queueCount}</span>}
-                      {p.id === 'bot' && botCount > 0 && <span className="badge" title="Открытые вопросы и новые сообщения">{botCount}</span>}
+                      {p.id === 'bot' && botCount > 0 && <span className="badge" title="Открытые вопросы, новые сообщения и ответы агента">{botCount}</span>}
                       {p.id === (isStaff ? 'board' : 'mine') && askedCount > 0 && <span className="badge" title="Ждут вашего ответа">{askedCount}</span>}
                     </a>
                   ))}

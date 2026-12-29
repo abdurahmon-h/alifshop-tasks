@@ -1,3 +1,4 @@
+import { useAgentCount } from '../lib/agentCount.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X, Play, FilePlus2, Send, Bot, Sparkles, Users, Pencil, ExternalLink, UserX, Megaphone, LayoutGrid } from 'lucide-react'
 import { useApp } from '../store.js'
@@ -60,7 +61,8 @@ const drafts = new Map()
 
 // Раздел «Бот заявок»: решения по заявкам, сообщения партнёров, заявки из бота
 export default function BotPanel() {
-  const { botLevel } = useApp()
+  const { botLevel, me } = useApp()
+  const agentN = useAgentCount(me?.id)
   const { data, loading, error, notConnected, at } = usePanel()
   // при открытии раздела всегда перечитываем; дальше обновляет общий таймер (раз в 3 минуты и при возврате на вкладку)
   useEffect(() => { loadPanel() }, [])
@@ -99,7 +101,7 @@ export default function BotPanel() {
         <button className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>Статистика</button>
         <button className={tab === 'j' ? 'on' : ''} onClick={() => setTab('j')}>Журнал</button>
         <button className={tab === 'c' ? 'on' : ''} onClick={() => setTab('c')}>Настройки</button>
-        <button className={tab === 'a' ? 'on' : ''} onClick={() => setTab('a')}>Агент</button>
+        <button className={tab === 'a' ? 'on' : ''} onClick={() => setTab('a')}>Агент {agentN.total > 0 && <span className="count hot">{agentN.total}</span>}</button>
       </div>
 
       {tab === 'a' ? <AgentTab /> : notConnected ? (

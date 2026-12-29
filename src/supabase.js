@@ -74,9 +74,13 @@ if (supabase && typeof window !== 'undefined') {
   const rpc = async (fn, args) => { const { data, error } = await supabase.rpc(fn, args); if (error) throw new Error(error.message); return data }
   window.shopAgent = {
     inbox: () => rpc('agent_inbox'),
-    reply: async (thread, text) => { const id = await rpc('agent_chat_post', { p_thread: thread, p_body: text, p_as_agent: true }); await tell(thread); return id },
+    // options — необязательный список вариантов ответа (кнопки на сайте), до 8
+    reply: async (thread, text, options) => { const id = await rpc('agent_chat_post', { p_thread: thread, p_body: text, p_as_agent: true, p_options: Array.isArray(options) ? options : null }); await tell(thread); return id },
     // агент остановился и ждёт решения: новый разговор руководителю + колокольчик + Telegram
-    ask: async (title, text, to) => { const id = await rpc('agent_ask', { p_title: title, p_body: text, p_to: to || null }); await tell(id); return id },
+    ask: async (title, text, options, to) => {
+      if (!Array.isArray(options) && typeof options === 'string') { to = options; options = null }
+      const id = await rpc('agent_ask', { p_title: title, p_body: text, p_to: to || null, p_options: Array.isArray(options) ? options : null }); await tell(id); return id
+    },
     close: (thread) => rpc('agent_chat_close', { p_thread: thread, p_closed: true }),
     fileUrl: async (bucket, path) => { const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600); if (error) throw new Error(error.message); return data.signedUrl },
   }
