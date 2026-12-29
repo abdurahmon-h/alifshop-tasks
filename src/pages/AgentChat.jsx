@@ -10,7 +10,7 @@ import { Markdown } from '../lib/markdown.jsx'
 
 const fmt = (s) => (s ? new Date(s).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 const STATUS = { waiting: ['ждёт агента', 'c-amber'], answered: ['есть ответ', 'c-green'], closed: ['закрыт', 'c-gray'] }
-export const AGENT_PACE = 'Агент отвечает по расписанию, примерно раз в час. Ответ придёт сюда и в колокольчик.'
+export const AGENT_PACE = 'Агент проверяет новые сообщения каждые 10 минут. Ответ придёт сюда и в колокольчик.'
 
 export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
   const { me, nameOf } = useApp()

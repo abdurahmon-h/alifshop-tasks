@@ -68,7 +68,7 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
   await step('Сотрудник пишет агенту из вкладки, разговор ждёт ответа', async () => {
     await openAgent(a)
     await a.locator('.bot-chips button', { hasText: 'Чат с агентом' }).click()
-    await a.waitForSelector('.agent-chat-top:has-text("раз в час")')
+    await a.waitForSelector('.agent-chat-top:has-text("каждые 10 минут")')
     await a.click('button:has-text("Новый вопрос")')
     await a.fill('input[placeholder^="Например: Как назвать"]', 'Категория для аэрогрилей')
     await a.fill('textarea[placeholder^="Опишите вопрос"]', 'В какую категорию заводить аэрогрили Tefal?')
