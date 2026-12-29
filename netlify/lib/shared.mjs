@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 
 // Переменные из [build.environment] в netlify.toml функциям во время работы недоступны,
 // поэтому адрес проекта (он публичный) задан и здесь. Секретный ключ — только в настройках Netlify.
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://yhjlraoyidpvhlbadrsq.supabase.co'
+export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://yhjlraoyidpvhlbadrsq.supabase.co'
 let client
 const getAdmin = () => {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('В настройках хостинга не задан SUPABASE_SERVICE_ROLE_KEY')

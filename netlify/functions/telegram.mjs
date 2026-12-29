@@ -2,9 +2,10 @@ import { admin, json, tg, webhookSecret, safe } from '../lib/shared.mjs'
 import { onRequestButton } from '../lib/requests.mjs'
 import { submitReport } from './weekly-report.mjs'
 import { onBotQuestionButton } from '../lib/botpanel.mjs'
+import { onAssistantMessage, onAssistantButton } from '../lib/assistant.mjs'
 
 // Вебхук бота: сотрудник жмёт ссылку из профиля → /start <код> → чат привязывается
-export default safe(async (req) => {
+export default safe(async (req, ctx) => {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== webhookSecret() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'forbidden' }, 403)
   const update = await req.json().catch(() => ({}))
   // Кнопка «Отправить руководителю» под пятничным отчётом
@@ -31,11 +32,19 @@ export default safe(async (req) => {
     await onBotQuestionButton(cb)
     return json({ ok: true })
   }
+  // «Подтвердить» / «Отмена» под карточкой ассистента
+  if (cb?.data?.startsWith('as:')) {
+    await onAssistantButton(cb, new URL(req.url).origin)
+    return json({ ok: true })
+  }
   if (cb) {
     await tg('answerCallbackQuery', { callback_query_id: cb.id })
     return json({ ok: true })
   }
   const msg = update.message
+  // Голосовые и обычный текст — личному ассистенту (миграция 027), команды и код привязки — ниже
+  const service = /^\s*(\/(start|stop)\b|[0-9a-f]{16}\s*$)/i.test(msg?.text || '')
+  if (msg?.chat?.type === 'private' && !service && (await onAssistantMessage(msg, update.update_id, new URL(req.url).origin, ctx?.ai))) return json({ ok: true })
   if (!msg?.text) return json({ ok: true })
   const chatId = msg.chat.id
   let [cmd, code] = msg.text.trim().split(/\s+/)
