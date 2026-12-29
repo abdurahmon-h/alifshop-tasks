@@ -9,6 +9,7 @@ import { QUESTS, FRAMES, EFFECTS, ranksFor, framesFor, effectsFor } from '../lib
 import { callFn } from '../supabase.js'
 import { celebrate } from '../celebrate.js'
 import QRCode from 'qrcode'
+import { ClaudeCard } from './ConnectClaude.jsx'
 import { Copy, Smartphone, KeyRound, Send } from 'lucide-react'
 
 // Подключение бота тремя способами: у многих на компьютере два Telegram,
@@ -130,6 +131,7 @@ export default function Profile() {
           <p className="muted">Бот ещё не настроен руководителем.</p>
         )}
       </div>
+      {me.role === 'manager' && <ClaudeCard />}
       <form className="card stack" onSubmit={changePassword}>
         <h3>Сменить пароль</h3>
         <input type="password" minLength={8} placeholder="Новый пароль, от 8 символов" value={password} onChange={(e) => setPassword(e.target.value)} required />

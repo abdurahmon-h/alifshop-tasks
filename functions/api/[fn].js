@@ -9,8 +9,10 @@ import weeklyReport from '../../netlify/functions/weekly-report.mjs'
 import quests from '../../netlify/functions/quests.mjs'
 import reminders from '../../netlify/functions/reminders.mjs'
 import botPanel from '../../netlify/functions/bot-panel.mjs'
+import claude, { claudeAuthorize, claudeRegister, claudeToken, claudeManage } from '../../netlify/functions/claude.mjs'
 
-const HANDLERS = { 'admin-users': adminUsers, notify, telegram, 'telegram-setup': telegramSetup, 'weekly-report': weeklyReport, quests, reminders, 'bot-panel': botPanel }
+const HANDLERS = { 'admin-users': adminUsers, notify, telegram, 'telegram-setup': telegramSetup, 'weekly-report': weeklyReport, quests, reminders, 'bot-panel': botPanel,
+  claude, 'claude-authorize': claudeAuthorize, 'claude-register': claudeRegister, 'claude-token': claudeToken, 'claude-manage': claudeManage }
 
 export async function onRequest({ request, params, env }) {
   // на всякий случай переносим переменные окружения в process.env

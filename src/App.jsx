@@ -28,6 +28,7 @@ import BotPanel from './pages/BotPanel.jsx'
 import { usePanel, usePanelRefresh, openCount, resetPanel } from './lib/botPanel.js'
 import ClockWarning from './components/ClockWarning.jsx'
 import Help from './pages/Help.jsx'
+import ConnectClaude, { claudeAsk } from './pages/ConnectClaude.jsx'
 import { PageHint, Tour, TOUR_KEY } from './components/Help.jsx'
 import Bell from './components/Bell.jsx'
 import TaskPanel from './components/TaskPanel.jsx'
@@ -256,6 +257,8 @@ export default function App() {
         <button className="btn" onClick={() => supabase.auth.signOut()}>Выйти</button>
       </div>
     )
+
+  if (claudeAsk()) return <ConnectClaude me={me} ask={claudeAsk()} />
 
   const pages = PAGES.filter((p) => p.roles.includes(me.role) && (!p.bot || botLevel))
   const wanted = ALIASES[route[0]] || route[0]
