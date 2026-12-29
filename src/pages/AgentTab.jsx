@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, Puzzle, GitPullRequest, Pencil, Plus, Download, Check, X, ArrowLeft, History, Undo2, Copy, Archive, CircleCheck, Clock } from 'lucide-react'
+import { MessagesSquare, FlaskConical, BookOpen, Puzzle, GitPullRequest, Pencil, Plus, Download, Check, X, ArrowLeft, History, Undo2, Copy, Archive, CircleCheck, Clock } from 'lucide-react'
 import { useApp } from '../store.js'
 import { supabase } from '../supabase.js'
 import { Empty, Dialog } from '../components/ui.jsx'
 import { Markdown } from '../lib/markdown.jsx'
 import { lineDiff } from '../lib/lineDiff.js'
+import { ThreadList, ThreadView, NewThread, TaskDialog } from './AgentChat.jsx'
 
 // Вкладка «Агент»: документация агента карточек, его навыки и запросы на изменения.
 // Сайт хранит копию текстов навыков; в самого агента изменения вносит руководитель.
@@ -18,6 +19,15 @@ export function skillFile(it) {
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')
   return `---\nname: "${it.slug}"\ndescription: "${esc(it.description)}"\n---\n\n${it.body}`
 }
+// Переход из колокольчика: sessionStorage agentView = 'thread:<id>' или 'change:<id>'
+function readJump() {
+  const j = sessionStorage.getItem('agentView'); if (!j) return null
+  sessionStorage.removeItem('agentView')
+  const [k, id] = j.split(':')
+  if (k === 'thread' && Number(id)) return { v: 'thread', id: Number(id) }
+  if (k === 'change' && Number(id)) return { v: 'change', id: Number(id) }
+  return null
+}
 function download(name, text) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
@@ -30,7 +40,10 @@ export default function AgentTab() {
   const [items, setItems] = useState(null)
   const [changes, setChanges] = useState([])
   const [err, setErr] = useState('')
-  const [view, setView] = useState({ v: 'doc' }) // doc | skills | skill(id) | changes | change(id) | edit(...)
+  // doc | skills | skill(id) | changes | change(id) | edit(...) | chats | tests | thread(id) | new(kind, preset)
+  const [view, setView] = useState(() => readJump() || { v: 'doc' })
+  const [task, setTask] = useState(null) // { thread } — открыта форма «Задача агенту»
+  useEffect(() => { const f = () => { const j = readJump(); if (j) setView(j) }; window.addEventListener('bot-tab', f); return () => window.removeEventListener('bot-tab', f) }, [])
   const load = useCallback(async () => {
     const [a, b] = await Promise.all([
       supabase.from('agent_items').select('*').order('sort').order('title'),
@@ -47,7 +60,7 @@ export default function AgentTab() {
   if (!items) return <div className="bot-loading">Загружаем…</div>
   const doc = items.find((x) => x.kind === 'doc' && x.slug === 'overview') || items.find((x) => x.kind === 'doc')
   const skills = items.filter((x) => x.kind === 'skill' && !x.archived)
-  const sub = view.v === 'doc' ? 'doc' : view.v === 'skills' || view.v === 'skill' ? 'skills' : view.v === 'changes' || view.v === 'change' ? 'changes' : view.from || 'skills'
+  const sub = ['chats', 'tests', 'thread', 'new'].includes(view.v) ? view.sub || (view.kind === 'test' ? 'tests' : 'chats') : view.v === 'doc' ? 'doc' : view.v === 'skills' || view.v === 'skill' ? 'skills' : view.v === 'changes' || view.v === 'change' ? 'changes' : view.from || 'skills'
   const open = (id) => setView({ v: 'skill', id })
 
   return (
@@ -56,6 +69,8 @@ export default function AgentTab() {
         <button role="tab" aria-selected={sub === 'doc'} className={sub === 'doc' ? 'on' : ''} onClick={() => setView({ v: 'doc' })}><BookOpen size={14} /> Как работает</button>
         <button role="tab" aria-selected={sub === 'skills'} className={sub === 'skills' ? 'on' : ''} onClick={() => setView({ v: 'skills' })}><Puzzle size={14} /> Навыки <span className="count">{skills.length}</span></button>
         <button role="tab" aria-selected={sub === 'changes'} className={sub === 'changes' ? 'on' : ''} onClick={() => setView({ v: 'changes' })}><GitPullRequest size={14} /> Запросы {pending.length > 0 && <span className="count hot">{pending.length}</span>}</button>
+        <button role="tab" aria-selected={sub === 'chats'} className={sub === 'chats' ? 'on' : ''} onClick={() => setView({ v: 'chats' })}><MessagesSquare size={14} /> Чат с агентом</button>
+        <button role="tab" aria-selected={sub === 'tests'} className={sub === 'tests' ? 'on' : ''} onClick={() => setView({ v: 'tests' })}><FlaskConical size={14} /> Песочница</button>
       </div>
       {isManager && toApply.length > 0 && view.v !== 'change' && (
         <button className="agent-banner" onClick={() => setView({ v: 'changes', filter: 'apply' })}>
@@ -63,6 +78,12 @@ export default function AgentTab() {
         </button>
       )}
 
+      {(view.v === 'chats' || view.v === 'tests') && <ThreadList key={view.v} kind={view.v === 'chats' ? 'chat' : 'test'} items={items}
+        onOpen={(id) => setView({ v: 'thread', id, sub: view.v })} onNew={() => setView({ v: 'new', kind: view.v === 'chats' ? 'chat' : 'test', sub: view.v })} onTask={() => setTask({ thread: null })} />}
+      {view.v === 'thread' && <ThreadView key={view.id} id={view.id} items={items} onBack={() => setView({ v: view.sub || 'chats' })} onTask={(thread) => setTask({ thread })} />}
+      {view.v === 'new' && <NewThread kind={view.kind} items={items} preset={view.preset} onCancel={() => setView(view.back || { v: view.sub })}
+        onDone={(id) => setView({ v: 'thread', id, sub: view.kind === 'test' ? 'tests' : 'chats' })} />}
+      {task && <TaskDialog thread={task.thread} onClose={() => setTask(null)} onDone={(id) => { setTask(null); setView({ v: 'thread', id, sub: 'chats' }) }} />}
       {view.v === 'doc' && (doc ? <ItemView it={doc} changes={changes} onEdit={() => setView({ v: 'edit', it: doc, from: 'doc' })} onBack={null} isManager={isManager} />
         : <Empty title="Описания агента пока нет" />)}
       {view.v === 'skills' && <SkillList skills={skills} changes={changes} onOpen={open} onNew={() => setView({ v: 'edit', it: null, kind: 'skill', from: 'skills' })} />}
@@ -71,15 +92,18 @@ export default function AgentTab() {
         return it ? <ItemView it={it} changes={changes} isManager={isManager} onBack={() => setView({ v: 'skills' })}
           onEdit={() => setView({ v: 'edit', it, from: 'skills', back: { v: 'skill', id: it.id } })}
           onArchive={() => setView({ v: 'edit', it, archive: true, from: 'skills', back: { v: 'skill', id: it.id } })}
-          onChange={(id) => setView({ v: 'change', id })} /> : <Empty title="Навык не найден" />
+          onChange={(id) => setView({ v: 'change', id })}
+          onTest={() => setView({ v: 'new', kind: 'test', sub: 'tests', preset: { item: it.id, title: `Проверка: ${it.title}` }, back: { v: 'skill', id: it.id } })} /> : <Empty title="Навык не найден" />
       })()}
       {view.v === 'changes' && <ChangeList changes={changes} items={items} initial={view.filter} onOpen={(id) => setView({ v: 'change', id })} />}
       {view.v === 'change' && (() => {
         const c = changes.find((x) => x.id === view.id)
-        return c ? <ChangeView c={c} items={items} isManager={isManager} meId={me.id} onBack={() => setView({ v: 'changes' })} onDone={load} /> : <Empty title="Запрос не найден" />
+        return c ? <ChangeView c={c} items={items} isManager={isManager} meId={me.id} onBack={() => setView({ v: 'changes' })} onDone={load}
+          onTest={() => setView({ v: 'new', kind: 'test', sub: 'tests', preset: { item: c.item_id, change: c.id, title: `Проверка запроса: ${c.title}` }, back: { v: 'change', id: c.id } })} /> : <Empty title="Запрос не найден" />
       })()}
       {view.v === 'edit' && (
         <Editor it={view.it} kind={view.kind} archive={view.archive} isManager={isManager} items={items}
+          onTest={view.it && view.it.kind === 'skill' && !view.archive ? (body) => setView({ v: 'new', kind: 'test', sub: 'tests', preset: { item: view.it.id, draft: body, title: `Проверка черновика: ${view.it.title}` }, back: view }) : null}
           onCancel={() => setView(view.back || { v: view.from })}
           onSent={async (id, applied) => { await load(); toast(applied ? 'Сохранено' : 'Запрос отправлен руководителю'); setView(applied && view.it ? view.back || { v: view.from } : { v: 'change', id }) }} />
       )}
@@ -116,7 +140,7 @@ function Toc({ body }) {
   return <nav className="agent-toc" aria-label="Содержание">{hs.map((h, i) => <button key={i} className="btn ghost sm" onClick={() => go(i)}>{h}</button>)}</nav>
 }
 
-function ItemView({ it, changes, isManager, onEdit, onBack, onArchive, onChange }) {
+function ItemView({ it, changes, isManager, onEdit, onBack, onArchive, onChange, onTest }) {
   const { nameOf, toast } = useApp()
   const [hist, setHist] = useState(false)
   const mine = changes.filter((c) => c.item_id === it.id)
@@ -131,6 +155,7 @@ function ItemView({ it, changes, isManager, onEdit, onBack, onArchive, onChange 
         </div>
         <div className="row wrap" style={{ gap: 6 }}>
           <button className="btn primary" onClick={onEdit}><Pencil size={15} /> {isManager ? 'Изменить' : 'Предложить изменение'}</button>
+          {it.kind === 'skill' && onTest && <button className="btn" onClick={onTest}><FlaskConical size={15} /> Проверить</button>}
           {it.kind === 'skill' && <button className="btn" onClick={() => download(`${it.slug}.md`, skillFile(it))}><Download size={15} /> SKILL.md</button>}
           {mine.length > 0 && onChange && <button className="btn ghost" onClick={() => setHist(!hist)} aria-expanded={hist}><History size={15} /> История ({mine.length})</button>}
           {it.kind === 'skill' && onArchive && <button className="btn ghost" onClick={onArchive}><Archive size={15} /> Убрать</button>}
@@ -148,7 +173,7 @@ function ItemView({ it, changes, isManager, onEdit, onBack, onArchive, onChange 
   )
 }
 
-function Editor({ it, kind, archive, isManager, items, onCancel, onSent }) {
+function Editor({ it, kind, archive, isManager, items, onCancel, onSent, onTest }) {
   const { toast } = useApp()
   const creating = !it
   const [f, setF] = useState(() => ({ title: it?.title || '', slug: '', description: it?.description || '', body: it?.body || (kind === 'skill' ? '# Название навыка\n\n## Когда использовать\n\n## Шаги\n1. \n' : ''), reason: '' }))
@@ -202,6 +227,7 @@ function Editor({ it, kind, archive, isManager, items, onCancel, onSent }) {
         <div className="row wrap" style={{ gap: 8 }}>
           <button className="btn primary" disabled={!ok || busy} onClick={() => send(false)}><GitPullRequest size={15} /> {busy ? 'Отправляем…' : 'Отправить запрос'}</button>
           {isManager && <button className="btn" disabled={!ok || busy} onClick={() => send(true)}><Check size={15} /> Сохранить сразу</button>}
+          {onTest && <button className="btn" disabled={busy || !changed || !f.body.trim()} onClick={() => onTest(f.body)} title="Агент попробует этот текст на вашем примере, до отправки запроса"><FlaskConical size={15} /> Проверить в песочнице</button>}
           <button className="btn ghost" onClick={onCancel} disabled={busy}>Отмена</button>
           {!changed && <span className="small muted">Текст пока не изменён</span>}
         </div>
@@ -259,7 +285,7 @@ function ChangeList({ changes, items, initial, onOpen }) {
   )
 }
 
-function ChangeView({ c, items, isManager, meId, onBack, onDone }) {
+function ChangeView({ c, items, isManager, meId, onBack, onDone, onTest }) {
   const { nameOf, toast } = useApp()
   const it = items.find((x) => x.id === c.item_id)
   const [comment, setComment] = useState('')
@@ -315,6 +341,7 @@ function ChangeView({ c, items, isManager, meId, onBack, onDone }) {
           <div className="row wrap" style={{ gap: 8 }}>
             {isManager && <button className="btn primary" disabled={busy} onClick={() => setAsk('yes')}><Check size={15} /> Принять</button>}
             {isManager && <button className="btn" disabled={busy} onClick={() => setAsk('no')}><X size={15} /> Отклонить</button>}
+            {c.kind === 'skill' && c.action !== 'archive' && onTest && <button className="btn" disabled={busy} onClick={onTest}><FlaskConical size={15} /> Проверить в песочнице</button>}
             {c.author_id === meId && <button className="btn ghost" disabled={busy} onClick={() => rpc('agent_withdraw', { p_id: c.id }, 'Запрос отозван')}><Undo2 size={15} /> Отозвать</button>}
           </div>
         </div>

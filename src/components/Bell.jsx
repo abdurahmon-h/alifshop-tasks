@@ -19,7 +19,7 @@ const KIND = {
   reward: { icon: Palette, cls: 't-violet', text: () => 'Награда открыта' },
   bot: { icon: Bot, cls: 't-acc', text: () => 'Бот заявок: нужен ответ' },
   quest: { icon: Target, cls: 't-orange', text: () => 'Новое задание' },
-  agent: { icon: Bot, cls: 't-violet', text: (who, n) => (n?.ref?.startsWith('agent-r:') ? 'Агент: решение по вашему запросу' : `${who} предлагает изменить агента`) },
+  agent: { icon: Bot, cls: 't-violet', text: (who, n) => (n?.ref?.startsWith('agent-r:') ? 'Агент: решение по вашему запросу' : n?.ref?.startsWith('agent-c:') ? 'AI Content Manager ответил' : `${who} предлагает изменить агента`) },
 }
 
 // Колокольчик: последние 40 уведомлений, обновляется раз в минуту и при возврате на вкладку
@@ -53,7 +53,7 @@ export default function Bell() {
     }
     if (n.task_id) openTask(n.task_id)
     else if (n.kind === 'bot') go('bot')
-    else if (n.kind === 'agent') { sessionStorage.setItem('botTab', 'a'); go('bot'); window.dispatchEvent(new Event('bot-tab')) }
+    else if (n.kind === 'agent') { const r = (n.ref || '').split(':'); sessionStorage.setItem('agentView', r[0] === 'agent-c' ? `thread:${r[1]}` : `change:${r[1]}`); sessionStorage.setItem('botTab', 'a'); go('bot'); window.dispatchEvent(new Event('bot-tab')) }
     else if (n.kind === 'kudos') go('motivation')
     else if (n.kind === 'reward' || n.kind === 'quest') go('profile')
   }

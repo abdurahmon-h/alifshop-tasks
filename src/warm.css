@@ -619,3 +619,34 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .agent-apply > span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-right: auto; }
 .agent-hist { margin: 0; }
 @media (max-width: 640px) { .agent-md { padding: 14px; } .agent-item-h .row { width: 100%; } .agent-body { min-height: 50vh; } }
+
+/* Чат с агентом и песочница */
+.agent-chat { display: grid; gap: 12px; min-width: 0; }
+.agent-chat-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.agent-chat-top .grow { flex: 1 1 320px; min-width: 0; }
+.agent-chat-top h2 { margin: 0 0 4px; font-size: 20px; }
+.agent-chat-top p { margin: 0; max-width: 70ch; }
+.agent-threads { display: grid; gap: 8px; }
+.agent-thread { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; padding: 12px 16px; font: inherit; color: var(--text); cursor: pointer; }
+.agent-thread:hover { border-color: var(--text) !important; }
+.agent-thread:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.agent-thread-t { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.agent-thread .small { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.agent-thread .pill { grid-column: 2; grid-row: 1 / span 2; align-self: center; white-space: nowrap; }
+.agent-msgs { display: grid; gap: 10px; min-width: 0; }
+.agent-msg { max-width: min(760px, 92%); padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); min-width: 0; overflow-wrap: anywhere; }
+.agent-msg p { margin: 0; }
+.agent-msg.me { justify-self: end; background: rgba(255,200,69,.16); border-color: rgba(224,165,58,.45); border-bottom-right-radius: 4px; }
+.agent-msg.ai { justify-self: start; border-bottom-left-radius: 4px; }
+.agent-msg.ai .agent-md { padding: 0; }
+.agent-msg-h { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.agent-msg.sys, .agent-msg.wait { justify-self: center; max-width: 100%; display: flex; align-items: flex-start; gap: 6px; background: var(--soft); border-style: dashed; font-size: 13px; }
+.agent-msg.sys svg { color: #2f8a55; flex: none; margin-top: 2px; }
+.agent-compose { display: grid; gap: 8px; padding: 12px 14px; }
+.agent-compose-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.agent-compose textarea { font: inherit; font-size: 15px; width: 100%; box-sizing: border-box; resize: vertical; }
+@media (max-width: 560px) {
+  .agent-compose-row { grid-template-columns: 1fr; }
+  .agent-msg { max-width: 100%; }
+}
+.agent-task-form { padding: 0; }
