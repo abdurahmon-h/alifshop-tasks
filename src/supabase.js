@@ -70,10 +70,13 @@ export function notify(event, taskId, extra) {
 // Помощник для AI Content Manager: агент открывает сайт в браузере руководителя и вызывает
 // window.shopAgent из консоли страницы. Права проверяет база (agent_inbox / agent_chat_post).
 if (supabase && typeof window !== 'undefined') {
+  const tell = (threadId) => callFn('notify', { event: 'agent-msg', threadId }).catch(() => {}) // Telegram необязателен
   const rpc = async (fn, args) => { const { data, error } = await supabase.rpc(fn, args); if (error) throw new Error(error.message); return data }
   window.shopAgent = {
     inbox: () => rpc('agent_inbox'),
-    reply: (thread, text) => rpc('agent_chat_post', { p_thread: thread, p_body: text, p_as_agent: true }),
+    reply: async (thread, text) => { const id = await rpc('agent_chat_post', { p_thread: thread, p_body: text, p_as_agent: true }); await tell(thread); return id },
+    // агент остановился и ждёт решения: новый разговор руководителю + колокольчик + Telegram
+    ask: async (title, text, to) => { const id = await rpc('agent_ask', { p_title: title, p_body: text, p_to: to || null }); await tell(id); return id },
     close: (thread) => rpc('agent_chat_close', { p_thread: thread, p_closed: true }),
     fileUrl: async (bucket, path) => { const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600); if (error) throw new Error(error.message); return data.signedUrl },
   }

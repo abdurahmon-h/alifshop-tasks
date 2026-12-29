@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Send, Plus, FlaskConical, ListPlus, Bot, CircleCheck, Clock, Lock, Unlock, ExternalLink, Paperclip, X, FileText, FileSpreadsheet, FileImage, File as FileIcon, Download } from 'lucide-react'
 import { useApp } from '../store.js'
-import { supabase } from '../supabase.js'
+import { supabase, callFn } from '../supabase.js'
 import { Empty, Dialog, Select } from '../components/ui.jsx'
 import { Markdown } from '../lib/markdown.jsx'
 
@@ -10,6 +10,7 @@ import { Markdown } from '../lib/markdown.jsx'
 
 const fmt = (s) => (s ? new Date(s).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 const STATUS = { waiting: ['ждёт агента', 'c-amber'], answered: ['есть ответ', 'c-green'], closed: ['закрыт', 'c-gray'] }
+const st = (t) => (t.kind === 'ask' && t.status === 'answered' ? ['агент ждёт вашего ответа', 'c-red'] : STATUS[t.status])
 export const AGENT_PACE = 'Агент проверяет новые сообщения каждые 10 минут. Ответ придёт сюда и в колокольчик.'
 
 
@@ -109,7 +110,7 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
   const [list, setList] = useState(null)
   const [who, setWho] = useState('mine')
   const load = useCallback(async () => {
-    let q = supabase.from('agent_threads').select('*').eq('kind', kind).order('updated_at', { ascending: false }).limit(200)
+    let q = supabase.from('agent_threads').select('*').in('kind', kind === 'chat' ? ['chat', 'ask'] : [kind]).order('updated_at', { ascending: false }).limit(200)
     if (!isManager || who === 'mine') q = q.eq('author_id', me.id)
     if (who === 'waiting') q = q.eq('status', 'waiting')
     const { data, error } = await q
@@ -148,7 +149,7 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
                 {t.kind === 'test' && itemTitle(t.item_id) ? ` · ${itemTitle(t.item_id)}` : ''}
                 {t.task_id ? ` · задача № ${t.task_id}` : ''}
               </span>
-              <span className={`pill ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span>
+              <span className={`pill ${st(t)[1]}`}>{st(t)[0]}</span>
             </button>
           ))}
         </div>
@@ -188,6 +189,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
     setBusy(true)
     const { data: mid, error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: text.trim() || 'Файлы во вложении', p_as_agent: isManager && (asAgent || !mine) })
     if (!error && files.length) await uploadToMessage(id, mid, files, toast)
+    if (!error && isManager && (asAgent || !mine)) callFn('notify', { event: 'agent-msg', threadId: id }).catch(() => {})
     setBusy(false)
     if (error) return toast(error.message, true)
     setText(''); setFiles([]); load()
@@ -202,7 +204,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
       <div className="agent-item-h">
         <button className="btn ghost icon" onClick={onBack} aria-label="Назад"><ArrowLeft size={16} /></button>
         <div className="grow">
-          <h2>{t.title} <span className={`pill ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></h2>
+          <h2>{t.title} <span className={`pill ${st(t)[1]}`}>{st(t)[0]}</span></h2>
           <div className="small muted">{nameOf(t.author_id)} · {fmt(t.created_at)}{t.kind === 'test' && item ? ` · навык «${item.title}»` : ''}{t.kind === 'test' ? (t.change_id ? ` · запрос № ${t.change_id}` : t.draft_body != null ? ' · черновик' : ' · текущий текст') : ''}</div>
         </div>
         <div className="row wrap" style={{ gap: 6 }}>
@@ -222,6 +224,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
           </div>
         ))}
         {taskFiles.length > 0 && <div className="agent-msg sys"><Paperclip size={14} /> <div>Файлы задачи<MessageFiles files={taskFiles} bucket="task-files" /></div></div>}
+        {t.kind === 'ask' && t.status === 'answered' && mine && <div className="agent-msg wait small"><Clock size={14} /> Агент остановился и ждёт вашего решения. Ответьте ниже, он продолжит при следующей проверке.</div>}
         {t.status === 'waiting' && <div className="agent-msg wait small muted"><Clock size={14} /> Ждём ответ агента. {AGENT_PACE}</div>}
         <div ref={end} />
       </div>

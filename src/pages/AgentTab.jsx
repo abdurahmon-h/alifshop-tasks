@@ -21,6 +21,8 @@ export function skillFile(it) {
 }
 // Переход из колокольчика: sessionStorage agentView = 'thread:<id>' или 'change:<id>'
 function readJump() {
+  const u = new URL(window.location.href), a = Number(u.searchParams.get('agent'))
+  if (a) { u.searchParams.delete('agent'); window.history.replaceState(null, '', u.href); return { v: 'thread', id: a } }
   const j = sessionStorage.getItem('agentView'); if (!j) return null
   sessionStorage.removeItem('agentView')
   const [k, id] = j.split(':')

@@ -65,7 +65,7 @@ export default function BotPanel() {
   // при открытии раздела всегда перечитываем; дальше обновляет общий таймер (раз в 3 минуты и при возврате на вкладку)
   useEffect(() => { loadPanel() }, [])
   // колокольчик «Агент» открывает сразу нужную вкладку
-  const [tab, setTab] = useState(() => { const t = sessionStorage.getItem('botTab'); sessionStorage.removeItem('botTab'); return t || 'q' })
+  const [tab, setTab] = useState(() => { const t = sessionStorage.getItem('botTab'); sessionStorage.removeItem('botTab'); return t || (new URLSearchParams(window.location.search).get('agent') ? 'a' : 'q') })
   useEffect(() => { const f = () => { const t = sessionStorage.getItem('botTab'); if (t) { sessionStorage.removeItem('botTab'); setTab(t) } }; window.addEventListener('bot-tab', f); return () => window.removeEventListener('bot-tab', f) }, [])
   const canAnswer = botLevel === 'answer'
 

@@ -171,6 +171,23 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
     await m.waitForSelector('button:has-text("Открыть снова")')
   })
 
+  await step('Агент сам спрашивает руководителя: разговор «агент ждёт вашего ответа», колокольчик, ответ уходит агенту', async () => {
+    await m.reload(); await m.waitForSelector('.layout')
+    const th = await m.evaluate(() => window.shopAgent.ask('Карточка 76930', 'В категории уже есть карточка 76930 (SKU 100075201). Оставить как есть?'))
+    expect(th, 'не создан')
+    expect(/ERR/.test(as(ex1, `select agent_ask('x','y',null)`)), 'сотрудник спросил от имени агента')
+    await m.reload(); await m.waitForSelector('.layout')
+    await m.click('.bell-btn')
+    await m.click('text=Карточка 76930')
+    await m.waitForSelector('.pill:has-text("агент ждёт вашего ответа")')
+    await m.fill('textarea[aria-label="Сообщение"]', 'Оставь как есть')
+    await m.click('.agent-compose button:has-text("Отправить")')
+    await m.waitForSelector('.agent-msg.me:has-text("Оставь как есть")')
+    const inbox = as(ai, 'select agent_inbox()')
+    expect(inbox.includes('Оставь как есть') && inbox.includes('"kind": "ask"'), 'ответ не дошёл агенту')
+    await m.goto(BASE + `?agent=${th}#bot`); await m.waitForSelector('.agent-msg.ai:has-text("76930")')
+  })
+
   await step('Файлы: фото и документ в сообщении и в задаче агенту, агент видит их во входящих', async () => {
     const png = '/tmp/agent-test.png', txt = '/tmp/agent-test.txt'
     fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'))
