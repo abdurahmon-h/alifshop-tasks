@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Send, Plus, FlaskConical, ListPlus, Bot, CircleCheck, Clock, Lock, Unlock, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Send, Plus, FlaskConical, ListPlus, Bot, CircleCheck, Clock, Lock, Unlock, ExternalLink, Paperclip, X, FileText, FileSpreadsheet, FileImage, File as FileIcon, Download } from 'lucide-react'
 import { useApp } from '../store.js'
 import { supabase } from '../supabase.js'
 import { Empty, Dialog, Select } from '../components/ui.jsx'
@@ -11,6 +11,97 @@ import { Markdown } from '../lib/markdown.jsx'
 const fmt = (s) => (s ? new Date(s).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 const STATUS = { waiting: ['ждёт агента', 'c-amber'], answered: ['есть ответ', 'c-green'], closed: ['закрыт', 'c-gray'] }
 export const AGENT_PACE = 'Агент проверяет новые сообщения каждые 10 минут. Ответ придёт сюда и в колокольчик.'
+
+
+// Файлы: фото, Excel, Word, PDF, текст до 20 МБ, не больше 10 в сообщении
+const MAX = 20 * 1024 * 1024
+const ACCEPT = '.xlsx,.xls,.csv,.doc,.docx,.pdf,.txt,.rtf,.odt,.ods,image/*'
+const OK_EXT = /\.(xlsx|xls|csv|doc|docx|pdf|txt|rtf|odt|ods|png|jpe?g|gif|webp|heic|bmp)$/i
+const safe = (n) => n.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80) || 'file'
+const isImg = (f) => (f.mime || f.type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name)
+const fileIcon = (n) => (/\.(xlsx|xls|csv|ods)$/i.test(n) ? FileSpreadsheet : /\.(docx?|rtf|odt|pdf|txt)$/i.test(n) ? FileText : FileIcon)
+const fsize = (b) => (b < 1024 ? `${b} Б` : b < 1048576 ? `${Math.round(b / 1024)} КБ` : `${(b / 1048576).toFixed(1)} МБ`)
+
+function checkFiles(list, toast, have = 0) {
+  const arr = [...list]
+  const bad = arr.filter((f) => !OK_EXT.test(f.name))
+  const big = arr.filter((f) => f.size > MAX)
+  if (bad.length) toast(`Этот тип файла не поддерживается: ${bad.map((f) => f.name).join(', ')}`, true)
+  if (big.length) toast(`Файл больше 20 МБ: ${big.map((f) => f.name).join(', ')}`, true)
+  const good = arr.filter((f) => OK_EXT.test(f.name) && f.size <= MAX)
+  if (have + good.length > 10) { toast('Не больше 10 файлов за раз', true); return good.slice(0, Math.max(0, 10 - have)) }
+  return good
+}
+
+// Кнопка «Прикрепить» и список выбранных файлов (ещё не загружены)
+export function FilePicker({ files, setFiles, disabled }) {
+  const { toast } = useApp()
+  const input = useRef(null)
+  return (
+    <div className="agent-files-pick">
+      <button type="button" className="btn sm" disabled={disabled} onClick={() => input.current?.click()}><Paperclip size={14} /> Прикрепить файл или фото</button>
+      <input ref={input} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { const g = checkFiles(e.target.files, toast, files.length); setFiles((x) => [...x, ...g]); e.target.value = '' }} />
+      {files.map((f, i) => (
+        <span key={i} className="agent-file-chip">{f.name} <span className="muted">{fsize(f.size)}</span>
+          <button type="button" className="btn ghost icon sm" aria-label={`Убрать ${f.name}`} onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}><X size={13} /></button></span>
+      ))}
+    </div>
+  )
+}
+
+// Загрузить файлы в разговор и прикрепить к сообщению
+async function uploadToMessage(threadId, messageId, files, toast) {
+  const done = []
+  for (const f of files) {
+    const path = `${threadId}/${crypto.randomUUID()}-${safe(f.name)}`
+    const up = await supabase.storage.from('agent-files').upload(path, f, { contentType: f.type || undefined, upsert: false })
+    if (up.error) { toast(`Не загрузился ${f.name}: ${up.error.message}`, true); continue }
+    done.push({ name: f.name, path, size: f.size, mime: f.type || null })
+  }
+  if (done.length) {
+    const { error } = await supabase.rpc('agent_message_files', { p_message: messageId, p_files: done })
+    if (error) toast(error.message, true)
+  }
+}
+async function uploadToTask(taskId, files, me, toast) {
+  for (const f of files) {
+    const path = `${taskId}/${crypto.randomUUID()}-${safe(f.name)}`
+    const up = await supabase.storage.from('task-files').upload(path, f, { contentType: f.type || undefined, upsert: false })
+    if (up.error) { toast(`Не загрузился ${f.name}: ${up.error.message}`, true); continue }
+    const { error } = await supabase.from('task_files').insert({ task_id: taskId, name: f.name, path, size: f.size, mime: f.type || null, uploaded_by: me.id })
+    if (error) { await supabase.storage.from('task-files').remove([path]); toast(`Не сохранился ${f.name}: ${error.message}`, true) }
+  }
+}
+
+function MessageFiles({ files, bucket = 'agent-files' }) {
+  const { toast } = useApp()
+  const [urls, setUrls] = useState({})
+  useEffect(() => {
+    const imgs = files.filter(isImg)
+    if (!imgs.length) return
+    supabase.storage.from(bucket).createSignedUrls(imgs.map((f) => f.path), 3600).then(({ data }) => setUrls(Object.fromEntries((data || []).filter((u) => u.signedUrl).map((u) => [u.path, u.signedUrl]))))
+  }, [files, bucket])
+  const open = async (f, dl) => {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(f.path, 600, dl ? { download: f.name } : undefined)
+    if (error) return toast(error.message, true)
+    window.open(data.signedUrl, '_blank', 'noopener')
+  }
+  return (
+    <div className="agent-msg-files">
+      {files.map((f) => {
+        const I = isImg(f) ? FileImage : fileIcon(f.name)
+        return isImg(f) && urls[f.path] ? (
+          <button key={f.path} className="agent-thumb" onClick={() => open(f)} title={f.name}><img src={urls[f.path]} alt={f.name} /></button>
+        ) : (
+          <span key={f.path} className="agent-file-chip">
+            <button className="agent-file-open" onClick={() => open(f)}><I size={15} /> {f.name}</button> <span className="muted">{fsize(f.size || 0)}</span>
+            <button className="btn ghost icon sm" aria-label={`Скачать ${f.name}`} onClick={() => open(f, true)}><Download size={13} /></button>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
 
 export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
   const { me, nameOf } = useApp()
@@ -71,9 +162,11 @@ export function ThreadView({ id, items, onBack, onTask }) {
   const isManager = me.role === 'manager'
   const [t, setT] = useState(null)
   const [msgs, setMsgs] = useState([])
+  const [taskFiles, setTaskFiles] = useState([])
   const [text, setText] = useState('')
   const [asAgent, setAsAgent] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [files, setFiles] = useState([])
   const end = useRef(null)
   const load = useCallback(async () => {
     const [a, b] = await Promise.all([
@@ -81,6 +174,7 @@ export function ThreadView({ id, items, onBack, onTask }) {
       supabase.from('agent_messages').select('*').eq('thread_id', id).order('id'),
     ])
     setT(a.data || false); setMsgs(b.data || [])
+    if (a.data?.task_id) { const { data } = await supabase.from('task_files').select('*').eq('task_id', a.data.task_id).order('id'); setTaskFiles(data || []) }
   }, [id])
   useEffect(() => { load(); const h = setInterval(load, 30000); return () => clearInterval(h) }, [load])
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }) }, [msgs.length])
@@ -90,12 +184,13 @@ export function ThreadView({ id, items, onBack, onTask }) {
   const canWrite = (mine || (isManager && asAgent)) && t.status !== 'closed'
   const item = items.find((x) => x.id === t.item_id)
   const send = async () => {
-    if (!text.trim() || busy) return
+    if ((!text.trim() && !files.length) || busy) return
     setBusy(true)
-    const { error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: text, p_as_agent: isManager && (asAgent || !mine) })
+    const { data: mid, error } = await supabase.rpc('agent_chat_post', { p_thread: id, p_body: text.trim() || 'Файлы во вложении', p_as_agent: isManager && (asAgent || !mine) })
+    if (!error && files.length) await uploadToMessage(id, mid, files, toast)
     setBusy(false)
     if (error) return toast(error.message, true)
-    setText(''); load()
+    setText(''); setFiles([]); load()
   }
   const close = async () => {
     const { error } = await supabase.rpc('agent_chat_close', { p_thread: id, p_closed: t.status !== 'closed' })
@@ -123,8 +218,10 @@ export function ThreadView({ id, items, onBack, onTask }) {
           <div key={m.id} className={`agent-msg ${m.from_agent ? 'ai' : 'me'}`}>
             <div className="agent-msg-h small muted">{m.from_agent ? <><Bot size={13} /> AI Content Manager</> : nameOf(m.author_id)} · {fmt(m.created_at)}</div>
             {m.from_agent ? <div className="agent-md"><Markdown text={m.body} /></div> : <p className="bot-text">{m.body}</p>}
+            {m.files?.length > 0 && <MessageFiles files={m.files} />}
           </div>
         ))}
+        {taskFiles.length > 0 && <div className="agent-msg sys"><Paperclip size={14} /> <div>Файлы задачи<MessageFiles files={taskFiles} bucket="task-files" /></div></div>}
         {t.status === 'waiting' && <div className="agent-msg wait small muted"><Clock size={14} /> Ждём ответ агента. {AGENT_PACE}</div>}
         <div ref={end} />
       </div>
@@ -132,13 +229,14 @@ export function ThreadView({ id, items, onBack, onTask }) {
         <div className="card agent-compose">
           {isManager && mine && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={asAgent} onChange={(e) => setAsAgent(e.target.checked)} /> Ответить от имени агента</label>}
           {isManager && !mine && <span className="small muted">Ответ уйдёт от имени AI Content Manager.</span>}
-          {canWrite || (isManager && !mine) ? (
+          {canWrite || (isManager && !mine) ? (<>
             <div className="agent-compose-row">
               <textarea rows={3} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.kind === 'test' ? 'Уточните пример или задайте вопрос по результату' : 'Сообщение агенту'}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send() }} aria-label="Сообщение" />
-              <button className="btn primary" disabled={!text.trim() || busy} onClick={send}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить'}</button>
+              <button className="btn primary" disabled={(!text.trim() && !files.length) || busy} onClick={send}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить'}</button>
             </div>
-          ) : null}
+            <FilePicker files={files} setFiles={setFiles} disabled={busy} />
+          </>) : null}
         </div>
       )}
     </div>
@@ -150,6 +248,7 @@ export function NewThread({ kind, items, preset, onCancel, onDone }) {
   const skills = items.filter((x) => x.kind === 'skill' && !x.archived)
   const [f, setF] = useState(() => ({ title: preset?.title || '', body: '', item: preset?.item ?? skills[0]?.id ?? null }))
   const [busy, setBusy] = useState(false)
+  const [files, setFiles] = useState([])
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const item = items.find((x) => x.id === Number(f.item))
   const src = preset?.change ? `запрос № ${preset.change}` : preset?.draft != null ? 'ваш черновик (ещё не отправлен)' : 'текущий текст навыка'
@@ -160,6 +259,10 @@ export function NewThread({ kind, items, preset, onCancel, onDone }) {
       p_kind: kind, p_title: f.title || (kind === 'test' && item ? `Проверка: ${item.title}` : ''), p_body: f.body,
       p_item: kind === 'test' ? Number(f.item) || null : null, p_change: preset?.change ?? null, p_draft: preset?.draft ?? null,
     })
+    if (!error && files.length) {
+      const { data: first } = await supabase.from('agent_messages').select('id').eq('thread_id', data).order('id').limit(1).maybeSingle()
+      if (first) await uploadToMessage(data, first.id, files, toast)
+    }
     setBusy(false)
     if (error) return toast(error.message, true)
     toast('Отправлено агенту'); onDone(data)
@@ -183,6 +286,7 @@ export function NewThread({ kind, items, preset, onCancel, onDone }) {
         <label>{kind === 'chat' ? 'Вопрос' : 'Пример для проверки'}
           <textarea rows={6} maxLength={20000} value={f.body} onChange={set('body')}
             placeholder={kind === 'chat' ? 'Опишите вопрос. Можно вставить ссылку на товар или номер задачи.' : 'Дайте агенту товар (название, штрихкод или ссылку) и напишите, что должно получиться. Например: «Создай карточку, проверь, что объём указан в мл»'} /></label>
+        <FilePicker files={files} setFiles={setFiles} disabled={busy} />
         <div className="row wrap" style={{ gap: 8 }}>
           <button className="btn primary" disabled={!f.body.trim() || busy || (kind === 'test' && !item)} onClick={send}><Send size={15} /> {busy ? 'Отправляем…' : 'Отправить агенту'}</button>
           <button className="btn ghost" onClick={onCancel} disabled={busy}>Отмена</button>
@@ -193,7 +297,8 @@ export function NewThread({ kind, items, preset, onCancel, onDone }) {
 }
 
 export function TaskDialog({ thread, onClose, onDone }) {
-  const { types, toast } = useApp()
+  const { types, toast, me } = useApp()
+  const [files, setFiles] = useState([])
   const def = types.find((x) => x.name === 'Добавление товаров') || types[0]
   const [f, setF] = useState({ type: def?.id ?? null, title: '', partner: '', category: '', models: '', due: '', description: '' })
   const [busy, setBusy] = useState(false)
@@ -205,6 +310,10 @@ export function TaskDialog({ thread, onClose, onDone }) {
       p_thread: thread ?? null, p_type: f.type, p_title: f.title, p_partner: f.partner, p_category: f.category,
       p_models: f.models ? Number(f.models) : null, p_description: f.description, p_due: f.due || null,
     })
+    if (!error && files.length) {
+      const { data: th } = await supabase.from('agent_threads').select('task_id').eq('id', data).maybeSingle()
+      if (th?.task_id) await uploadToTask(th.task_id, files, me, toast)
+    }
     setBusy(false)
     if (error) return toast(error.message, true)
     toast('Задача поставлена на Content AI'); onDone(data)
@@ -224,6 +333,7 @@ export function TaskDialog({ thread, onClose, onDone }) {
           <label>Срок<input type="date" value={f.due} onChange={set('due')} /></label>
         </div>
         <label>Подробности<textarea rows={4} maxLength={3000} value={f.description} onChange={set('description')} placeholder="Ссылки на материалы, особые требования" /></label>
+        <FilePicker files={files} setFiles={setFiles} disabled={busy} />
         <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
           <button className="btn ghost" onClick={onClose} disabled={busy}>Отмена</button>
           <button className="btn primary" disabled={!f.title.trim() || busy} onClick={send}><ListPlus size={15} /> {busy ? 'Ставим…' : 'Поставить задачу'}</button>

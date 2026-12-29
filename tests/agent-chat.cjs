@@ -35,7 +35,7 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
   const rows = Object.fromEntries(sql("select email||'='||id from profiles").split('\n').map((l) => l.split('=')))
   const [boss, ex1, ex2, ai] = ['boss', 'exec1', 'exec2', 'contentai'].map((x) => rows[`${x}@test.local`])
   const clean = () => sql(`delete from agent_threads; delete from agent_changes; delete from agent_items; delete from notifications where kind='agent';
-    delete from task_assignees where task_id in (select id from tasks where description like '%из чата с агентом%'); delete from task_history where task_id in (select id from tasks where description like '%из чата с агентом%'); delete from tasks where description like '%из чата с агентом%'`)
+    delete from task_assignees where task_id in (select id from tasks where description like '%из чата с агентом%'); delete from task_history where task_id in (select id from tasks where description like '%из чата с агентом%'); delete from task_files where task_id in (select id from tasks where description like '%из чата с агентом%'); delete from tasks where description like '%из чата с агентом%'`)
   clean()
   sql(`delete from bot_access; insert into bot_access(user_id, level) values ('${ex1}','answer'),('${boss}','answer');
     insert into agent_items(kind, slug, title, description, body, sort) values
@@ -169,6 +169,39 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
     expect(sql(`select status from agent_threads where id=${tid}`) === 'answered', 'статус')
     await m.click('button:has-text("Закрыть")')
     await m.waitForSelector('button:has-text("Открыть снова")')
+  })
+
+  await step('Файлы: фото и документ в сообщении и в задаче агенту, агент видит их во входящих', async () => {
+    const png = '/tmp/agent-test.png', txt = '/tmp/agent-test.txt'
+    fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'))
+    fs.writeFileSync(txt, 'Список моделей: EY501, EY505')
+    await openAgent(a)
+    await a.locator('.bot-chips button', { hasText: 'Чат с агентом' }).click()
+    await a.click('button:has-text("Новый вопрос")')
+    await a.fill('input[placeholder^="Например: Как назвать"]', 'Фото товара')
+    await a.fill('textarea[placeholder^="Опишите вопрос"]', 'Подойдёт ли это фото?')
+    await a.locator('.agent-files-pick input[type=file]').setInputFiles([png, txt])
+    await a.waitForSelector('.agent-file-chip:has-text("agent-test.txt")')
+    await a.click('button:has-text("Отправить агенту")')
+    await a.waitForSelector('.agent-msg.me .agent-thumb img')
+    await a.waitForSelector('.agent-msg.me .agent-file-chip:has-text("agent-test.txt")')
+    const th = sql(`select id from agent_threads where title='Фото товара'`)
+    const inbox = as(ai, 'select agent_inbox()')
+    expect(inbox.includes(`${th}/`) && inbox.includes('agent-test.txt') && inbox.includes('agent-files'), 'агент не видит файлы')
+    expect(/ERR|^0$/.test(as(ex2, `select count(*) from storage.objects where bucket_id='agent-files'`)), 'чужой видит файлы чата')
+    await a.fill('textarea[aria-label="Сообщение"]', '')
+    await a.locator('.agent-compose input[type=file]').setInputFiles([txt])
+    await a.click('.agent-compose button:has-text("Отправить")')
+    await until(async () => (await a.locator('.agent-msg.me .agent-file-chip').count()) === 2, 'второй файл')
+    await a.click('button:has-text("Поставить задачу")')
+    await a.fill('input[placeholder^="Например: Завести"]', 'Обработать фото')
+    await a.locator('.agent-task-form input[type=file]').setInputFiles([png])
+    await a.click('.agent-task-form button:has-text("Поставить задачу")')
+    await a.waitForSelector('.agent-msg.sys:has-text("Файлы задачи") .agent-thumb img')
+    const tk = sql(`select task_id from agent_threads where id=${th}`)
+    expect(sql(`select count(*) from task_files where task_id=${tk}`) === '1', 'файл не в задаче')
+    expect(as(ai, 'select agent_inbox()').includes('task-files'), 'агент не видит файл задачи')
+    await a.screenshot({ path: `${SHOTS}/pc-files.png` })
   })
 
   await step('Темы и телефон: чат и песочница не вылезают за край', async () => {
