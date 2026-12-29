@@ -138,6 +138,12 @@ const CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
     const bad = [await call('create_task', { title: 'x', type: 'Другое', assignees: ['Никто'] }), await call('create_task', { title: 'x', type: 'Нет', assignees: [] }), await call('update_task', { id: 2, status: 'not_done' }), await call('get_task', { id: 999 }), await call('assign_task', { id: 2, remove: [B] })]
     expect(bad.every((x) => x.error) && sql('select count(*) from tasks') === '2', JSON.stringify(bad))
   })
+  await step('Параллельные вызовы не мешают друг другу', async () => {
+    for (let i = 0; i < 8; i++) {
+      const r = await Promise.all([call('team_info'), call('find_tasks'), call('get_task', { id: 2 }), call('find_tasks', { state: 'closed' }), call('team_info')])
+      expect(r.every((x) => !x.error), JSON.stringify(r.filter((x) => x.error)))
+    }
+  })
   await step('Сессии не копятся, другие входы сотрудника целы', async () => {
     const before = sql(`select count(*) from auth.sessions where user_id='${boss}'`)
     await call('team_info')

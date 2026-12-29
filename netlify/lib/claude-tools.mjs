@@ -14,14 +14,20 @@ const today = () => new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 10) /
 class Refuse extends Error {} // понятный текст для Claude; остальные ошибки наружу не показываем
 const check = ({ data, error }) => { if (error) { console.error('claude db:', error.message); throw new Refuse(error.message) } return data }
 
+// Одноразовая ссылка у сотрудника одна: новая гасит прежнюю, а Claude вызывает действия и параллельно.
+// Поэтому неудачный вход повторяем со случайной паузой, чтобы вызовы разошлись. Задач вход не касается.
 async function signInAs(me) {
-  const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: me.email })
-  if (error) throw error
-  const db = createClient(SUPABASE_URL, PUBLIC_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
-  const r = await db.auth.verifyOtp({ token_hash: data.properties.hashed_token, type: 'email' })
-  if (r.error) throw r.error
-  if (r.data.user?.id !== me.id) throw new Error('вход не того сотрудника')
-  return { db, token: r.data.session.access_token }
+  for (let n = 1; ; n++) {
+    const db = createClient(SUPABASE_URL, PUBLIC_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+    const made = await admin.auth.admin.generateLink({ type: 'magiclink', email: me.email })
+    const r = made.error ? made : await db.auth.verifyOtp({ token_hash: made.data.properties.hashed_token, type: 'email' })
+    if (!r.error) {
+      if (r.data.user?.id !== me.id) throw new Error('вход не того сотрудника')
+      return { db, token: r.data.session.access_token }
+    }
+    if (r.error.status === 429 || n === 8) throw r.error // лимит запросов повтором не обойти
+    await new Promise((ok) => setTimeout(ok, 50 + Math.random() * 300 * n))
+  }
 }
 
 const RULES = `Таск-менеджер команды Alif Shop. Все действия выполняются от имени подключившего его руководителя.
@@ -69,7 +75,7 @@ export function buildServer(me, site) {
         return { content: [{ type: 'text', text: JSON.stringify(await run(input, ctx)) }] }
       } catch (e) {
         if (!(e instanceof Refuse)) console.error('claude tool:', name, e)
-        return { isError: true, content: [{ type: 'text', text: e instanceof Refuse ? e.message : 'Сбой на сервере. Действие могло выполниться: проверьте задачу, прежде чем повторять.' }] }
+        return { isError: true, content: [{ type: 'text', text: e instanceof Refuse ? e.message : !s ? 'Не удалось войти на сайт задач. Ничего не изменено, можно повторить.' : annotations.readOnlyHint ? 'Сбой на сервере, можно повторить.' : 'Сбой на сервере. Действие могло выполниться: проверьте задачу, прежде чем повторять.' }] }
       } finally {
         await s?.db.auth.signOut({ scope: 'local' }).catch(() => {})
       }
