@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target, Handshake, CircleX, Bot } from 'lucide-react'
+import { Bell as BellIcon, UserPlus, MessageSquare, Play, CircleCheck, CalendarClock, AlertTriangle, Heart, CheckCheck, Palette, Target, Handshake, CircleX, Bot, BellRing, Hourglass } from 'lucide-react'
 import { supabase } from '../supabase.js'
 import { useApp } from '../store.js'
 import { ago } from '../constants.js'
@@ -13,6 +13,9 @@ const KIND = {
   comment: { icon: MessageSquare, cls: 't-violet', text: (who) => `${who} оставил(а) комментарий` },
   taken: { icon: Play, cls: 't-acc', text: (who) => `${who} взял(а) вашу заявку в работу` },
   closed: { icon: CircleCheck, cls: 't-green', text: (who) => `${who} закрыл(а) задачу` },
+  task_done: { icon: CircleCheck, cls: 't-green', text: () => 'Задача, которую вы поставили, выполнена' },
+  timer: { icon: Hourglass, cls: 't-orange', text: () => 'Таймер закончился' },
+  remind: { icon: BellRing, cls: 't-acc', text: () => 'Напоминание' },
   due: { icon: CalendarClock, cls: 't-orange', text: () => 'Завтра срок' },
   overdue: { icon: AlertTriangle, cls: 't-red', text: () => 'Срок прошёл' },
   kudos: { icon: Heart, cls: 't-red', text: (who) => `${who} говорит спасибо` },
@@ -52,6 +55,7 @@ export default function Bell() {
       supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => {})
     }
     if (n.task_id) openTask(n.task_id)
+    else if (n.ref?.startsWith('lead:')) go(`leads/${n.ref.split(':')[1]}`)
     else if (n.kind === 'bot') go('bot')
     else if (n.kind === 'agent') { const r = (n.ref || '').split(':'); sessionStorage.setItem('agentView', r[0] === 'agent-c' ? `thread:${r[1]}` : `change:${r[1]}`); sessionStorage.setItem('botTab', 'a'); go('bot'); window.dispatchEvent(new Event('bot-tab')) }
     else if (n.kind === 'kudos') go('motivation')

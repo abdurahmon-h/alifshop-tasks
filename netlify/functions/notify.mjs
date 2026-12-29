@@ -1,4 +1,5 @@
 import { admin, json, currentProfile, tg, esc, safe } from '../lib/shared.mjs'
+import { deliverPending } from '../lib/deliver.mjs'
 import { askKeyboard, tellSender } from '../lib/requests.mjs'
 
 const STATUS = { done: '✅ Завершена', not_done: '⛔ Не завершена' }
@@ -76,7 +77,9 @@ export default safe(async (req) => {
   } else if (event === 'closed') {
     if (!['done', 'not_done'].includes(task.status)) return json({ ok: true, skipped: true })
     const { data: managers } = await admin.from('profiles').select('id').eq('role', 'manager').eq('active', true)
-    targets = [task.created_by, ...(managers || []).map((m) => m.id)].filter((id) => id && id !== me.id)
+    // автору о выполненной задаче — отдельное сообщение (его создала база); без него хватит общего ниже
+    if (task.status === 'done') await deliverPending(site, task.id).catch((e) => console.error('task_done:', e.message))
+    targets = [task.created_by, ...(managers || []).map((m) => m.id)].filter((id) => id && id !== me.id && !(task.status === 'done' && id === task.created_by))
     const reason = task.status === 'not_done' ? `\nПричина: ${esc(task.reason)}${task.reason_comment ? ` — ${esc(task.reason_comment)}` : ''}` : ''
     text = `${STATUS[task.status]}\n${head}${reason}\nИсполнитель: ${esc(me.full_name)}${link}`
   } else if (event === 'created') {
