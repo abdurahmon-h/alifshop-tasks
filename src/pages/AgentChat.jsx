@@ -112,6 +112,8 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
   const [who, setWho] = useState('all')
   const load = useCallback(async () => {
     let q = supabase.from('agent_threads').select('*').in('kind', kind === 'chat' ? ['chat', 'ask'] : [kind]).order('updated_at', { ascending: false }).limit(200)
+    if (who === 'closed') q = q.eq('status', 'closed')
+    else q = q.neq('status', 'closed')
     if (who === 'mine') q = q.eq('author_id', me.id)
     if (who === 'waiting') q = q.eq('status', 'waiting')
     if (who === 'ask') q = q.eq('kind', 'ask').eq('status', 'answered')
@@ -136,11 +138,11 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
       </div>
       {(
         <div className="bot-chips" role="group" aria-label="Какие разговоры показать">
-          {[['all', 'Все'], ['mine', 'Мои'], ...(kind === 'chat' ? [['ask', 'Агент ждёт ответа']] : []), ['waiting', 'Ждут агента']].map(([k, l]) => <button key={k} className={who === k ? 'on' : ''} aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
+          {[['all', 'Все'], ['mine', 'Мои'], ...(kind === 'chat' ? [['ask', 'Агент ждёт ответа']] : []), ['waiting', 'Ждут агента'], ['closed', 'Закрытые']].map(([k, l]) => <button key={k} className={who === k ? 'on' : ''} aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
         </div>
       )}
       {!list ? <div className="bot-loading">Загружаем…</div> : !list.length ? (
-        <Empty title={kind === 'chat' ? 'Разговоров пока нет' : 'Проверок пока нет'}>{kind === 'chat' ? 'Нажмите «Новый вопрос» или «Задача агенту».' : 'Откройте навык или запрос и нажмите «Проверить в песочнице», или «Новая проверка».'}</Empty>
+        who === 'closed' ? <Empty title="Закрытых пока нет">Закрытые разговоры появятся здесь. Их можно открыть снова.</Empty> : <Empty title={kind === 'chat' ? 'Разговоров пока нет' : 'Проверок пока нет'}>{kind === 'chat' ? 'Нажмите «Новый вопрос» или «Задача агенту».' : 'Откройте навык или запрос и нажмите «Проверить в песочнице», или «Новая проверка».'}</Empty>
       ) : (
         <div className="agent-threads">
           {list.map((t) => (

@@ -261,6 +261,8 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
           if (o > 1) bad.push(`${n} ${what}: ${o}`)
         }
         await p.locator('.bot-chips button', { hasText: 'Чат с агентом' }).click(); await p.waitForSelector('.agent-thread'); await chk('список'); await p.screenshot({ path: `${SHOTS}/${n}-1-list.png` })
+        if (await p.locator('.agent-thread:has-text("Категория для аэрогрилей")').count()) throw new Error('закрытый разговор виден во «Все»')
+        await p.locator('.agent-chat .bot-chips button', { hasText: 'Закрытые' }).click()
         await p.click('.agent-thread:has-text("Категория для аэрогрилей")'); await p.waitForSelector('.agent-msg.ai'); await chk('разговор'); await p.screenshot({ path: `${SHOTS}/${n}-2-thread.png`, fullPage: true })
         await p.locator('.bot-chips button', { hasText: 'Песочница' }).click(); await p.click('button:has-text("Новая проверка")'); await chk('новая проверка'); await p.screenshot({ path: `${SHOTS}/${n}-3-test.png` })
       }
