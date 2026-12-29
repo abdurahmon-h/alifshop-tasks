@@ -19,6 +19,7 @@ const KIND = {
   reward: { icon: Palette, cls: 't-violet', text: () => 'Награда открыта' },
   bot: { icon: Bot, cls: 't-acc', text: () => 'Бот заявок: нужен ответ' },
   quest: { icon: Target, cls: 't-orange', text: () => 'Новое задание' },
+  agent: { icon: Bot, cls: 't-violet', text: (who, n) => (n?.ref?.startsWith('agent-r:') ? 'Агент: решение по вашему запросу' : `${who} предлагает изменить агента`) },
 }
 
 // Колокольчик: последние 40 уведомлений, обновляется раз в минуту и при возврате на вкладку
@@ -52,6 +53,7 @@ export default function Bell() {
     }
     if (n.task_id) openTask(n.task_id)
     else if (n.kind === 'bot') go('bot')
+    else if (n.kind === 'agent') { sessionStorage.setItem('botTab', 'a'); go('bot'); window.dispatchEvent(new Event('bot-tab')) }
     else if (n.kind === 'kudos') go('motivation')
     else if (n.kind === 'reward' || n.kind === 'quest') go('profile')
   }
@@ -76,7 +78,7 @@ export default function Bell() {
               <button key={n.id} className={`notif-item${n.read_at ? '' : ' unread'}`} onClick={() => openOne(n, close)}>
                 <span className={`ib ${k.cls}`}><I size={14} /></span>
                 <span className="notif-body">
-                  <span className="notif-t">{k.text(who)}</span>
+                  <span className="notif-t">{k.text(who, n)}</span>
                   {n.text && <span className="notif-s">{n.text}</span>}
                   <span className="notif-at">{ago(n.created_at)}</span>
                 </span>

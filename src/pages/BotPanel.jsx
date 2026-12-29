@@ -5,6 +5,7 @@ import { callFn } from '../supabase.js'
 import { usePanel, loadPanel, act, waitingFor, parseBotTime, botDate } from '../lib/botPanel.js'
 import { Empty, Dialog, SearchBox, Select } from '../components/ui.jsx'
 import { TemplatePicker, PartnerCard, Broadcast, Stats, Journal, Settings } from './BotManage.jsx'
+import AgentTab from './AgentTab.jsx'
 
 const ACTIVE = ['Новая', 'В работе', 'Черновик']
 const STATUS_CLS = { 'Новая': 'c-blue', 'В работе': 'c-amber', 'Черновик': 'c-gray', 'Готово': 'c-green', 'Закрыта': 'c-gray' }
@@ -63,7 +64,9 @@ export default function BotPanel() {
   const { data, loading, error, notConnected, at } = usePanel()
   // при открытии раздела всегда перечитываем; дальше обновляет общий таймер (раз в 3 минуты и при возврате на вкладку)
   useEffect(() => { loadPanel() }, [])
-  const [tab, setTab] = useState('q')
+  // колокольчик «Агент» открывает сразу нужную вкладку
+  const [tab, setTab] = useState(() => { const t = sessionStorage.getItem('botTab'); sessionStorage.removeItem('botTab'); return t || 'q' })
+  useEffect(() => { const f = () => { const t = sessionStorage.getItem('botTab'); if (t) { sessionStorage.removeItem('botTab'); setTab(t) } }; window.addEventListener('bot-tab', f); return () => window.removeEventListener('bot-tab', f) }, [])
   const canAnswer = botLevel === 'answer'
 
   const open = useMemo(() => {
@@ -96,9 +99,10 @@ export default function BotPanel() {
         <button className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>Статистика</button>
         <button className={tab === 'j' ? 'on' : ''} onClick={() => setTab('j')}>Журнал</button>
         <button className={tab === 'c' ? 'on' : ''} onClick={() => setTab('c')}>Настройки</button>
+        <button className={tab === 'a' ? 'on' : ''} onClick={() => setTab('a')}>Агент</button>
       </div>
 
-      {notConnected ? (
+      {tab === 'a' ? <AgentTab /> : notConnected ? (
         <Empty title="Раздел ещё не подключён к боту заявок">Когда ключ бота заявок появится в настройках сайта, здесь появятся вопросы и заявки.</Empty>
       ) : !data ? (
         error ? (
