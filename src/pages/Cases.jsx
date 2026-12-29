@@ -4,6 +4,8 @@ import { supabase } from '../supabase.js'
 import { useApp, TASK_FIELDS } from '../store.js'
 import { STATUS_VIEW, statusKey, typeIcon, isOverdue, fmtShort, fmtDateTime, ago, isCaseType } from '../constants.js'
 import { Kpi, BarList } from '../components/charts.jsx'
+import { fetchReminders, isDue } from '../lib/reminders.js'
+import { ReminderTags } from '../components/Reminders.jsx'
 import { Avatar, Empty, SearchBox, TypeMark, Select } from '../components/ui.jsx'
 
 const DAY = 86400000
@@ -12,6 +14,7 @@ const FILTERS = [
   { id: 'open', label: 'Открытые' },
   { id: 'queue', label: 'Без ответственного' },
   { id: 'overdue', label: 'Просроченные' },
+  { id: 'due', label: 'Пора заняться' },
   { id: 'closed', label: 'Закрытые' },
   { id: 'all', label: 'Все' },
 ]
@@ -21,6 +24,7 @@ export default function Cases() {
   const { types, version, nameOf, openTask, typeOf, newTask, toast } = useApp()
   const caseTypes = useMemo(() => types.filter(isCaseType), [types])
   const [tasks, setTasks] = useState([])
+  const [rem, setRem] = useState(new Map())
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('open')
   const [typeId, setTypeId] = useState('')
@@ -37,6 +41,9 @@ export default function Cases() {
       .limit(1000)
       .then(({ data }) => (setTasks(data || []), setLoading(false)))
   }, [caseTypes, version])
+
+  // таймеры меняют в открытом кейсе поверх списка: «version» тогда растёт
+  useEffect(() => { fetchReminders('task_id').then(setRem).catch((e) => console.warn('reminders:', e.message)) }, [version])
 
   const stats = useMemo(() => {
     const now = Date.now()
@@ -65,6 +72,7 @@ export default function Cases() {
     if (filter === 'open' && !isOpen(t)) return false
     if (filter === 'queue' && !(isOpen(t) && t.in_queue)) return false
     if (filter === 'overdue' && !(isOpen(t) && isOverdue(t))) return false
+    if (filter === 'due' && !(isOpen(t) && (rem.get(t.id) || []).some(isDue))) return false
     if (filter === 'closed' && isOpen(t)) return false
     if (typeId && t.type_id !== Number(typeId)) return false
     if (search && !`${t.title} ${t.partner || ''} ${t.order_no || ''} ${t.contact || ''} ${t.id}`.toLowerCase().includes(search.toLowerCase())) return false
@@ -173,7 +181,8 @@ export default function Cases() {
                     )}
                   </td>
                   <td className="nowrap small">
-                    {t.due_date ? (isOpen(t) && isOverdue(t) ? <span className="pill c-red">просрочен {fmtShort(t.due_date)}</span> : fmtShort(t.due_date)) : <span className="faint">—</span>}
+                    {t.due_date ? (isOpen(t) && isOverdue(t) ? <span className="pill c-red">просрочен {fmtShort(t.due_date)}</span> : fmtShort(t.due_date)) : !rem.get(t.id) && <span className="faint">—</span>}
+                    {isOpen(t) && <ReminderTags list={rem.get(t.id)} />}
                   </td>
                   <td className="nowrap muted small" title={fmtDateTime(t.created_at)}>
                     {ago(t.created_at)}

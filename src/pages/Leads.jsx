@@ -4,11 +4,13 @@ import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
 import { fmtShort, STATUS_VIEW } from '../constants.js'
 import { LEAD_FIELDS, LEAD_STATUS, leadState, parseLeads, normName, isPartner, linkHref, linkLabel, telHref } from '../lib/leads.js'
+import { fetchReminders, isDue } from '../lib/reminders.js'
+import Reminders, { ReminderTags } from '../components/Reminders.jsx'
 import { Avatar, Dialog, Empty, PeoplePicker, Popover, SearchBox, Select } from '../components/ui.jsx'
 
 const FILTERS = [
   { id: 'all', label: 'Все' }, { id: 'free', label: 'Свободные' }, { id: 'work', label: 'В работе' },
-  { id: 'talked', label: 'Ждут итога' }, { id: 'agreed', label: 'Договорились' }, { id: 'refused', label: 'Отказ' },
+  { id: 'due', label: 'Пора связаться' }, { id: 'talked', label: 'Ждут итога' }, { id: 'agreed', label: 'Договорились' }, { id: 'refused', label: 'Отказ' },
 ]
 const errText = (e) => (e.code === '23505' ? 'Лист с таким названием уже есть' : e.code === '23503' ? 'В листе есть магазины: сначала перенесите или удалите их' : e.message)
 
@@ -29,6 +31,7 @@ export default function Leads({ openId }) {
   const [lists, setLists] = useState([])
   const [leads, setLeads] = useState(null)
   const [work, setWork] = useState(new Map())
+  const [rem, setRem] = useState(new Map())
   const [error, setError] = useState('')
   const [listId, setListId] = useState(null) // null — все листы
   const [filter, setFilter] = useState('all')
@@ -38,21 +41,22 @@ export default function Leads({ openId }) {
 
   const load = useCallback(async () => {
     try {
-      const [li, le, ta] = await Promise.all([
+      const [li, le, ta, re] = await Promise.all([
         fetchAll(() => supabase.from('lead_lists').select('*').order('id')),
         fetchAll(() => supabase.from('leads').select('*').order('name').order('id')),
         fetchAll(() => supabase.rpc('lead_tasks')),
+        fetchReminders('lead_id'),
       ])
       const m = new Map()
       ta.forEach((t) => m.set(t.lead_id, [...(m.get(t.lead_id) || []), t]))
-      setLists(li); setLeads(le); setWork(m); setError('')
+      setLists(li); setLeads(le); setWork(m); setRem(re); setError('')
     } catch (e) {
       setError(e.message)
     }
   }, [])
   useEffect(() => { load() }, [load, version])
 
-  const all = useMemo(() => (leads || []).map((l) => ({ ...l, st: leadState(l, work.get(l.id)) })), [leads, work])
+  const all = useMemo(() => (leads || []).map((l) => ({ ...l, st: leadState(l, work.get(l.id)), rem: rem.get(l.id) || [] })), [leads, work, rem])
   const inList = all.filter((l) => !listId || l.list_id === listId)
   const goodsOptions = useMemo(() => {
     const names = [...new Set(all.filter((l) => !listId || l.list_id === listId).map((l) => l.goods.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'))
@@ -60,8 +64,10 @@ export default function Leads({ openId }) {
   }, [all, listId])
   const q = search.trim().toLowerCase()
   const found = inList.filter((l) => (!goods || l.goods.trim() === goods) && (!q || LEAD_FIELDS.some((f) => l[f.id].toLowerCase().includes(q))))
-  const shown = found.filter((l) => filter === 'all' || l.st.id === filter)
-  const count = (id) => (id === 'all' ? found.length : found.filter((l) => l.st.id === id).length)
+  // «Пора связаться»: истёк таймер или подошло напоминание
+  const match = (l, id) => id === 'all' || (id === 'due' ? l.rem.some((r) => isDue(r) && (r.kind === 'remind' || !l.result)) : l.st.id === id)
+  const shown = found.filter((l) => match(l, filter))
+  const count = (id) => found.filter((l) => match(l, id)).length
   const curList = lists.find((l) => l.id === listId)
   const canList = (l) => me.role === 'manager' || l.created_by === me.id
   const canOpenTask = (t) => me.role !== 'requester' || t.users.includes(me.id)
@@ -143,6 +149,7 @@ export default function Leads({ openId }) {
                           {t.users.map((u) => <Avatar key={u} id={u} />)} {t.users.map(nameOf).join(', ')}
                         </div>
                       )}
+                      <ReminderTags list={l.rem} quietTimer={!!l.result} />
                     </td>
                     <td className="ld-act" onClick={(e) => e.target.closest('button') && e.stopPropagation()}>
                       {l.st.open
@@ -277,6 +284,7 @@ function LeadDialog({ lead, lists, listId, leads, tasks = [], onClose, onDone, o
             </div>
           </div>
         )}
+        {lead && <Reminders leadId={lead.id} quiet={!!lead.result} onChange={reload} />}
         <div className="form-grid">
           {input('name', { autoFocus: !lead, maxLength: 200, placeholder: 'Например, Olami Bolo' })}
           <ListField lists={lists} value={list} onChange={setList} />

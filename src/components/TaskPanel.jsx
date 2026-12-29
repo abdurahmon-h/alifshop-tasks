@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone, Archive, ArchiveRestore } from 'lucide-react'
+import { X, Maximize2, Minimize2, Link2, MoreHorizontal, Trash2, Undo2, CircleDot, Users, Tag, Flag, Store, FolderTree, Calendar, Hash, Layers, UserPen, Clock, Plus, ListChecks, MessageSquare, Receipt, Phone, Archive, ArchiveRestore, BellRing } from 'lucide-react'
 import { supabase, notify } from '../supabase.js'
 import { useApp } from '../store.js'
 import { STATUSES, STATUS_LABEL, STATUS_VIEW, statusKey, PRIORITIES, PRIORITY_COLOR, fmtDateTime, typeIcon, typeColor, ago, isCaseType } from '../constants.js'
@@ -7,6 +7,7 @@ import { changeStatus } from '../statusChange.js'
 import ProductsEditor from './ProductsEditor.jsx'
 import TaskFiles from './TaskFiles.jsx'
 import { RequestBanner } from './Requests.jsx'
+import Reminders from './Reminders.jsx'
 import { TaskNotes } from './Notes.jsx'
 import ReasonDialog from './ReasonDialog.jsx'
 import { Avatar, PeoplePicker, OptionPicker, Popover, Dialog, TypeMark, PartnerInput } from './ui.jsx'
@@ -455,6 +456,13 @@ export default function TaskPanel({ id, onClose }) {
           <span className="muted">{fmtDateTime(task.created_at)}{task.closed_at ? ` · закрыта ${fmtDateTime(task.closed_at)}` : ''}</span>
         </Prop>
       </div>
+
+      {(isCase || task.lead_id) && (
+        <div className="peek-sec">
+          <div className="peek-sec-head"><BellRing size={16} /> Таймер и напоминания</div>
+          {task.lead_id ? <Reminders leadId={task.lead_id} onChange={refresh} /> : <Reminders taskId={task.id} quiet={!!task.closed_at || !!task.bin} onChange={refresh} />}
+        </div>
+      )}
 
       <TaskNotes taskId={task.id} />
 
