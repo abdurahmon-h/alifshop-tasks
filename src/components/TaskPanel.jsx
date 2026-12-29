@@ -401,6 +401,7 @@ export default function TaskPanel({ id, onClose }) {
         </Prop>
         <Prop icon={Store} name="Партнёр" editable={canEdit}>
           <PartnerInput shops={shops} value={form.partner || ''} disabled={!canEdit} onChange={setField('partner')} onBlur={blurSave('partner', (v) => v?.trim() || null)} placeholder="Пусто" />
+          {task.lead_id && <a className="link small ld-from" href={`#leads/${task.lead_id}`} onClick={onClose}>Карточка будущего партнёра</a>}
         </Prop>
         {(isCase || task.order_no) && (
           <Prop icon={Receipt} name="Номер заказа" editable={canEdit}>

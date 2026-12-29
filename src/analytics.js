@@ -2,7 +2,7 @@ import { supabase } from './supabase.js'
 import { productsOf, DAY } from './lib/products.js'
 export { productsOf, DAY }
 
-const FIELDS = 'id,title,type_id,partner,category,models_count,status,in_queue,created_at,assigned_at,closed_at,due_date,legacy,legacy_assignee,team_id,created_by,reason,task_assignees(user_id)'
+const FIELDS = 'id,title,type_id,partner,category,models_count,status,in_queue,created_at,assigned_at,closed_at,due_date,legacy,legacy_assignee,team_id,created_by,reason,lead_id,task_assignees(user_id)'
 
 // Все задачи постранично (в базе лимит 1000 строк за запрос)
 export async function fetchAllTasks() {
@@ -53,6 +53,8 @@ export function summarize({ tasks, products }, types, from, to) {
   // партнёр «привлечён», если его первая задача за всё время попала в период
   const first = new Map()
   for (const t of tasks) {
+    // переговоры с потенциальным партнёром ещё не привлечение: считаем с задачи на подключение
+    if (t.lead_id && !partnerTypeIds.has(t.type_id)) continue
     const p = normPartner(t.partner)
     if (!p) continue
     const d = new Date(t.created_at)

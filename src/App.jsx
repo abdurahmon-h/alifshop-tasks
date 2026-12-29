@@ -1,6 +1,6 @@
 import { useAgentCount } from './lib/agentCount.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote, Bot } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote, Bot, Handshake } from 'lucide-react'
 import { supabase, configured, callFn } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -22,6 +22,7 @@ import Bin from './pages/Bin.jsx'
 import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
 import Notes from './pages/Notes.jsx'
+import Leads from './pages/Leads.jsx'
 import Motivation from './pages/Motivation.jsx'
 import BotPanel from './pages/BotPanel.jsx'
 import { usePanel, usePanelRefresh, openCount, resetPanel } from './lib/botPanel.js'
@@ -43,6 +44,7 @@ const PAGES = [
   { id: 'mine', label: 'Мои заявки', icon: Send, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'new', label: 'Новая заявка', icon: Plus, roles: ['requester'], sec: 'Работа' },
   { id: 'cases', label: 'Кейсы и жалобы', icon: Siren, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
+  { id: 'leads', label: 'Будущие партнёры', icon: Handshake, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   // у отдела по работе с партнёрами первым разделом остаются «Мои заявки»
   { id: 'notes', label: 'Заметки', icon: StickyNote, roles: ['requester'], sec: 'Работа' },
   // доступ к «Боту заявок» выдаётся по сотрудникам (таблица bot_access), а не по роли
@@ -327,6 +329,7 @@ export default function App() {
           {current.id === 'tasks' && <TasksBoard key="all" />}
           {current.id === 'board' && <TasksBoard key="mine" mine />}
           {current.id === 'notes' && <Notes />}
+          {current.id === 'leads' && <Leads openId={Number(route[1]) || null} />}
           {current.id === 'queue' && <Queue />}
           {current.id === 'new' && <NewRequest />}
           {current.id === 'mine' && <MyRequests />}
