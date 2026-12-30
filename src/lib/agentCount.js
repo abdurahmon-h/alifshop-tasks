@@ -37,4 +37,5 @@ export async function markAgentRead(meId, refs) {
   q = refs.thread ? q.like('ref', `agent-c:${refs.thread}:%`) : q.in('ref', [`agent:${refs.change}`, `agent-r:${refs.change}`])
   await q
   window.dispatchEvent(new Event('agent-count'))
+  window.dispatchEvent(new Event('notif-changed'))
 }
