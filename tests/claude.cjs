@@ -101,7 +101,7 @@ const CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
     const i = await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' } })
     expect(i.serverInfo.name === 'shop-tasks' && /Alif Shop/.test(i.instructions), JSON.stringify(i))
     const { tools } = await rpc('tools/list', {})
-    expect(tools.map((t) => t.name).join() === 'team_info,find_tasks,get_task,create_task,assign_task,update_task,archive_task', tools.map((t) => t.name).join())
+    expect(tools.map((t) => t.name).join() === 'team_info,find_tasks,get_task,create_task,assign_task,update_task,archive_task,remind_me', tools.map((t) => t.name).join())
     expect(tools.every((t) => t.annotations.readOnlyHint !== undefined), 'нет пометок')
   })
   const names = Object.fromEntries(sql("select email||'='||full_name from profiles").split('\n').map((l) => l.split('=')))
@@ -133,6 +133,21 @@ const CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
     expect(sql("select status||'|'||reason_comment from tasks where id=1") === 'not_done|Партнёр отказался', 'закрытие')
     await call('archive_task', { id: 1 }); expect(sql('select bin from tasks where id=1') === 'archive', 'архив')
     await call('archive_task', { id: 1, restore: true }); expect(sql('select bin is null from tasks where id=1') === 't', 'возврат')
+  })
+  await step('Напоминание себе: только в свой колокольчик, целиком, без повтора и без Telegram', async () => {
+    tg.length = 0
+    const text = 'План на сегодня:\n1. Оценочный лист\n2. Стиралка\n3. Встреча в 15:00'
+    expect((await call('remind_me', { text })).shown && (await call('remind_me', { text })).repeated, 'повтор')
+    expect((await call('remind_me', { text: 'Пора', task_id: 2 })).shown && (await call('remind_me', { text: 'x', task_id: 999 })).error, 'задача')
+    expect(sql("select count(*)||':'||count(distinct user_id)||':'||min(user_id::text) from notifications where kind='remind'") === `2:1:${boss}`, 'получатель')
+    await fetch(`${BASE}/api/reminders`, { method: 'POST' }); expect(!tg.length, 'ушло в Telegram')
+    const see = async (email, opts) => { const c = await browser.newContext(opts), p = await c.newPage(); p.setDefaultTimeout(10000); await p.goto(BASE); await p.fill('input[type=email]', email); await p.fill('input[type=password]', 'Test12345!'); await p.click('button:has-text("Войти")'); await p.locator('.bell-btn:visible').click(); await p.waitForSelector('.notif-item'); return [c, p] }
+    for (const [k, o] of [['pc', {}], ['mob', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+      const [c, p] = await see('boss@test.local', o); await p.locator('.notif-item:has-text("Стиралка")').waitFor(); await p.screenshot({ path: `${SHOTS}/remind-me-${k}.png` })
+      if (k === 'mob') { await p.click('.notif-item:has-text("Пора")'); await p.locator('.peek:has-text("15:00 План")').waitFor() }
+      await c.close()
+    }
+    const [c, p] = await see('exec1@test.local'); expect(!(await p.locator('.notif-item:has-text("Стиралка")').count()), 'видит коллега'); await c.close()
   })
   await step('Понятные ошибки, ничего лишнего не создаётся', async () => {
     const bad = [await call('create_task', { title: 'x', type: 'Другое', assignees: ['Никто'] }), await call('create_task', { title: 'x', type: 'Нет', assignees: [] }), await call('update_task', { id: 2, status: 'not_done' }), await call('get_task', { id: 999 }), await call('assign_task', { id: 2, remove: [B] })]
