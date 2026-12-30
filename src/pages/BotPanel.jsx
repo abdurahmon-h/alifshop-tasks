@@ -4,7 +4,7 @@ import { RefreshCw, MessageCircleQuestion, MessagesSquare, FolderOpen, Check, X,
 import { useApp } from '../store.js'
 import { callFn } from '../supabase.js'
 import { usePanel, loadPanel, act, waitingFor, parseBotTime, botDate } from '../lib/botPanel.js'
-import { Empty, Dialog, SearchBox, Select } from '../components/ui.jsx'
+import { Empty, Dialog, SearchBox } from '../components/ui.jsx'
 import { TemplatePicker, PartnerCard, Broadcast, Stats, Journal, Settings } from './BotManage.jsx'
 import AgentTab from './AgentTab.jsx'
 
@@ -261,6 +261,9 @@ function MessageCard({ id, m, canAnswer }) {
   )
 }
 
+// листы раздела «Заявки»: общий и по каждому статусу
+const SHEETS = [['', 'Все'], ['Новая', 'Новые'], ['В работе', 'В работе'], ['Черновик', 'Черновики'], ['Готово', 'Готовые'], ['Закрыта', 'Закрытые']]
+
 function Tasks({ tasks, data, canAnswer }) {
   const [openNo, setOpenNo] = useState(null)
   const { toast } = useApp()
@@ -268,9 +271,12 @@ function Tasks({ tasks, data, canAnswer }) {
   const [status, setStatus] = useState('')
   const [ask, setAsk] = useState(null)
   const [busy, setBusy] = useState(null)
-  const statuses = [...new Set(tasks.map((t) => t.status).filter(Boolean))]
-  const list = tasks
-    .filter((t) => (!status || t.status === status) && (!q.trim() || `${t.no} ${t.partner}`.toLowerCase().includes(q.trim().toLowerCase())))
+  // незнакомый статус из бота тоже получает свой лист
+  const extra = [...new Set(tasks.map((t) => t.status))].filter((s) => s && !SHEETS.some(([k]) => k === s))
+  const sheets = [...SHEETS, ...extra.map((s) => [s, s])]
+  const found = tasks.filter((t) => !q.trim() || `${t.no} ${t.partner}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const list = found
+    .filter((t) => !status || t.status === status)
     .sort((a, b) => (ACTIVE.includes(b.status) - ACTIVE.includes(a.status)) || time(b.updatedAt) - time(a.updatedAt))
   const run = async (op, t, ok) => {
     if (busy) return
@@ -286,14 +292,18 @@ function Tasks({ tasks, data, canAnswer }) {
   return (
     <>
       <div className="toolbar">
+        <div className="views bot-sheets" role="group" aria-label="Заявки по статусам">
+          {sheets.map(([k, label]) => (
+            <button key={k} className={status === k ? 'on' : ''} aria-pressed={status === k} onClick={() => setStatus(k)}>
+              {label} <span className="count">{k ? found.filter((t) => t.status === k).length : found.length}</span>
+            </button>
+          ))}
+        </div>
         <SearchBox value={q} onChange={setQ} placeholder="Номер или партнёр" />
-        <Select label="Статус:" value={status} onChange={setStatus} options={[{ value: '', label: 'все' }, ...statuses.map((s) => ({ value: s, label: s }))]} />
-        <span className="grow" />
-        <span className="small faint">{list.length} заявок</span>
       </div>
-      <TasksSummary tasks={tasks} />
+      {!status && <TasksSummary tasks={tasks} />}
       {list.length === 0 ? (
-        <Empty title={tasks.length ? 'Ничего не нашлось' : 'Заявок пока нет'} />
+        <Empty title={q.trim() ? 'Ничего не нашлось' : status ? 'На этом листе заявок нет' : 'Заявок пока нет'} />
       ) : (
         <div className="table-wrap">
           <table className="tbl static bot-tbl">

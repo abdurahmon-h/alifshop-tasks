@@ -367,6 +367,22 @@ const press = async (chat, data, keyboard) => {
     await shot(a, 'bot-tasks')
   })
 
+  await step('Заявки: лист на каждый статус, счётчики, поиск, пустой лист', async () => {
+    const sheet = (n) => a.locator(`.bot-sheets button:has-text("${n}")`)
+    const rows = a.locator('.bot-tbl tbody tr')
+    const total = await rows.count()
+    for (const [name, st] of [['Готовые', 'Готово'], ['Закрытые', 'Закрыта'], ['В работе', 'В работе']]) {
+      const n = bot.tasks.filter((t) => t.status === st).length
+      await sheet(name).click()
+      expect(await rows.count() === n && n > 0, `${name}: строк ${await rows.count()} из ${n}`)
+      expect((await sheet(name).locator('.count').textContent()) === String(n), `${name}: счётчик`)
+      expect((await rows.locator('.pill').allTextContents()).every((x) => x === st), `${name}: чужой статус`)
+    }
+    await shot(a, 'bot-sheet')
+    await sheet('Черновики').click(); await a.waitForSelector('text=На этом листе заявок нет')
+    await sheet('Все').click(); expect(await rows.count() === total, 'общий лист неполный')
+  })
+
   await step('События от бота: неверный ключ 403, уведомления в колокольчик и Telegram, повтор без дублей', async () => {
     expect((await api(null, { event: 'question', question: { id: 'q20' } }, { 'x-bot-key': 'wrong' })).status === 403, 'неверный ключ прошёл')
     const q = { id: 'q20', taskNo: '71', partner: 'test shop', title: 'Фото <плохое>?', note: 'пояснение', options: [{ label: 'Оставить как есть, ничего не менять в карточке товара', sub: '' }, { label: 'Убрать', sub: '' }], rec: 1, status: 'open', createdAt: now(0) }
