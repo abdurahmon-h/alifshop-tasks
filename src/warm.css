@@ -509,6 +509,8 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .bot-suggest { border: 1px dashed var(--line-strong, var(--line)); border-radius: var(--r-s, 8px); padding: 10px 12px; margin: 4px 0 8px; display: grid; gap: 8px; background: var(--soft); }
 .bot-page .views { overflow-x: auto; scrollbar-width: none; }
 .bot-page .views button { white-space: nowrap; }
+.bot-page .bot-sheets { margin: 0; }
+.bot-sheets .count { color: var(--faint); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .bot-set { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 14px; }
 .bot-set h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
 .bot-set-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
