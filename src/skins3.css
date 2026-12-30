@@ -8,7 +8,7 @@
 }
 :root.glass[data-skin=snow] body { background: radial-gradient(900px 500px at 80% -10%, #3a5a8c, transparent 65%), linear-gradient(180deg, #1a2c4c, #0c1626) fixed; }
 :root.glass[data-skin=snow] h1, :root.glass[data-skin=snow] h1 + * { color: #fff; }
-:root[data-skin=snow] body::before, :root[data-skin=snow] body::after { content: ''; position: fixed; inset: -200px 0 0 0; pointer-events: none; z-index: 40;
+:root[data-skin=snow] body::before, :root[data-skin=snow] body::after { content: ''; position: fixed; inset: -200px 0 0 0; pointer-events: none; z-index: 0;
   background-image: radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(2px 2px at 90px 140px, #fff 50%, transparent 51%), radial-gradient(4px 4px at 160px 60px, rgba(255,255,255,.9) 50%, transparent 51%), radial-gradient(2px 2px at 230px 190px, #fff 50%, transparent 51%), radial-gradient(3px 3px at 300px 100px, rgba(255,255,255,.8) 50%, transparent 51%);
   background-size: 340px 240px; animation: snow 9s linear infinite; opacity: .85; }
 :root[data-skin=snow] body::after { background-size: 220px 200px; animation-duration: 14s; opacity: .55; filter: blur(1px); }
@@ -134,3 +134,7 @@
 /* описание задачи в темах — без тёмной плашки, как на обычной странице */
 :root.glass[data-skin] :is(.desc-edit, .title-edit) { background: transparent !important; box-shadow: none !important; }
 :root.glass[data-skin] .desc-edit:focus { background: color-mix(in srgb, var(--card) 40%, transparent) !important; }
+
+/* Светлые темы на тёмном фоне: текст, который лежит прямо на фоне, а не на карточке, делаем светлым */
+:root.glass:is([data-skin=snow],[data-skin=aquarium],[data-skin=samarkand]) .page :is(.empty, .empty *, .page-per, .page-head .muted, .page-head .faint, .toolbar > .muted, .toolbar > .faint, .toolbar > .count, .toolbar label, .row > .small.muted, .bot-loading, .col-head, .col-head *, .col .faint, .col-add, .btn.ghost, p.small.muted, .agent-chat-top h2):not(:is(.card, .kpi, .hero-card, .tcard, .table-wrap, .tbl-wrap, .pop, .dialog, .peek, .views, .seg, .save-bar, .nt-quick, .btn:not(.ghost), .pill) *):not(.pill) { color: #dfe8f5 !important; }
+:root.glass:is([data-skin=snow],[data-skin=aquarium],[data-skin=samarkand]) .page :is(.col-add, .btn.ghost):not(:is(.card, .kpi, .hero-card, .tcard, .table-wrap, .tbl-wrap, .pop, .dialog, .peek, .views, .seg, .save-bar, .nt-quick) *):hover { background: rgba(255,255,255,.14); }
