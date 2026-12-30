@@ -83,7 +83,7 @@ export default function Bell() {
                 <span className={`ib ${k.cls}`}><I size={14} /></span>
                 <span className="notif-body">
                   <span className="notif-t">{k.text(who, n)}</span>
-                  {n.text && <span className="notif-s">{n.text}</span>}
+                  {n.text && <span className={`notif-s${n.kind === 'remind' ? ' full' : ''}`}>{n.text}</span>}
                   <span className="notif-at">{ago(n.created_at)}</span>
                 </span>
                 {!n.read_at && <span className="notif-dot" />}
