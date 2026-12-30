@@ -573,7 +573,7 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .bot-sum-leg i { width: 10px; height: 10px; border-radius: 3px; }
 [data-theme=dark] .bot-stage.wait { --st: #8d8b84; } [data-theme=dark] .bot-stage.off { --st: #5f5d58; }
 /* вкладка «Агент»: документация, навыки, запросы на изменения */
-.agent-tab { display: grid; gap: 12px; min-width: 0; }
+.agent-tab { display: grid; gap: 12px; min-width: 0; margin-top: 12px; }
 .agent-tab .bot-chips { margin: 0; }
 .views button .count.hot, .bot-chips button .count.hot { background: #e0a53a; color: #1c1a14; border-radius: 999px; padding: 0 6px; font-weight: 700; }
 .agent-banner { display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px 14px; border-radius: var(--r-s, 8px); border: 1px solid rgba(224,165,58,.5); background: rgba(224,165,58,.12); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
@@ -642,7 +642,8 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .agent-thread:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .agent-thread-t { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
 .agent-thread .small { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
-.agent-thread .pill { grid-column: 2; grid-row: 1 / span 2; align-self: center; white-space: nowrap; }
+.agent-thread-st { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.agent-thread .pill { white-space: nowrap; }
 .agent-msgs { display: grid; gap: 10px; min-width: 0; }
 .agent-msg { max-width: min(760px, 92%); padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); min-width: 0; overflow-wrap: anywhere; }
 .agent-msg p { margin: 0; }

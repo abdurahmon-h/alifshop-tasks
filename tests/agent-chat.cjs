@@ -171,6 +171,18 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
     await m.waitForSelector('button:has-text("Открыть снова")')
   })
 
+  await step('Закрытый разговор с непрочитанным ответом: счётчик и список совпадают, после чтения уходит в «Закрытые»', async () => {
+    const mid = sql("select id from profiles where email='boss@test.local'")
+    sql(`update notifications set read_at=now() where user_id='${mid}' and kind='agent'; insert into notifications(user_id,kind,text,ref) values('${mid}','agent','Категория для аэрогрилей','agent-c:${tid}:999')`)
+    await m.reload(); await m.waitForSelector('.layout'); await openAgent(m)
+    const chats = m.locator('.agent-tab > .bot-chips button', { hasText: 'Чат с агентом' }), row = m.locator('.agent-thread:has-text("Категория для аэрогрилей")')
+    await until(async () => await chats.locator('.count.hot').count() === 1, 'счётчик'); await chats.click()
+    await row.locator('.pill:has-text("новый ответ")').waitFor(); await m.screenshot({ path: `${SHOTS}/closed-new.png` })
+    await row.click(); await m.waitForSelector('button:has-text("Открыть снова")')
+    await until(async () => !(await chats.locator('.count.hot').count()), 'счётчик не ушёл')
+    await chats.click(); await m.waitForSelector('.agent-chat'); await m.waitForTimeout(500); expect(!(await row.count()), 'остался во «Все»')
+  })
+
   await step('Агент сам спрашивает руководителя: варианты ответа кнопками, счётчики, ответ уходит агенту', async () => {
     await m.reload(); await m.waitForSelector('.layout')
     const th = await m.evaluate(() => window.shopAgent.ask('Карточка 76930', 'В категории уже есть карточка 76930 (SKU 100075201). Что сделать?', ['Оставить как есть', 'Скрыть карточку', '  ']))
@@ -249,6 +261,7 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
   })
 
   await step('Темы и телефон: чат и песочница не вылезают за край', async () => {
+    sql("update notifications set read_at=now() where kind='agent'") // закрытый с непрочитанным ответом виден во «Все», проверяем обычный закрытый
     const phone = await login(browser, 'exec1@test.local', { viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true })
     const bad = []
     for (const [dev, p] of [['pc', a], ['phone', phone]]) {

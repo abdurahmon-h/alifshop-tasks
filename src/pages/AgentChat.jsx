@@ -110,15 +110,22 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
   const isManager = me.role === 'manager'
   const [list, setList] = useState(null)
   const [who, setWho] = useState('all')
+  const [err, setErr] = useState('')
+  const [fresh, setFresh] = useState(new Set()) // разговоры с непрочитанным ответом: их и считает счётчик на вкладке
   const load = useCallback(async () => {
+    const { data: unread } = await supabase.from('notifications').select('ref').eq('user_id', me.id).eq('kind', 'agent').is('read_at', null).like('ref', 'agent-c:%').limit(200)
+    const isNew = new Set((unread || []).map((n) => Number(n.ref.split(':')[1])))
     let q = supabase.from('agent_threads').select('*').in('kind', kind === 'chat' ? ['chat', 'ask'] : [kind]).order('updated_at', { ascending: false }).limit(200)
+    // закрытые живут на своём листе, но закрытый с непрочитанным ответом виден и здесь: его считает счётчик
     if (who === 'closed') q = q.eq('status', 'closed')
-    else q = q.neq('status', 'closed')
+    else q = q.or(`status.neq.closed${isNew.size ? `,id.in.(${[...isNew].join(',')})` : ''}`)
     if (who === 'mine') q = q.eq('author_id', me.id)
     if (who === 'waiting') q = q.eq('status', 'waiting')
     if (who === 'ask') q = q.eq('kind', 'ask').eq('status', 'answered')
     const { data, error } = await q
-    setList(error ? [] : data)
+    setErr(error?.message || '')
+    setFresh(isNew)
+    setList((data || []).sort((x, y) => isNew.has(y.id) - isNew.has(x.id)))
   }, [kind, who, me.id])
   useEffect(() => { load() }, [load])
   const itemTitle = (id) => items.find((x) => x.id === id)?.title
@@ -141,8 +148,8 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
           {[['all', 'Все'], ['mine', 'Мои'], ...(kind === 'chat' ? [['ask', 'Агент ждёт ответа']] : []), ['waiting', 'Ждут агента'], ['closed', 'Закрытые']].map(([k, l]) => <button key={k} className={who === k ? 'on' : ''} aria-pressed={who === k} onClick={() => setWho(k)}>{l}</button>)}
         </div>
       )}
-      {!list ? <div className="bot-loading">Загружаем…</div> : !list.length ? (
-        who === 'closed' ? <Empty title="Закрытых пока нет">Закрытые разговоры появятся здесь. Их можно открыть снова.</Empty> : <Empty title={kind === 'chat' ? 'Разговоров пока нет' : 'Проверок пока нет'}>{kind === 'chat' ? 'Нажмите «Новый вопрос» или «Задача агенту».' : 'Откройте навык или запрос и нажмите «Проверить в песочнице», или «Новая проверка».'}</Empty>
+      {!list ? <div className="bot-loading">Загружаем…</div> : err ? <Empty title="Разговоры не загрузились">{err}</Empty> : !list.length ? (
+        who === 'closed' ? <Empty title="Закрытых пока нет">Закрытые разговоры появятся здесь. Их можно открыть снова.</Empty> : <Empty title={kind === 'chat' ? 'Открытых разговоров нет' : 'Открытых проверок нет'}>{kind === 'chat' ? 'Прошлые — на вкладке «Закрытые». Нажмите «Новый вопрос» или «Задача агенту».' : 'Откройте навык или запрос и нажмите «Проверить в песочнице», или «Новая проверка».'}</Empty>
       ) : (
         <div className="agent-threads">
           {list.map((t) => (
@@ -153,7 +160,10 @@ export function ThreadList({ kind, items, onOpen, onNew, onTask }) {
                 {t.kind === 'test' && itemTitle(t.item_id) ? ` · ${itemTitle(t.item_id)}` : ''}
                 {t.task_id ? ` · задача № ${t.task_id}` : ''}
               </span>
-              <span className={`pill ${st(t)[1]}`}>{st(t)[0]}</span>
+              <span className="agent-thread-st">
+                {fresh.has(t.id) && <span className="pill c-amber">новый ответ</span>}
+                <span className={`pill ${st(t)[1]}`}>{st(t)[0]}</span>
+              </span>
             </button>
           ))}
         </div>
