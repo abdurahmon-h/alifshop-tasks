@@ -1,6 +1,6 @@
 import { useAgentCount } from './lib/agentCount.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote, Bot, Handshake } from 'lucide-react'
+import { LayoutGrid, SquareCheckBig, Inbox, Send, BarChart3, Users, Upload, UserRound, Plus, Menu, LogOut, MoreHorizontal, Home as HomeIcon, PanelLeftClose, PanelLeftOpen, Search, Siren, Archive, FileText, Trophy, LifeBuoy, StickyNote, Bot, Handshake, Bell as BellIcon } from 'lucide-react'
 import { supabase, configured, callFn } from './supabase.js'
 import { AppCtx, useApp as useAppCtx } from './store.js'
 import { ROLE_LABEL, typeIcon } from './constants.js'
@@ -23,6 +23,7 @@ import Person from './pages/Person.jsx'
 import WeeklyReport from './pages/WeeklyReport.jsx'
 import Notes from './pages/Notes.jsx'
 import Leads from './pages/Leads.jsx'
+import Notifications from './pages/Notifications.jsx'
 import Motivation from './pages/Motivation.jsx'
 import BotPanel from './pages/BotPanel.jsx'
 import { usePanel, usePanelRefresh, openCount, resetPanel } from './lib/botPanel.js'
@@ -51,6 +52,7 @@ const PAGES = [
   // доступ к «Боту заявок» выдаётся по сотрудникам (таблица bot_access), а не по роли
   { id: 'bot', label: 'Бот заявок', icon: Bot, roles: ['manager', 'executor', 'requester'], bot: true, sec: 'Работа' },
   { id: 'bin', label: 'Архив и корзина', icon: Archive, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
+  { id: 'notifications', label: 'Уведомления', icon: BellIcon, roles: ['manager', 'executor', 'requester'], sec: 'Работа' },
   { id: 'person', label: 'Сотрудник', icon: UserRound, roles: STAFF, navFor: [], sec: 'Управление' },
   { id: 'motivation', label: 'KPI и награды', icon: Trophy, roles: STAFF, sec: 'Управление' },
   { id: 'reports', label: 'Аналитика', icon: BarChart3, roles: STAFF, sec: 'Управление' },
@@ -332,6 +334,7 @@ export default function App() {
           {current.id === 'tasks' && <TasksBoard key="all" />}
           {current.id === 'board' && <TasksBoard key="mine" mine />}
           {current.id === 'notes' && <Notes />}
+          {current.id === 'notifications' && <Notifications />}
           {current.id === 'leads' && <Leads openId={Number(route[1]) || null} />}
           {current.id === 'queue' && <Queue />}
           {current.id === 'new' && <NewRequest />}
