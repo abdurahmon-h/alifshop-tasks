@@ -96,7 +96,7 @@ const openAgent = async (p) => { await p.goto(BASE + '#bot'); await p.locator('.
   await step('Задача агенту из разговора: на доске, ответственный Content AI, в чате запись', async () => {
     await a.click('button:has-text("Поставить задачу")')
     await a.fill('input[placeholder^="Например: Завести"]', 'Завести 3 аэрогриля Tefal')
-    await a.fill('input[placeholder="Магазин"]', 'Tefal Store')
+    await a.fill('input[placeholder="Выберите магазин"]', 'Tefal Store')
     await a.fill('input[placeholder="Смартфоны"]', 'Аэрогрили')
     await a.locator('.agent-task-form input[type=number]').fill('3')
     await a.screenshot({ path: `${SHOTS}/pc-task.png` })

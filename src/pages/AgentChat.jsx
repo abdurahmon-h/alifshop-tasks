@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Send, Plus, FlaskConical, ListPlus, Bot, CircleCheck, Clock, Lock, Unlock, ExternalLink, Paperclip, X, FileText, FileSpreadsheet, FileImage, File as FileIcon, Download } from 'lucide-react'
 import { useApp } from '../store.js'
 import { supabase, callFn } from '../supabase.js'
-import { Empty, Dialog, Select } from '../components/ui.jsx'
+import { Empty, Dialog, Select, PartnerInput } from '../components/ui.jsx'
 import { Markdown } from '../lib/markdown.jsx'
 import { markAgentRead } from '../lib/agentCount.js'
 
@@ -359,7 +359,7 @@ export function TaskDialog({ thread, onClose, onDone }) {
         <label>Тип<Select value={f.type} onChange={(v) => setF((x) => ({ ...x, type: v }))} options={types.map((t) => ({ value: t.id, label: t.name }))} /></label>
         <label>Что сделать<input value={f.title} maxLength={160} onChange={set('title')} placeholder="Например: Завести 12 моделей смартфонов Tecno" /></label>
         <div className="agent-form-row">
-          <label>Партнёр<input value={f.partner} maxLength={120} onChange={set('partner')} placeholder="Магазин" /></label>
+          <label>Партнёр<PartnerInput value={f.partner} maxLength={120} onChange={set('partner')} placeholder="Выберите магазин" /></label>
           <label>Категория<input value={f.category} maxLength={120} onChange={set('category')} placeholder="Смартфоны" /></label>
         </div>
         <div className="agent-form-row">

@@ -670,3 +670,9 @@ a.tg-pill:hover { color: var(--text); text-decoration: underline }
 .agent-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .agent-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .agent-opts .btn { white-space: normal; text-align: left; height: auto; min-height: 32px; }
+
+/* поле партнёра: выпадающий список с поиском */
+.combo-field { position: relative; display: block; width: 100%; }
+.combo-field input { width: 100%; padding-right: 28px !important; text-overflow: ellipsis; }
+.combo-chev { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.prop-val .combo-field { max-width: 340px; }

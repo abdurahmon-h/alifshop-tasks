@@ -6,7 +6,6 @@ import { PRIORITIES, TYPE_GROUPS, typeIcon, isCaseType } from '../constants.js'
 import { sendRequest } from '../lib/requests.js'
 import ProductsEditor from '../components/ProductsEditor.jsx'
 import { PeoplePicker, TypeMark, PartnerInput } from '../components/ui.jsx'
-import shops from '../shops.json'
 
 const empty = { title: '', order_no: '', contact: '', partner: '', category: '', description: '', models_count: '', new_category: false, priority: 'medium', due_date: '' }
 export const CONTENT_GROUPS = ['Контент', 'Категории']
@@ -140,7 +139,7 @@ export default function NewRequest({ embedded, defaults = {}, onDone }) {
       <div className="form-grid">
         <label className="field">
           Партнёр (магазин), если есть
-          <PartnerInput shops={shops} value={form.partner} onChange={set('partner')} placeholder="Например, JYSK" />
+          <PartnerInput value={form.partner} onChange={set('partner')} placeholder="Например, JYSK" />
         </label>
         <label className="field">
           Срок

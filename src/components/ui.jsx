@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Search, Check, Sun, Moon, Monitor, ChevronDown } from 'lucide-react'
 import { getThemePref, setThemePref, resolvedTheme } from '../theme.js'
 import { useApp } from '../store.js'
+import { supabase } from '../supabase.js'
+import shops from '../shops.json'
 import { initials, avatarColor, typeColor } from '../constants.js'
 
 export function Avatar({ id, name, lg, xl }) {
@@ -231,17 +233,51 @@ export function TypeMark({ t }) {
   return <span className={`tdot c-${typeColor(t)}`} title={t?.name || ''} />
 }
 
-// Поле партнёра с подсказками из списка магазинов: своё оформление вместо системного списка браузера
-export function PartnerInput({ shops, ...props }) {
+const partnerKey = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+// Наши партнёры: общий список магазинов и названия, которые уже вписывали в последние задачи
+let used = { at: 0, names: [] }
+function usePartners(on) {
+  const [names, setNames] = useState(used.names)
+  useEffect(() => {
+    if (!on || Date.now() - used.at < 60000) return on ? setNames(used.names) : undefined
+    let live = true
+    supabase.from('tasks').select('partner').not('partner', 'is', null).order('created_at', { ascending: false }).limit(1000)
+      .then(({ data }) => { if (data) { used = { at: Date.now(), names: data.map((t) => t.partner) }; if (live) setNames(used.names) } })
+    return () => { live = false }
+  }, [on])
+  return useMemo(() => {
+    if (!on) return []
+    const seen = new Map()
+    for (const n of [...shops, ...names]) {
+      const k = partnerKey(n)
+      if (k && !seen.has(k)) seen.set(k, n.trim())
+    }
+    return [...seen.values()].sort((x, y) => x.localeCompare(y, 'ru', { sensitivity: 'base', numeric: true }))
+  }, [on, names])
+}
+
+// Выпадающий список партнёров с поиском. При открытии виден весь список, набор текста его сужает;
+// названия, которого в списке нет, можно вписать как есть.
+export function PartnerInput(props) {
   const ref = useRef(null)
   const listRef = useRef(null)
   const [open, setOpen] = useState(false)
   const [hl, setHl] = useState(0)
   const [pos, setPos] = useState(null)
-  const q = String(props.value || '').trim().toLowerCase()
-  const items = (q ? shops.filter((s) => s.toLowerCase().includes(q) && s.toLowerCase() !== q) : shops).slice(0, 60)
+  const [typed, setTyped] = useState(false) // пока не печатали, показываем всех, а не только совпавших с текущим
+  const all = usePartners(open)
+  const value = String(props.value || '').trim()
+  const cur = partnerKey(value)
+  const q = typed ? value.toLowerCase() : ''
+  const items = useMemo(() => {
+    if (!q) return all
+    const hit = all.filter((s) => s.toLowerCase().includes(q) || (cur && partnerKey(s).includes(cur)))
+    const rank = (s) => (partnerKey(s) === cur ? 0 : s.toLowerCase().startsWith(q) ? 1 : 2)
+    return hit.sort((x, y) => rank(x) - rank(y))
+  }, [all, q, cur])
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open) return setPos(null)
     const place = () => {
       const r = ref.current?.getBoundingClientRect()
       if (!r) return
@@ -254,42 +290,48 @@ export function PartnerInput({ shops, ...props }) {
     window.addEventListener('resize', place)
     return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
   }, [open])
-  useEffect(() => setHl(0), [q])
+  // открыли — стоим на текущем партнёре, печатаем — на первом совпадении
+  useEffect(() => setHl(q ? 0 : items.findIndex((s) => partnerKey(s) === cur)), [q, open, items.length])
   const choose = (s) => {
     const input = ref.current
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, s)
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    setOpen(false)
+    setOpen(false); setTyped(false)
     setTimeout(() => input.blur(), 0)
   }
   const onKeyDown = (e) => {
     if (open && items.length) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setHl((h) => Math.min(items.length - 1, h + 1)); return }
       if (e.key === 'ArrowUp') { e.preventDefault(); setHl((h) => Math.max(0, h - 1)); return }
-      if (e.key === 'Enter') { e.preventDefault(); choose(items[hl]); return }
+      if (e.key === 'Enter' && items[hl]) { e.preventDefault(); choose(items[hl]); return }
     }
     if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); return }
     props.onKeyDown?.(e)
   }
-  useEffect(() => { listRef.current?.children[hl]?.scrollIntoView({ block: 'nearest' }) }, [hl])
+  useEffect(() => { listRef.current?.querySelector('.hl')?.scrollIntoView({ block: 'nearest' }) }, [hl, !!pos])
   return (
-    <>
-      <input {...props} ref={ref} autoComplete="off" onKeyDown={onKeyDown}
-        onFocus={(e) => (setOpen(true), props.onFocus?.(e))}
-        onChange={(e) => (setOpen(true), props.onChange?.(e))}
+    <span className="combo-field">
+      <input {...props} ref={ref} autoComplete="off" role="combobox" aria-expanded={open} onKeyDown={onKeyDown}
+        onFocus={(e) => (setTyped(false), setOpen(true), e.target.select(), props.onFocus?.(e))}
+        onClick={() => setOpen(true)}
+        onChange={(e) => (setTyped(true), setOpen(true), props.onChange?.(e))}
         onBlur={(e) => { if (listRef.current?.contains(e.relatedTarget)) return; setOpen(false); props.onBlur?.(e) }} />
-      {open && !props.disabled && items.length > 0 && pos && createPortal(
+      {!props.disabled && <ChevronDown size={15} className="combo-chev" />}
+      {open && !props.disabled && pos && createPortal(
         <div ref={listRef} className="pop floating combo" style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, maxWidth: 'none', maxHeight: pos.maxHeight }}
           onMouseDown={(e) => e.preventDefault()}>
+          {!q && value && <button type="button" tabIndex={-1} className="pop-item muted" onClick={() => choose('')}><X size={14} /> Без партнёра</button>}
           {items.map((s, i) => (
-            <button type="button" key={s} tabIndex={-1} className={`pop-item${i === hl ? ' hl' : ''}`} onMouseEnter={() => setHl(i)} onClick={() => choose(s)}>
+            <button type="button" key={s} tabIndex={-1} className={`pop-item${i === hl ? ' hl' : ''}`} onMouseMove={() => i !== hl && setHl(i)} onClick={() => choose(s)}>
               <span className="grow">{s}</span>
+              {partnerKey(s) === cur && <Check size={15} />}
             </button>
           ))}
+          {q && !items.length && <div className="muted small" style={{ padding: 8 }}>В списке такого нет. Название сохранится так, как вы его написали.</div>}
         </div>,
         document.body,
       )}
-    </>
+    </span>
   )
 }
 
