@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { admin, tg, esc } from './shared.mjs'
 import { signInAs } from './act-as.mjs'
+import { readReminder, sayWhen } from './when.mjs'
 import notify from '../functions/notify.mjs'
 
 // «Мои задачи» в боте: сотрудник видит и меняет только то, где он сам ответственный.
@@ -51,7 +52,12 @@ async function sendList(chat, me, key, site) {
   await say(chat, text, { reply_markup: rows.length ? { inline_keyboard } : menuKeyboard })
 }
 
-const draftKeyboard = () => ({ inline_keyboard: [
+const draftKeyboard = (r) => ({ inline_keyboard: r ? [
+  // время напоминания (в минутах) и срок лежат в самой кнопке
+  [{ text: `Создать, срок ${ru(r.due)}`, callback_data: `my:c:${r.due}:${r.at / 6e4 | 0}` }],
+  [{ text: 'Создать без срока', callback_data: `my:c:n:${r.at / 6e4 | 0}` }],
+  [{ text: '✖️ Не создавать', callback_data: 'my:x' }],
+] : [
   [{ text: 'Срок сегодня', callback_data: 'my:c:0' }, { text: 'Срок завтра', callback_data: 'my:c:1' }],
   [{ text: 'Создать без срока', callback_data: 'my:c:n' }],
   [{ text: '✖️ Не создавать', callback_data: 'my:x' }],
@@ -59,7 +65,9 @@ const draftKeyboard = () => ({ inline_keyboard: [
 // ОРП не ставит задачи себе: его заявка, как и на сайте, идёт в общую очередь
 const sendDraft = (chat, me, text) => {
   if (text.length > TEXT_MAX) return say(chat, 'Слишком длинно для одной задачи. Сократите текст или создайте её на сайте.')
-  return say(chat, `<b>${me.role === 'requester' ? '📝 Новая заявка в общую очередь' : '📝 Новая задача для вас'}</b>\n\n${esc(text)}\n\nСоздать?`, { reply_markup: draftKeyboard() })
+  const r = readReminder(text)
+  const note = r?.at ? `🔔 Напомню ${sayWhen(r.at)}\n` : r ? '🔔 Не понял, когда напомнить. Можно прислать ещё раз с датой, например: «напомни 4 января в 10».\n' : ''
+  return say(chat, `<b>${me.role === 'requester' ? '📝 Новая заявка в общую очередь' : '📝 Новая задача для вас'}</b>\n\n${esc(r?.text || text)}\n\n${note}Создать?`, { reply_markup: draftKeyboard(r?.at && r) })
 }
 const draftText = (s) => { const a = s.indexOf('\n\n'), b = s.lastIndexOf('\n\n'); return a >= 0 && b > a ? s.slice(a + 2, b).trim() : '' }
 
@@ -95,7 +103,7 @@ export async function onMyMessage(msg, me, site, ai) {
     const text = (msg.text || '').trim()
     if (!text) return
     const key = Object.keys(MENU).find((k) => same(text, MENU[k]))
-    if (key === 'add') await say(chat, 'Напишите или надиктуйте задачу одним сообщением. Перед созданием я покажу текст и спрошу срок.', { reply_markup: menuKeyboard })
+    if (key === 'add') await say(chat, 'Напишите или надиктуйте задачу одним сообщением. Перед созданием я покажу текст и спрошу срок.\n\nНужно напоминание? Добавьте, например: «напомни 4 января в 10».', { reply_markup: menuKeyboard })
     else if (key) await sendList(chat, me, key, site)
     else if (text.startsWith('/')) await say(chat, `${esc(me.full_name)}, здесь только ваши задачи. Выберите кнопку внизу или пришлите текст либо голосовое, чтобы создать задачу.\n\nОтключить уведомления: /stop`, { reply_markup: menuKeyboard })
     else await sendDraft(chat, me, text)
@@ -115,9 +123,9 @@ async function asPerson(me, site, run) {
   try { return await run(s.db, tell) } finally { await s.db.auth.signOut({ scope: 'local' }).catch(() => {}) }
 }
 
-// Кнопки: my:s|d|b:<id> — взять, завершить, вернуть; my:c:0|1|n — создать со сроком; my:x — отменить черновик
+// Кнопки: my:s|d|b:<id> — взять, завершить, вернуть; my:c:<0|1|n|дата>[:минуты] — создать со сроком и напоминанием; my:x — отменить черновик
 export async function onMyButton(cb, site) {
-  const [, act, arg] = cb.data.split(':')
+  const [, act, arg, bell] = cb.data.split(':')
   const m = cb.message
   const pop = (text, alert) => tg('answerCallbackQuery', { callback_query_id: cb.id, ...(text ? { text, show_alert: !!alert } : {}) })
   const keys = (inline_keyboard) => tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id, reply_markup: { inline_keyboard } })
@@ -152,10 +160,12 @@ export async function onMyButton(cb, site) {
 
   async function create(me) {
     const text = draftText(m.text || '')
-    if (!text || !['0', '1', 'n'].includes(arg)) return pop('Черновик устарел, пришлите задачу ещё раз', true)
+    if (!text || !/^([01n]|\d{4}-\d\d-\d\d)$/.test(arg || '') || !/^\d{0,9}$/.test(bell || '')) return pop('Черновик устарел, пришлите задачу ещё раз', true)
     // Убрать кнопки у Telegram получается только раз, поэтому двойное нажатие не создаст две задачи
     if (!(await keys([])).ok) return pop()
-    const due = arg === 'n' ? null : day(Number(arg))
+    const due = arg === 'n' ? null : arg.length > 1 ? arg : day(Number(arg))
+    const at = bell ? new Date(Number(bell) * 6e4) : null
+    let rang = !at
     const queue = me.role === 'requester'
     const short = text.length <= 150 && !text.includes('\n')
     const title = short ? text.replace(/\.$/, '') : `${text.split('\n')[0].slice(0, 150).trim()}…`
@@ -166,6 +176,11 @@ export async function onMyButton(cb, site) {
         id = must(await db.from('tasks').insert({ title, description: short ? null : text, type_id: type?.id || null, due_date: due, created_by: me.id, in_queue: true }).select('id').single()).id
         if (queue) await tell('created', id)
         else must(await db.from('task_assignees').insert({ task_id: id, user_id: me.id, assigned_by: me.id }))
+        if (at) {
+          const { error } = await db.from('reminders').insert({ kind: 'remind', task_id: id, user_id: me.id, created_by: me.id, text: title.slice(0, 300), at: at.toISOString() })
+          if (error) console.error('my remind:', error.message)
+          else rang = true
+        }
       })
     } catch (e) {
       console.error('my create:', e.message)
@@ -174,6 +189,6 @@ export async function onMyButton(cb, site) {
       return rewrite(`Задача №${id} создана, но осталась в общей очереди. Проверьте её на сайте: ${site}/#task/${id}`)
     }
     await pop('Создано')
-    await rewrite(`✅ ${queue ? 'Заявка отправлена в общую очередь' : 'Задача создана'}\n<a href="${site}/#task/${id}">№${id}</a> ${esc(title)}${due ? `\nСрок: ${ru(due)}` : ''}`, queue ? [] : [[{ text: ACTS.s.button, callback_data: `my:s:${id}` }]])
+    await rewrite(`✅ ${queue ? 'Заявка отправлена в общую очередь' : 'Задача создана'}\n<a href="${site}/#task/${id}">№${id}</a> ${esc(title)}${due ? `\nСрок: ${ru(due)}` : ''}${at ? (rang ? `\n🔔 Напомню ${sayWhen(at)}` : '\n⚠️ Напоминание не поставилось, создайте его ещё раз.') : ''}`, queue ? [] : [[{ text: ACTS.s.button, callback_data: `my:s:${id}` }]])
   }
 }

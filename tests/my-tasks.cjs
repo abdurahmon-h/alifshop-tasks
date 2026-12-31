@@ -117,6 +117,23 @@ const fake = http.createServer((q, r) => {
     expect(/длиннее/.test(said(await voice(2, { AI }, 600))), 'длинная запись')
     expect(/Напишите текстом/.test(said(await voice(2, {}))), 'без AI')
   })
+  await step('«напомни» с датой: просьба уходит из названия, напоминание ставится себе и приходит в Telegram', async () => {
+    const d = new Date(Date.now() + 5 * 36e5 + 5 * 864e5), when = d.toISOString().slice(0, 10), dm = `${d.getUTCDate()} ${['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][d.getUTCMonth()]}`
+    heard = `Мы заблокировали партнёра. Напомни ${dm} разблокировать обратно.`
+    expect(said(await voice(2)).includes(`Напомню ${dm} в 9:00`), 'в черновике нет напоминания')
+    const data = JSON.parse(shown.get(last()).keys)[0][0].callback_data
+    expect(data.length <= 64, 'кнопка длиннее, чем разрешает Telegram')
+    await press(2, data)
+    expect(sql("select t.title||'|'||t.due_date||'|'||(r.at at time zone 'Asia/Dushanbe')||'|'||(r.user_id=t.created_by) from tasks t join reminders r on r.task_id=t.id") === `Мы заблокировали партнёра. Разблокировать обратно|${when}|${when} 09:00:00|true`, sql('select title from tasks order by id desc limit 1'))
+    expect(shown.get(last()).text.includes(`Напомню ${dm}`), 'не подтвердил')
+    sql("update reminders set at = now() - interval '1 minute'"); expect(sql('select fire_reminders()') === '1', 'не сработало')
+    log = []; await onRequest({ params: { fn: 'reminders' }, env: {}, request: new Request('https://site.test/api/reminders', { method: 'POST' }) })
+    expect(said(log, 2).includes('Разблокировать обратно') && log.length === 1, 'не пришло или ушло лишним')
+    const n = sql('select count(*) from tasks')
+    await write(2, 'Напомни позвонить партнёру'); expect(/Не понял, когда/.test(shown.get(last()).text), 'не предупредил')
+    for (const bad of ['my:c:2027-01-05:abc', 'my:c:2027', "my:c:2027-01-05'"]) await press(2, bad)
+    expect(sql('select count(*) from tasks') === n, 'испорченная кнопка создала задачу')
+  })
   await step('ОРП: заявка в общую очередь, руководитель узнаёт', async () => {
     expect(/в общую очередь/.test(said(await write(4, 'Проверить кейс'))), 'не предупредил')
     const l = await press(4, 'my:c:n')

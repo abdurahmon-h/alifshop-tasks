@@ -29,7 +29,8 @@ export function ReminderTags({ list = [], quietTimer }) {
 }
 
 // Таймер и напоминания магазина (leadId) или кейса (taskId). quiet — кейс закрыт или у магазина есть итог: таймер не тикает.
-export default function Reminders({ leadId, taskId, quiet, onChange }) {
+// hideEmpty — обычная задача: раздел виден, только если напоминание уже есть (например, поставлено в боте).
+export default function Reminders({ leadId, taskId, quiet, onChange, hideEmpty, head }) {
   const { me, nameOf, toast } = useApp()
   const [list, setList] = useState(null)
   const [adding, setAdding] = useState(false)
@@ -57,9 +58,9 @@ export default function Reminders({ leadId, taskId, quiet, onChange }) {
     ? patch(timer, { at: at.toISOString() }, 'Таймер изменён')
     : save(supabase.from('reminders').insert({ kind: 'timer', [col]: id, at: at.toISOString(), user_id: me.id, created_by: me.id }), 'Таймер поставлен'))
   const done = (r) => patch(r, { done_at: new Date().toISOString() })
-  if (!list) return null
+  if (!list || (hideEmpty && !list.length && !adding)) return null
 
-  return (
+  const body = (
     <div className="rm">
       <div className="rm-row">
         <Hourglass size={15} className="rm-ic" />
@@ -98,6 +99,7 @@ export default function Reminders({ leadId, taskId, quiet, onChange }) {
       )}
     </div>
   )
+  return head ? <div className="peek-sec"><div className="peek-sec-head">{head}</div>{body}</div> : body
 }
 
 function TimerPick({ onPick, children }) {

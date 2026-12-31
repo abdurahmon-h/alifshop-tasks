@@ -457,11 +457,13 @@ export default function TaskPanel({ id, onClose }) {
         </Prop>
       </div>
 
-      {(isCase || task.lead_id) && (
+      {isCase || task.lead_id ? (
         <div className="peek-sec">
           <div className="peek-sec-head"><BellRing size={16} /> Таймер и напоминания</div>
           {task.lead_id ? <Reminders leadId={task.lead_id} onChange={refresh} /> : <Reminders taskId={task.id} quiet={!!task.closed_at || !!task.bin} onChange={refresh} />}
         </div>
+      ) : (
+        <Reminders key={task.id} taskId={task.id} quiet={!!task.closed_at || !!task.bin} onChange={refresh} hideEmpty head={<><BellRing size={16} /> Таймер и напоминания</>} />
       )}
 
       <TaskNotes taskId={task.id} />
