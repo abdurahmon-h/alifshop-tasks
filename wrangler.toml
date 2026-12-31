@@ -3,3 +3,7 @@ name = "alifshop-tasks"
 pages_build_output_dir = "dist"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Расшифровка голосовых в боте (Workers AI, бесплатный дневной лимит)
+[ai]
+binding = "AI"

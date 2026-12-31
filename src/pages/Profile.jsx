@@ -124,7 +124,7 @@ export default function Profile() {
       <div className="card stack" id="tg-card">
         <h3>Уведомления в Telegram</h3>
         {me.telegram_chat_id ? (
-          <p className="ok-text">Telegram подключён. Сообщения о назначении и закрытии задач приходят в бот.</p>
+          <p className="ok-text">Telegram подключён. Сообщения о назначении и закрытии задач приходят в бот. Там же ваши задачи: отправьте боту /start, и появятся кнопки. Новую задачу можно прислать текстом или голосом.</p>
         ) : bot ? (
           <TgConnect bot={bot} code={me.tg_link_code} onCheck={reloadRefs} />
         ) : (

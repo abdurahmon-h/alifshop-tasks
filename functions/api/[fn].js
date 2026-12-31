@@ -19,5 +19,5 @@ export async function onRequest({ request, params, env }) {
   if (globalThis.process?.env) for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string' && !process.env[k]) process.env[k] = v
   const handler = HANDLERS[params.fn]
   if (!handler) return new Response(JSON.stringify({ error: 'Нет такой функции' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
-  return handler(request)
+  return handler(request, { ai: env?.AI }) // ai — расшифровка голосовых в боте
 }
