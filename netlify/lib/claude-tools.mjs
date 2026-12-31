@@ -1,35 +1,18 @@
-import { createClient } from '@supabase/supabase-js'
 import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
-import { admin, SUPABASE_URL } from './shared.mjs'
+import { admin } from './shared.mjs'
+import { signInAs } from './act-as.mjs'
 import notify from '../functions/notify.mjs'
 
 // Что Claude умеет в таск-менеджере. Всё выполняется входом самого сотрудника:
 // права проверяет база (RLS), в истории стоит он, коллеги получают обычные уведомления.
-const PUBLIC_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_MEHshlv-BiH0RA83Kcn1PQ_yICvrtOZ'
 const STATUS = { new: 'Новая', in_progress: 'В обработке', done: 'Завершена', not_done: 'Не завершена', postponed: 'Отложена' }
 const FIELDS = 'id,title,partner,status,priority,due_date,in_queue,created_by,request_state,task_assignees(user_id)'
 const today = () => new Date(Date.now() + 5 * 36e5).toISOString().slice(0, 10) // Душанбе, UTC+5
 
 class Refuse extends Error {} // понятный текст для Claude; остальные ошибки наружу не показываем
 const check = ({ data, error }) => { if (error) { console.error('claude db:', error.message); throw new Refuse(error.message) } return data }
-
-// Одноразовая ссылка у сотрудника одна: новая гасит прежнюю, а Claude вызывает действия и параллельно.
-// Поэтому неудачный вход повторяем со случайной паузой, чтобы вызовы разошлись. Задач вход не касается.
-async function signInAs(me) {
-  for (let n = 1; ; n++) {
-    const db = createClient(SUPABASE_URL, PUBLIC_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
-    const made = await admin.auth.admin.generateLink({ type: 'magiclink', email: me.email })
-    const r = made.error ? made : await db.auth.verifyOtp({ token_hash: made.data.properties.hashed_token, type: 'email' })
-    if (!r.error) {
-      if (r.data.user?.id !== me.id) throw new Error('вход не того сотрудника')
-      return { db, token: r.data.session.access_token }
-    }
-    if (r.error.status === 429 || n === 8) throw r.error // лимит запросов повтором не обойти
-    await new Promise((ok) => setTimeout(ok, 50 + Math.random() * 300 * n))
-  }
-}
 
 const RULES = `Таск-менеджер команды Alif Shop. Все действия выполняются от имени подключившего его руководителя.
 - Имена коллег и типы задач бери из team_info. При диктовке имена искажаются: сопоставляй по звучанию, при сомнении спроси.
